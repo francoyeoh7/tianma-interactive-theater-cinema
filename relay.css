@@ -120,6 +120,14 @@
 .relay-settings summary {width:40px;height:40px;border-radius:50%;border:1px solid #fff4;background:#091215bb;display:grid;place-items:center;cursor:pointer;list-style:none;}
 .relay-settings summary::-webkit-details-marker {display:none;}.relay-settings svg {width:20px;height:20px;}
 .relay-settings div {position:absolute;right:0;top:48px;width:180px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#17191df5;border:1px solid #fff3;border-radius:10px;}
+#gameStage :is(.relay-game,.cg-game,.an-game,.hg) {container-name:game-viewport;}
+game-choice-side {display:none;}
+@container game-viewport (orientation: landscape) {
+ game-choice-side {display:block;grid-column:1/-1;}
+ game-choice-side fieldset {display:grid;grid-template-columns:1fr 1fr;gap:7px;min-width:0;border:0;padding:0;margin:0;}
+ game-choice-side legend {padding:0 0 6px;font:550 13px/1.4 var(--ui-font);}
+ game-choice-side button {min-height:40px;border-radius:8px;color:inherit;}
+}
 .relay-settings .relay-forget {grid-column:1/-1;color:#ffd4ce;}
 .relay-settings b {grid-column:1/-1;font-size:13px;}.relay-settings button {min-height:40px;border-radius:5px;color:#eee;background:#313235;}
 .relay-settings [aria-pressed=true]{color:#241e1d;background:#e9dad0;}
@@ -139,7 +147,7 @@
    background:none;margin:0;padding:4px 2px;
    animation:relay-drawer-in .4s cubic-bezier(.2,.76,.22,1) both;
  }
- html[data-choice-side=left] #gameStage .relay-game :is(.relay-story-choices,.story-ending) {
+ #gameStage[data-choice-side=left] .relay-game :is(.relay-story-choices,.story-ending) {
    --slide-in:calc(-100% - 7cqw);right:auto;left:max(5%,env(safe-area-inset-left));justify-items:start;
  }
  #gameStage .relay-game :is(.relay-story-choices,.story-ending) h2 {
@@ -165,9 +173,7 @@
 @media(prefers-reduced-motion:reduce) {
  #gameStage .relay-game :is(.relay-story-choices,.story-ending) {animation:none;}
 }
-@media(orientation:landscape){
- #app[data-mode=viewer] #player #act:not([hidden]){left:auto;right:5%;width:min(44%,440px);bottom:calc(52px + var(--safeb));}
- html[data-choice-side=left] #app[data-mode=viewer] #player #act:not([hidden]){left:5%;right:auto;}
+@container game-viewport (orientation: landscape){
  #gameStage :is(.cg-game,.an-game,.hg) .ending-choices{left:auto;right:5%;width:min(44%,440px);margin:0;}
- html[data-choice-side=left] #gameStage :is(.cg-game,.an-game,.hg) .ending-choices{left:5%;right:auto;}
+ #gameStage[data-choice-side=left] :is(.cg-game,.an-game,.hg) .ending-choices{left:5%;right:auto;}
 }

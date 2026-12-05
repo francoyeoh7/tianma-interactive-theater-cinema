@@ -124,19 +124,27 @@
     badge.innerHTML=icon('play');launch.append(category,badge);const sound=button('card-sound','打开预告声音',()=>{muted=!muted;for(const c of videoCards.values()){c.video.muted=muted;updateFilmControl(c);}if(!video.paused)return;playCard(id);},'mute','');const motion=button('card-motion','暂停预告',()=>{const c=videoCards.get(id);if(c.ended){c.ended=false;c.manual=false;video.currentTime=0;}else c.manual=!video.paused;if(c.manual)video.pause();else{activeCard=id;for(const [other,item] of videoCards)if(other!==id)item.video.pause();playCard(id);}updateFilmControl(c);},'pause','');const actions=el('div','card-switches');actions.append(motion,sound);const error=button('card-error','预告加载失败，点击重试',()=>{const c=videoCards.get(id);c.failed=false;c.manual=false;error.hidden=true;video.load();playCard(id);},'replay','重试预告');error.hidden=true;const timeline=el('span','card-progress'),fill=el('i');timeline.append(fill);frame.append(poster,video,launch,actions,error,timeline);
     const foot=el('div','film-foot'),entry=button('film-entry','查看'+w.name,()=>details(id),'','');entry.append(el('b','',w.name),el('span','',w.genre));foot.append(entry);card.append(frame,foot);const c={card,frame,video,motion,sound,ended:false,manual:false,failed:false};videoCards.set(id,c);for(const evt of ['pause','playing'])video.addEventListener(evt,()=>updateFilmControl(c));video.addEventListener('ended',()=>{c.ended=true;c.manual=false;updateFilmControl(c);});video.addEventListener('timeupdate',()=>{if(video.duration)fill.style.transform='scaleX('+video.currentTime/video.duration+')';});video.addEventListener('error',()=>{c.failed=true;error.hidden=false;});updateFilmControl(c);}
   function credits(){const b=sheet('影片署名');b.innerHTML='<div class="credit-note"><h3>Sintel</h3><p>© copyright Blender Foundation | durian.blender.org</p><p>《雪线寻踪》使用开放电影《Sintel》的画面与声音，重新剪辑预告、章节和结局，并加入中文交互叙事。原片采用 Creative Commons Attribution 3.0 许可。</p><a href="https://durian.blender.org/sharing/" target="_blank" rel="noopener">原作及授权说明 ↗</a><a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0 ↗</a><h3>Tears of Steel</h3><p>《余烬中继》剪辑原片画面，加入原创分支与游戏。 (CC) Blender Foundation | mango.blender.org · CC BY 3.0</p><a href="https://mango.blender.org/sharing/" target="_blank" rel="noopener">原作及授权说明 ↗</a><h3>第一人称道具</h3><p>枪械和手部美术 © John “geartrooper” Siar。取自 BananaBread，重新布光、调色并渲染为持械和聚焦两种视角。</p><a href="https://github.com/kripken/BananaBread/tree/master/cube2/packages/models/hudguns" target="_blank" rel="noopener">模型出处 ↗</a><a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0 ↗</a></div>';}
-  function stopGame(){if(mode!=='playgame')return;gameEngine(gameId)?.leave();}
-  function startGame(id){if(!games.includes(id))return;closeSheet();stopGame();gameOrigin=channel;fromGame=mode==='detail'?'detail':'feed';gameId=id;mode='playgame';channel='game';sync();mountGame(id);}
+  function stopGame(){if(mode!=='playgame')return;GameTitle.close();gameEngine(gameId)?.leave();}
+  function startGame(id){if(!games.includes(id))return;closeSheet();stopGame();gameOrigin=channel;fromGame=mode==='detail'?'detail':'feed';gameId=id;mode='playgame';channel='game';sync();showGameTitle(id);}
+  function showGameTitle(id){
+    GameTitle.open($('gameStage'),id,works[id],{
+      play:()=>mountGame(id),
+      exit:()=>{mode=fromGame;channel=gameOrigin;sync();}
+    });
+  }
   function mountGame(id){
     const api=gameEngine(id);
     const opts={
-      onExit:()=>{mode=fromGame;channel=gameOrigin;sync();},
+      onExit:()=>showGameTitle(id),
+      onHome:()=>{api.leave();showGameTitle(id);},
+      enterStory:true,
       onCredits:credits,
       onDeleteMemory(key){
         if(!window.confirm('删除《'+works[id].name+'》的观看记忆？本作进度、分支记录和存档会被清除。'))return;
         api.leave();
         try{localStorage.removeItem(key);}
         catch{mountGame(id);toast('删除失败，请检查浏览器存储权限');return;}
-        mountGame(id);
+        showGameTitle(id);
         toast('已删除《'+works[id].name+'》的观看记忆');
       }
     };
@@ -531,5 +539,5 @@
     enabled:()=>mode==='feed'&&$('tmSheet').hidden&&!app.classList.contains('lping'),current:()=>channels.indexOf(channel),count:channels.length,
     place:placeTrack,settle:i=>{switchChannel(channels[i]);placeTrack(channels.indexOf(channel));},onDrag:v=>{dock.classList.toggle('dragging',v);homeSwitch.classList.toggle('dragging',v);}});
   $('gamePreview').addEventListener('scroll',requestCardUpdate,{passive:true});window.addEventListener('resize',requestCardUpdate);document.addEventListener('visibilitychange',()=>{if(document.hidden){featured.sync(false);pausePreviews();if(channel==='drama')Drama.setActive(false);}else resumeCurrent();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmSheet').hidden)closeSheet();else if(e.key==='Escape'&&mode==='detail'){mode=detailReturn;sync();}else if(mode==='feed'&&channel==='drama'&&$('tmSheet').hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();swap(e.key==='ArrowDown'?1:-1);}});
-  window.Theater={sheet,closeSheet,toast,openWork,episodes,exitPlayer,nextEpisode:()=>chooseEpisode(work,2),recommend,details,credits};if(works[params.get('work')]){detailId=params.get('work');channel=works[detailId].game?'game':'drama';mode='detail';}sync();app.removeAttribute('data-starting');setInterval(tick,180);
+  window.Theater={sheet,closeSheet,toast,openWork,episodes,exitPlayer,nextEpisode:()=>chooseEpisode(work,2),recommend,details,credits};if(works[params.get('work')]){detailId=params.get('work');channel=works[detailId].game?'game':'drama';mode='detail';}sync();const titleId=params.get('game');if(games.includes(titleId)){detailId=titleId;mode='detail';detailReturn='feed';startGame(titleId);}app.removeAttribute('data-starting');setInterval(tick,180);
 })();

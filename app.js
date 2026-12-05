@@ -1144,8 +1144,7 @@
   function applyPrefs(){app.classList.toggle('sub-lg',set.subs==='large');app.classList.toggle('sub-off',set.subs==='off');}
   function classicMenu(initial){
     closeOverlay();video.pause();remember();save();
-    set.choiceSide=choicePlacement.side;
-    const api={close:closeOverlay, episode, prefs:set, setPref(key,value){if(key==='choiceSide')choicePlacement.set(value);set[key]=value;applyPrefs();persist(prefKey,set);vibrate(6);},chapters,replay,episodes(){closeOverlay();window.Theater?.episodes();},toast,
+    const api={close:closeOverlay, episode, prefs:set, setPref(key,value){set[key]=value;applyPrefs();persist(prefKey,set);vibrate(6);},chapters,replay,episodes(){closeOverlay();window.Theater?.episodes();},toast,
       slots(){return [mem.last,...(mem.saves||[mem.bookmark||null,null,null])];},store(i){mem.saves ||= [mem.bookmark||null,null,null];mem.saves[i]={node:main.node,t:main.t,ts:Date.now()};mem.bookmark=mem.saves[i];save();toast('已存入「存档 '+(i+1)+'」');},
       load(s){if(!N[s.node])return;closeOverlay();goto(s.node,s.t||0,true);},cover(id){return Scenes.media(workId,N[id]).poster;},describe(s){return S.chap(s.node)+' · '+formatTime(s.t||0);},endings(){return S.endings.map(id=>({...N[id],unlocked:mem.ends.includes(id)}));},count(){return mem.ends.length+' / '+NEND;},reset(){
         closeOverlay();closePanel();loadSerial++;playRequest=false;picking=false;locked=false;endFast();hideHud();
@@ -1195,7 +1194,6 @@
     if (!active || !initialized) return;
     amb += dt * (isPaused ? .07 : 1);
     tickMain(dt);
-    if(inLobbyPreview)$('feedUI').style.setProperty('--short-progress',clamp(main.t/N[main.node].dur,0,1));
 
     if(sc?.from==='rail' && sc.moved && sc.last && !peek.cancel){
       const geo=railGeom(),x=sc.last.clientX-playerBounds().left;

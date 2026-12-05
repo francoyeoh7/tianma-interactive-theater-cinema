@@ -32,14 +32,11 @@
     const button=(act,label)=>'<button data-relay="'+act+'">'+label+'</button>';
     const settings=document.createElement('details');
     settings.className='relay-settings';
-    settings.innerHTML='<summary aria-label="播放设置" title="播放设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></summary><div role="group" aria-label="横屏选项位置"><b>横屏选项位置</b><button data-side="left">左侧</button><button data-side="right">右侧</button><button class="relay-forget" type="button">删除观看记忆-测试</button></div>';
+    settings.innerHTML='<summary aria-label="播放设置" title="播放设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></summary><div class="relay-prefs"><game-choice-side></game-choice-side><button class="relay-forget" type="button">删除观看记忆-测试</button></div>';
     player.append(settings);
-    const refreshSide=()=>{for(const item of settings.querySelectorAll('[data-side]'))item.setAttribute('aria-pressed',String(item.dataset.side===choicePlacement.side));};
-    refreshSide();
     listen(settings,'click',event=>{
       if(event.target.closest('.relay-forget')){options.onDeleteMemory(key);return;}
-      const side=event.target.closest('[data-side]')?.dataset.side;
-      if(side){choicePlacement.set(side);refreshSide();settings.open=false;}
+      if(event.target.closest('game-choice-side button'))settings.open=false;
     });
     listen(player,'pointerdown',event=>{if(!settings.contains(event.target))settings.open=false;});
     const current=()=>replay||journey.id;

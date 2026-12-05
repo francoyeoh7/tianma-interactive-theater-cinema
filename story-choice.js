@@ -2,15 +2,27 @@
   const key='tm:choice-side';
   let side='right';
   try { if(localStorage.getItem(key)==='left') side='left'; } catch {}
-  document.documentElement.dataset.choiceSide=side;
+  const stage=document.getElementById('gameStage');
+  stage.dataset.choiceSide=side;
   window.choicePlacement={
     get side(){return side;},
     set(value){
       side=value==='left'?'left':'right';
-      document.documentElement.dataset.choiceSide=side;
+      stage.dataset.choiceSide=side;
       try{localStorage.setItem(key,side);}catch{}
     }
   };
+  class GameChoiceSide extends HTMLElement {
+    connectedCallback(){
+      if(!this.firstElementChild){
+        this.innerHTML='<fieldset><legend>横屏选项位置</legend><button type="button" data-side="left">左侧</button><button type="button" data-side="right">右侧</button></fieldset>';
+        this.onclick=event=>{const b=event.target.closest('button[data-side]');if(b){choicePlacement.set(b.dataset.side);this.update();}};
+      }
+      this.update();
+    }
+    update(){for(const b of this.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===side));}
+  }
+  customElements.define('game-choice-side',GameChoiceSide);
 })();
 window.storyChoice = function (label, seen = false) {
   const button = document.createElement('button');
