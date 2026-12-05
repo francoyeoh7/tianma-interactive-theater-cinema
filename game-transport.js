@@ -1,0 +1,161 @@
+(() => {
+  'use strict';
+
+  function prefs() {
+    try {
+      return JSON.parse(localStorage.getItem('tm:cinema:drama:prefs:1')) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function mount(host, options) {
+    const layer = document.createElement('div');
+    layer.className = 'gt-host';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.innerHTML = '<div class="gt-speedFx"><i></i><i></i><i></i></div>' +
+      '<div class="gt-pauseMark"><span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 6.2c0-.9 1-1.45 1.78-.98l9.1 5.58c.74.45.74 1.53 0 1.98l-9.1 5.58c-.78.47-1.78-.08-1.78-.98z"/></svg></span></div>' +
+      '<div class="gt-hud" hidden></div>' +
+      '<div class="gt-lockZone"><span class="gt-lz-pill"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.5v11h-13V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg><span class="gt-lockLabel">下滑锁定</span><span class="gt-lockArmed">松手锁定</span></span></div>';
+    host.append(layer);
+    const hud = layer.querySelector('.gt-hud');
+    const lockZone = layer.querySelector('.gt-lockZone');
+    const speedFx = layer.querySelector('.gt-speedFx');
+    let pointer = null, timer = 0, rate = 1, locked = false;
+    const canControl = () => options.canControl() && !document.hidden;
+    const fastRate = () => {
+      const rate = Number(prefs().fastRate);
+      return [1.5, 2, 3, 10].includes(rate) ? rate : 2;
+    };
+
+    function vibrate(value) {
+      if (prefs().haptic !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        try { navigator.vibrate?.(value); } catch {}
+      }
+    }
+
+    function update() {
+      const allowed = canControl();
+      layer.hidden = !allowed;
+      if (!allowed) {
+        clearTimeout(timer);
+        pointer = null;
+        locked = false;
+        setRate(1);
+      }
+      const holding = !!pointer?.held;
+      layer.classList.toggle('gt-paused', allowed && options.isPaused());
+      layer.classList.toggle('gt-fast', allowed && (holding || locked));
+      layer.classList.toggle('gt-locked', locked);
+      lockZone.classList.toggle('show', holding);
+      lockZone.classList.toggle('armed', !!pointer?.armed);
+      hud.classList.toggle('armed', !!pointer?.armed);
+      hud.hidden = !holding && !locked;
+      if (!hud.hidden) hud.textContent = '▶▶  ' + rate + '×' + (locked ? ' 已锁定 · 轻点解锁' : '');
+    }
+
+    function setRate(next) {
+      if (rate === next) return;
+      rate = next;
+      options.onRate(next);
+    }
+
+    function isControl(target) {
+      return target instanceof Element && !!target.closest('button, a, input, select, textarea, .cine-rail, [role="dialog"]');
+    }
+
+    function down(event) {
+      if (!canControl() || pointer || event.button !== 0 || isControl(event.target)) return;
+      const bounds = host.getBoundingClientRect();
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, side: event.clientX - bounds.left > bounds.width / 2 ? 'r' : 'l' };
+      host.setPointerCapture(event.pointerId);
+      if (locked) return;
+      timer = setTimeout(() => {
+        if (!pointer || pointer.moved || !canControl()) return;
+        pointer.held = true;
+        options.onClosePanel?.();
+        speedFx.dataset.side = pointer.side;
+        setRate(fastRate());
+        options.onHoldStart?.();
+        vibrate(10);
+        update();
+      }, 260);
+    }
+
+    function move(event) {
+      if (pointer?.id !== event.pointerId) return;
+      const dy = event.clientY - pointer.y;
+      if (!pointer.held) {
+        if (Math.hypot(event.clientX - pointer.x, dy) > 10) {
+          pointer.moved = true;
+          clearTimeout(timer);
+        }
+        return;
+      }
+      const bounds = host.getBoundingClientRect();
+      const armed = dy > 36 && (event.clientY - bounds.top > bounds.height * .68 || dy > 86);
+      if (armed && !pointer.armed) vibrate(14);
+      pointer.armed = armed;
+      update();
+    }
+
+    function tap() {
+      if (options.onClosePanel?.()) return;
+      if (locked) {
+        locked = false;
+        setRate(1);
+      } else {
+        options.onTapPause();
+        vibrate(8);
+      }
+      update();
+    }
+
+    function up(event) {
+      if (pointer?.id !== event.pointerId) return;
+      clearTimeout(timer);
+      const gesture = pointer;
+      pointer = null;
+      if (!canControl()) return update();
+      if (gesture.held) {
+        locked = !!gesture.armed;
+        if (locked) vibrate([10, 30, 10]);
+        else setRate(1);
+        update();
+      } else if (!gesture.moved) tap();
+      else if (event.clientY - gesture.y > 60 && Math.abs(event.clientX - gesture.x) < 60) options.onClosePanel?.();
+    }
+
+    function cancel(event) {
+      if (pointer?.id !== event.pointerId) return;
+      clearTimeout(timer);
+      pointer = null;
+      if (!locked) setRate(1);
+      update();
+    }
+
+    function keydown(event) {
+      if (!canControl() || event.repeat || isControl(event.target) || !['Space', 'MediaPlayPause'].includes(event.code)) return;
+      event.preventDefault();
+      tap();
+    }
+
+    const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: cancel, lostpointercapture: cancel, keydown };
+    for (const [type, handle] of Object.entries(events)) host.addEventListener(type, handle, true);
+    document.addEventListener('visibilitychange', update);
+    update();
+    return {
+      update,
+      destroy() {
+        clearTimeout(timer);
+        pointer = null;
+        setRate(1);
+        document.removeEventListener('visibilitychange', update);
+        for (const [type, handle] of Object.entries(events)) host.removeEventListener(type, handle, true);
+        layer.remove();
+      }
+    };
+  }
+
+  window.GameTransport = Object.freeze({ mount });
+})();

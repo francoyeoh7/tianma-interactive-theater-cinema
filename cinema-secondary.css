@@ -1,0 +1,46 @@
+/* Cinematic library and work details. Channel navigation is shared with the rest of the app. */
+#gamePreview,#workDetail,.cg-game{--editorial-ui:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
+#gamePreview,#workDetail{font-family:var(--editorial-ui);color:#eeeae3;background-color:#101213}
+#gamePreview .collection-heading{align-items:center;margin:2px 0 17px}
+#gamePreview .collection-heading h1{font:620 clamp(23px,4.5vw,32px)/1.2 var(--editorial-ui);letter-spacing:.01em}
+#gamePreview .collection-heading>span,#gamePreview .film-entry>span,#workDetail .detail-hero p{font-size:12px;line-height:1.55;letter-spacing:.02em;color:#aaa9a3}
+#gamePreview .library-grid{gap:23px}
+#gamePreview .film-frame{border-radius:5px;background:#222628}
+#gamePreview .art-hit{background:linear-gradient(0deg,#090c105e,transparent 44%)}
+#gamePreview .film-lettering{display:none}
+#gamePreview .film-foot{margin:0;align-items:center}
+#gamePreview .film-entry{gap:2px;padding:10px 0 0}
+#gamePreview .film-entry b,#workDetail .rec-card b{font:590 18px/1.35 var(--editorial-ui);letter-spacing:.01em}
+#gamePreview .film-play{right:10px;bottom:10px;height:33px;border-radius:4px;padding-inline:9px;background:#f1eee6;box-shadow:none}
+#gamePreview .film-play span{font:570 12px/1 var(--editorial-ui)}
+#gamePreview .library-end{margin-top:14px}#gamePreview .library-end span{display:none}
+#workDetail::before{height:240px;background:linear-gradient(0deg,#101213,transparent 82%),linear-gradient(90deg,#101213ee,#151a1bec),var(--detail-image) center/cover}
+#workDetail .detail-toolbar{height:56px;margin-bottom:9px}
+#workDetail .detail-hero{display:grid;grid-template-columns:clamp(90px,24cqw,132px) minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:17px;row-gap:5px;align-items:start;text-align:left}
+#workDetail .detail-hero img{grid-row:1/3;margin:0;width:100%;height:auto;aspect-ratio:4/5;object-position:51% center;border-radius:4px;box-shadow:none}
+#workDetail .detail-hero h1{align-self:end;font:620 clamp(23px,5.4cqw,34px)/1.18 var(--editorial-ui);letter-spacing:.015em}
+#workDetail .detail-hero p{align-self:start}
+#workDetail .detail-main-actions{justify-content:flex-start;margin:17px 0 25px;gap:8px}
+#workDetail .detail-primary,#workDetail .detail-secondary{min-height:43px;border-radius:4px;font:590 14px/1.3 var(--editorial-ui)}
+#workDetail .detail-primary{background:#ebe8df;min-width:126px}#workDetail .detail-secondary{background:#262a2c;color:#dad8d2}
+#workDetail .detail-block{margin:0 0 20px}
+#workDetail .detail-block h2{font:600 16px/1.4 var(--editorial-ui);letter-spacing:.01em;margin:0 0 8px}
+#workDetail .detail-block p{font:400 14px/1.7 var(--editorial-ui);color:#c2c3bd}
+#workDetail .rec-card img{border-radius:4px}#workDetail .rec-card b{font-size:15px}#workDetail .rec-card small{font-size:12px;color:#a7a8a2}
+.cg-game .cg-home h1{font-family:var(--editorial-ui);font-size:clamp(40px,6.1cqw,82px);font-weight:620;letter-spacing:.03em;line-height:1.2}
+.cg-game .cg-home-head small{font:500 11px/1.4 var(--editorial-ui);letter-spacing:.1em;color:#e5d9bd}
+.cg-game .cg-home .cg-rule{display:none}.cg-game .cg-home nav .cg-btn{font-family:var(--editorial-ui);font-weight:460;letter-spacing:.05em}
+.cg-game .cg-home nav .cg-lead{font-weight:610}
+.cg-game .cg-subtitle{transition:bottom .15s ease-out}
+@container (max-aspect-ratio:1/1){
+ .cg-game[data-state=home] .cg-media:after,.cg-game[data-state=load] .cg-media:after{background-position:48% center;background-size:auto 84%;background-color:#10171e}
+ .cg-game .cg-home{left:7%;bottom:max(25px,6cqh);gap:16px}
+ .cg-game .cg-home h1{font-size:clamp(35px,10cqw,49px)}
+ .cg-game .cg-home nav .cg-btn{font-size:16px}
+}
+@media(max-height:640px) and (orientation:portrait){#gamePreview .library-grid{gap:16px}#gamePreview .collection-heading{margin:3px 0 11px}#gamePreview .film-entry{padding-top:7px}#workDetail .detail-toolbar{height:47px;margin-bottom:5px}#workDetail .detail-main-actions{margin:13px 0 18px}}
+@media(min-width:800px) and (min-height:520px){#gamePreview .collection-heading{margin-bottom:24px}#gamePreview .film-entry b{font-size:20px}#gamePreview .film-entry{padding-top:12px}#workDetail .detail-toolbar{margin-bottom:20px}#workDetail .detail-hero{grid-template-columns:139px minmax(0,1fr);column-gap:25px}}
+@media (orientation:landscape) and (max-height:519px){#gamePreview .collection-heading{margin-bottom:9px}#gamePreview .library-grid{gap:17px}#gamePreview .film-entry{padding-top:5px}#gamePreview .film-entry b{font-size:16px}#workDetail .detail-toolbar{height:40px;margin:0 0 6px}#workDetail .detail-hero{grid-template-columns:74px minmax(0,1fr)}#workDetail .detail-hero img{aspect-ratio:1/1}#workDetail .detail-main-actions{margin:11px 0 13px}.cg-game .cg-home h1{font-size:43px}}
+@media(prefers-reduced-motion:reduce){.cg-game .cg-subtitle{transition:none}}
+
+
