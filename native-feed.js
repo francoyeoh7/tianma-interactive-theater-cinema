@@ -79,7 +79,6 @@
     list.addEventListener('scroll',afterMotion,{passive:true});
     list.addEventListener('touchstart',e=>{fingers=e.touches.length;},{passive:true});
     for(const name of ['touchend','touchcancel'])list.addEventListener(name,e=>{fingers=e.touches.length;afterMotion();},{passive:true});
-    list.addEventListener('click',e=>{if(e.target.id==='touch'&&visible&&!fingers)Drama.toggle();});
     new ResizeObserver(()=>{if(visible&&selected&&!fingers)list.scrollTo({top:cards.get(selected).page.offsetTop,behavior:'instant'});}).observe(list);
     function scrollToWork(id){if(visible&&cards.has(id))list.scrollTo({top:cards.get(id).page.offsetTop,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});}
     return {show,hide,scrollToWork};

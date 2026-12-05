@@ -229,7 +229,11 @@
           '<i class="ch-tL"></i><i class="ch-tR"></i><i class="ch-bL"></i><i class="ch-bR"></i><i class="ch-vL"></i><i class="ch-vR"></i>' +
           '<span class="tx"><b data-fpb-node="' + (idx === 0 ? '1:257' : idx === 1 ? '1:268' : '') + '">' + N[id].edge + '</b></span>' +
           (disc(id) ? '<span class="seen">已走过</span>' : '');
-        b.onclick = () => pick(id); a.append(b);
+        b.onclick = () => {
+          if (app.dataset.mode === 'feed') window.Theater.openWork(workId);
+          pick(id);
+        };
+        a.append(b);
       });
       a.hidden = false;
     } else if (main.mode === 'ended') {
@@ -985,11 +989,14 @@
   const lz = $('lockZone'), sfx = $('speedFx');
   function endFast() { temp = false; lz.classList.remove('show', 'armed'); app.classList.remove('lping'); if (!locked) hideHud(); }
   touch.onpointerdown = e => {
-    if (held() || g || app.dataset.mode==='feed') return;cap(touch,e);
+    if (held() || g || !e.isPrimary || e.button !== 0) return;
+    cap(touch,e);
     const r = app.getBoundingClientRect(), x = e.clientX - r.left;
+    const feed = app.dataset.mode === 'feed';
+    const canFastForward = !feed || x < r.width * .3 || x > r.width * .7;
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, right: x > W / 2, edge: x < 22, moved: false, lp: false, armed: false };
-    if (!locked && main.mode === 'watch') g.timer = setTimeout(() => {
-      if (g && !g.moved) {
+    if (canFastForward && !locked && main.mode === 'watch') g.timer = setTimeout(() => {
+      if (g && !g.moved && main.mode === 'watch' && active) {
         if (panelOpen) closePanel();
         if (!main.playing) main.playing = true;
         g.lp = true; temp = true; vibrate(10);
@@ -1014,12 +1021,20 @@
     if (!g || e.pointerId !== g.id) return; clearTimeout(g.timer);
     const dx = e.clientX - g.x, dy = e.clientY - g.y, s = g; g = null;
     if (s.lp) { if (s.armed) { locked = true; vibrate([10, 30, 10]); showHud('▶▶  ' + set.fastRate + '× 已锁定 · 轻点解锁'); } endFast(); return; }
+    if (app.dataset.mode === 'feed') {
+      if (!s.moved) singleTap(s);
+      return;
+    }
     if (!s.moved) { onTap(s); return; }
     if (s.edge && dx > 70 && Math.abs(dy) < 80) { askLeave(); return; }
     if (main.mode === 'gate') return;
     if (dy > 60 && Math.abs(dx) < 60 && panelOpen) closePanel();
   };
   touch.onpointercancel = () => { if (g) clearTimeout(g.timer); g = null; endFast(); };
+  touch.addEventListener('touchmove', event => {
+    if (app.dataset.mode === 'feed' && g?.lp && event.cancelable) event.preventDefault();
+  }, { passive: false });
+  touch.oncontextmenu = event => event.preventDefault();
   function onTap(s) {
     const now = performance.now();
     if (!locked && lastTap && now - lastTap.t < 280 && Math.abs(s.x - lastTap.x) < 60 && main.mode === 'watch') { clearTimeout(tapTimer); lastTap = null; lineSeek(s.right ? 1 : -1); ripple(s.x, s.y); return; }
