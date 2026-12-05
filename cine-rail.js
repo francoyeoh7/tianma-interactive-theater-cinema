@@ -34,6 +34,22 @@
     let drag = null, pending = null, trayId = '', treeKey = '', followedId = '';
     let width = 1, frame = 0, wakeTimer = 0, awakeUntil = 0, ignoreClickUntil = 0;
 
+    const video = options.video;
+    let playbackFrame = 0;
+    function animatePlayback() {
+      playbackFrame = 0;
+      if (!video || video.paused || video.ended || document.hidden || root.hidden || locked()) return;
+      if (!video.seeking && video.readyState >= 2 && !drag) {
+        state.time = state.replay ? Math.min(video.currentTime, state.seen[state.id] || 0) : video.currentTime;
+        drawBase();
+        if (!tree.hidden) updateCards();
+      }
+      playbackFrame = requestAnimationFrame(animatePlayback);
+    }
+    function wakePlayback() {
+      if (!playbackFrame && video && !video.paused) playbackFrame = requestAnimationFrame(animatePlayback);
+    }
+    video?.addEventListener('playing', wakePlayback);
     const locked = () => state.locked || ['decision', 'interaction'].includes(state.mode);
     const duration = id => Math.max(.01, measured.get(id) || Number(clips.get(id)?.duration) || .01);
     const visited = id => id === state.id || Object.hasOwn(state.seen, id);
@@ -65,8 +81,8 @@
       const start = clamp(drag?.type === 'base' ? drag.start : now - span / 2, 0, maxStart);
       const end = Math.min(frontier, start + span);
       const visible = parts.filter(part => part.end > start && part.start < end);
-      const scale = (right - left - Math.max(0, visible.length - 1) * gap) / Math.max(.001, end - start);
-      let cursor = left;
+      const scale = (right - left - Math.max(0, visible.length - 1) * gap) / span;
+      let cursor = right - (end - start) * scale - Math.max(0, visible.length - 1) * gap;
       const segments = visible.map(part => {
         const from = Math.max(start, part.start), to = Math.min(end, part.end);
         const x = cursor;
@@ -466,6 +482,7 @@
           clearDrag();
           if (!tree.hidden) showTree(false);
         }
+        wakePlayback();
         drawBase();
         updateCards();
         if (!tree.hidden && !drag && !trayId && followedId !== state.id) {
@@ -481,6 +498,8 @@
       destroy() {
         clearDrag();
         clearTimeout(wakeTimer);
+        video?.removeEventListener('playing', wakePlayback);
+        cancelAnimationFrame(playbackFrame);
         resize.disconnect();
         player.removeEventListener('pointerup', closeFromPicture);
         player.style.removeProperty('--cr-panel-height');

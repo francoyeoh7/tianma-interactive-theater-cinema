@@ -1,0 +1,124 @@
+/* Rooftop relay: first-person traversal and pulse tagging in world coordinates. */
+window.playRelayArena = function (host, finish) {
+  host.innerHTML = '<canvas aria-label="屋顶中继站"></canvas><div class="ar-status"><b>恢复空中中继</b><span></span></div><i class="ar-reticle"></i><div class="ar-stick" aria-label="移动摇杆"><i></i></div><button class="ar-fire">脉冲</button><small class="ar-help">左侧移动 · 右侧滑动瞄准 · 脉冲标记</small>';
+  const canvas = host.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const status = host.querySelector('.ar-status span'), stick = host.querySelector('.ar-stick');
+  const thumb = stick.firstElementChild, fireButton = host.querySelector('.ar-fire');
+  const keys = new Set(), abort = new AbortController();
+  const on = (el,type,fn) => el.addEventListener(type,fn,{signal:abort.signal});
+  const sky = new Image(); sky.src = 'media/relay/arrival.jpg';
+  let x=0,z=0,yaw=0,pitch=0,moveX=0,moveY=0,look=null,stickId=null;
+  let time=0,remaining=36,last=0,flash=0,shot=0,frame=0,done=false,hit=false;
+  const targets=[{x:0,z:13,h:2.4},{x:7,z:19,h:3},{x:-8,z:20,h:3.3},{x:2,z:27,h:4}];
+  const pylons=[[-6,8],[6,11],[-10,18],[10,23],[-5,30],[7,32]];
+  let width=1,height=1;
+  function project(wx,wz,wh){
+    const dx=wx-x,dz=wz-z,depth=dz*Math.cos(yaw)+dx*Math.sin(yaw);
+    if(depth<.4)return null;
+    const lens=width*.65;
+    return {x:width/2+(dx*Math.cos(yaw)-dz*Math.sin(yaw))*lens/depth,
+      y:height*(.5+pitch)-(wh-1.8)*lens/depth,scale:lens/depth};
+  }
+  function drone(t,i){
+    return project(t.x+Math.sin(time*.9+i)*.65,t.z,t.h+.22*Math.sin(time*1.6+i));
+  }
+  function pulse(){
+    if(done || shot>.15)return;
+    flash=.15;shot=.36;hit=false;
+    for(const [i,t] of targets.entries()){
+      const p=drone(t,i);
+      if(!t.tagged && p && Math.hypot(p.x-width/2,p.y-height/2)<Math.max(19,p.scale*.88)){
+        t.tagged=true;hit=true;break;
+      }
+    }
+  }
+  function stop(){
+    done=true;cancelAnimationFrame(frame);abort.abort();host.replaceChildren();
+  }
+  function update(now){
+    if(done)return;
+    const dt=document.hidden?0:Math.min(.045,(now-(last||now))/1000); last=now;
+    const forward=moveY+Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
+    const strafe=moveX+Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+    yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.8;
+    pitch=Math.max(-.45,Math.min(.45,pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*.6));
+    const radius=18-Math.min(11,time*.32);
+    x=Math.max(-14,Math.min(14,x+(Math.cos(yaw)*strafe+Math.sin(yaw)*forward)*dt*6));
+    z=Math.max(-4,Math.min(30,z+(Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*dt*6));
+    const outside=Math.hypot(x,z-10)>radius;
+    time+=dt;remaining-=dt*(outside?2:1);flash=Math.max(0,flash-dt);shot=Math.max(0,shot-dt);
+    width=host.clientWidth;height=host.clientHeight;
+    const dpr=Math.min(devicePixelRatio,1.5);
+    if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){
+      canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle='#192e36';ctx.fillRect(0,0,width,height);
+    if(sky.naturalWidth){
+      const offset=((yaw/(2*Math.PI)*width)%width+width)%width;
+      for(let j=0;j<=1;j++)ctx.drawImage(sky,j*width-offset,height*(pitch-.06),width,height*.68);
+    }
+    const horizon=height*(.5+pitch),floor=ctx.createLinearGradient(0,horizon,0,height);
+    floor.addColorStop(0,'#263b42');floor.addColorStop(1,'#0e191f');
+    ctx.fillStyle=floor;ctx.fillRect(0,horizon,width,height-horizon);
+    function line(a,b,color){
+      if(!a||!b)return;ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    for(let i=-16;i<=38;i+=2){
+      for(let j=-16;j<=38;j+=4){
+        line(project(i,j,0),project(i,j+4,0),'#ffffff16');
+        line(project(j,i,0),project(j+4,i,0),'#b2d8d419');
+      }
+    }
+    for(let i=0;i<80;i++){
+      const point=k=>project(radius*Math.cos(k*Math.PI/40),10+radius*Math.sin(k*Math.PI/40),.05);
+      line(point(i),point(i+1),'#71f1df');
+    }
+    for(const [px,pz] of pylons){
+      const top=project(px,pz,2.4),base=project(px,pz,0);if(!top||!base)continue;
+      ctx.fillStyle='#172327';ctx.fillRect(top.x-top.scale*.27,top.y,top.scale*.54,base.y-top.y);
+      ctx.fillStyle='#bee8da';ctx.fillRect(top.x-top.scale*.27,top.y,top.scale*.54,3);
+    }
+    targets.forEach((t,i)=>{
+      const p=drone(t,i);if(!p||t.tagged)return;
+      const r=Math.max(7,p.scale*.55);ctx.save();ctx.translate(p.x,p.y);
+      ctx.fillStyle='#192a31';ctx.strokeStyle='#ffb779';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-r*1.5,0);ctx.lineTo(0,-r*.55);ctx.lineTo(r*1.5,0);ctx.lineTo(0,r*.6);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.arc(0,0,r*.23,0,Math.PI*2);ctx.fill();ctx.restore();
+    });
+    // The handheld transmitter stays in screen space while the roof tracks the camera.
+    ctx.save();ctx.translate(width*.7,height+shot*16);
+    const unit=Math.min(height/290,width/540);ctx.scale(unit,unit);
+    function plate(points,fill,stroke){
+      ctx.beginPath();ctx.moveTo(...points[0]);for(const pt of points.slice(1))ctx.lineTo(...pt);
+      ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke();
+    }
+    plate([[-99,-64],[-81,-77],[-52,-73],[14,-35],[32,3],[-30,3]],'#2b3d43','#69848b');
+    plate([[-99,-64],[-75,-65],[-13,-29],[-6,3],[-30,3]],'#142227','#52666b');
+    plate([[-84,-73],[-74,-75],[-60,-70],[-69,-67]],'#9ff5d8','#c5ffee');
+    ctx.restore();
+    if(flash){ctx.strokeStyle=hit?'#9cffe0':'#ffc591';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(width*.7-83*unit,height-72*unit);ctx.lineTo(width/2,height/2);ctx.stroke();}
+    const count=targets.filter(t=>t.tagged).length;
+    status.textContent=count+' / 4　·　'+Math.ceil(Math.max(0,remaining))+' 秒'+(outside?'　移入光圈':'');
+    if(count===4||remaining<=0){stop();finish(count===4);return;}
+    frame=requestAnimationFrame(update);
+  }
+  on(stick,'pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);});
+  on(stick,'pointermove',e=>{
+    if(e.pointerId!==stickId)return;
+    const r=stick.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/32,dy=(e.clientY-r.top-r.height/2)/32;
+    const n=Math.max(1,Math.hypot(dx,dy));moveX=dx/n;moveY=-dy/n;thumb.style.transform='translate('+moveX*22+'px,'+-moveY*22+'px)';
+  });
+  on(stick,'lostpointercapture',()=>{stickId=null;moveX=moveY=0;thumb.style.transform='';});
+  on(canvas,'pointerdown',e=>{look={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+  on(canvas,'pointermove',e=>{
+    if(look?.id!==e.pointerId)return;
+    yaw+=(e.clientX-look.x)*.004;pitch=Math.max(-.45,Math.min(.45,pitch-(e.clientY-look.y)/height*.85));
+    look.x=e.clientX;look.y=e.clientY;
+  });
+  on(canvas,'lostpointercapture',()=>{look=null;});
+  on(fireButton,'pointerdown',pulse);
+  on(window,'keydown',e=>{if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='Space')pulse();});
+  on(window,'keyup',e=>keys.delete(e.code));on(window,'blur',()=>keys.clear());
+  frame=requestAnimationFrame(update);return stop;
+};

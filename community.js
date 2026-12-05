@@ -10,7 +10,7 @@
   };
   for(const [id,title,type,genre,likes,collections,reservations] of [
     ['archive','失物来信','互动剧','生活 · 手艺',1532,462,708],['island','岛上来客','互动剧','海岛 · 悬疑',1750,530,1092],['dawn','黎明之前','互动剧','舞台 · 群像',956,278,566],
-    ['echo','回声矿井','互动影游','声音 · 推理',1412,433,983],['orbit','远星校时','互动影游','太空 · 观测',1926,584,1321],['tide','潮汐标本','互动影游','自然 · 探索',1175,318,852]
+    ['relay','余烬中继','互动影游','科幻 · 生存冒险',0,0,0],['echo','回声矿井','互动影游','声音 · 推理',1412,433,983],['orbit','远星校时','互动影游','太空 · 观测',1926,584,1321],['tide','潮汐标本','互动影游','自然 · 探索',1175,318,852]
   ])works[id]={title,type,genre,likes,collections,reservations,price:type==='互动剧'?18:0,samples:[]};
   const ids = Object.keys(works);
   const fmt = n => n.toLocaleString('zh-CN');
