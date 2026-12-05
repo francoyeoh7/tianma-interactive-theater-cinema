@@ -72,6 +72,17 @@
   let video=null;
   const mediaPool=new Map();
   const progressKey=(id,ep)=>'tm:cinema:drama:v1:'+id+':'+ep;
+  function watchHistory(){
+    const entries=[];
+    for(const [id,stories] of Object.entries(window.DramaStories)){
+      stories.forEach((story,i)=>{
+        const saved=read(progressKey(id,i+1),null),last=saved?.last;
+        if(!story.nodes[last?.node] || !Object.values(saved.prog||{}).some(t=>t>0))return;
+        entries.push({id,ep:i+1,node:story.nodes[last.node].title,time:last.t||0,ts:last.ts||0});
+      });
+    }
+    return entries.sort((a,b)=>b.ts-a.ts);
+  }
   function previewStatus(id,ep=1){
     ep=Number(ep);const story=window.DramaStories[id]?.[ep-1];if(!story)return null;
     const live=initialized&&inLobbyPreview&&id===workId&&ep===episode;
@@ -1089,8 +1100,8 @@
   function status(){const r=route();const at=r.indexOf(main.node);const before=r.slice(0,at).reduce((n,id)=>n+N[id].dur,0);const duration=r.reduce((n,id)=>n+N[id].dur,0);return {workId,episode,title:S.title,chapter:S.chap(main.node),node:main.node,nodeTitle:N[main.node].title,nodeTime:main.t,nodeDuration:N[main.node].dur,time:before+main.t,duration,forced:main.mode==='gate',ending:main.mode==='ended',paused:main.mode!=='watch'||!main.playing||held(),panelOpen,preview:peek.open,previewTime:peek.t,snapped:peek.snapGate,tray:shelf.gate,atFront:main.t>=(mem.prog[main.node]||0)-.04&&at===r.length-1,locked,rate:curRate()};}
   function toggle(){if(main.mode==='watch'&&!held()){main.playing=!main.playing;mediaTick();showChrome();}}
   function setActive(on){active=!!on;if(!active){hideMediaNotice();video?.pause();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;if(sc?.lpTimer)clearTimeout(sc.lpTimer);sc=null;closeOverlay();closePanel();locked=false;endFast();hideHud();if(initialized){remember();save();}}else{resize();showChrome();if(video?.error)showMediaError();else if(video&&(!mediaReady||video.readyState<2))waitForMedia(video);}}
-  function open(id='metro',group=1,preview=false){const stories=window.DramaStories[id];if(!stories)return;group=Number(group);if(!stories[group-1])return;if(initialized&&workId===id&&episode===group&&inLobbyPreview===preview){return;}
-    const handoff = inLobbyPreview && workId===id && episode===group ? {node:main.node,t:main.t,paused:!main.playing} : null;
+  function open(id='metro',group=1,preview=false,resumeSaved=false){const stories=window.DramaStories[id];if(!stories)return;group=Number(group);if(!stories[group-1])return;if(initialized&&workId===id&&episode===group&&inLobbyPreview===preview){return;}
+    const handoff = !resumeSaved && inLobbyPreview && workId===id && episode===group ? {node:main.node,t:main.t,paused:!main.playing} : null;
     if(initialized){remember();save();}promote(id,group);loadSerial++;picking=false;closeOverlay();closePanel();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;locked=false;endFast();hideHud();clearTimeout(chapTimer);$('chap').classList.remove('on');$('echo').classList.remove('on');echoUntil=0;
     workId=id;episode=group;S=stories[group-1];N=S.nodes;K=S.children;NEND=S.endings.length;inLobbyPreview=preview;
     if(preview){
@@ -1151,7 +1162,7 @@
   }
 
   /* ---------- 对外接口 ---------- */
-  window.Drama={open,warm,previewStatus,setActive,status,toggle,settings,chapters,menu,replay};
+  window.Drama={open,warm,previewStatus,watchHistory,setActive,status,toggle,settings,chapters,menu,replay};
   window.addEventListener('resize',resize);applyPrefs();resize();
   requestAnimationFrame(t=>{last=t;frame(t);});
 })();

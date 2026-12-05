@@ -1,21 +1,45 @@
-#app { --dock:calc(58px + env(safe-area-inset-bottom)); }
+#app { --dock:calc(74px + env(safe-area-inset-bottom)); }
 #app[data-mode=feed] #channelbar {
-  position:absolute; inset:auto 0 0; width:100%; height:var(--dock); display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
-  padding:0 max(8px,calc((100% - 540px)/2)) env(safe-area-inset-bottom); gap:0; align-items:center;
-  background:#101015; border:0; border-top:1px solid #ffffff12; z-index:34;
+  position:absolute;inset:auto auto calc(9px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);
+  width:min(calc(100% - 28px),380px);height:54px;padding:4px;display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:center;
+  border:1px solid #ffffff24;border-radius:30px;background:linear-gradient(160deg,#19181bee,#08080bed);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 5px 18px #0005;z-index:34;
 }
-#app #channelbar button[data-channel] { grid-area:auto; position:relative; width:100%; height:100%; display:grid; place-items:center; color:#85858d; pointer-events:auto; }
-#app #channelbar button[aria-current=page] { color:#fff; }
-#app #channelbar button::after,#app #channelbar #lobbyMore { display:none; }
+#app #channelbar button[data-channel] {
+  grid-area:auto;width:100%;height:100%;position:relative;display:grid;place-items:center;border-radius:24px;
+  color:#aaa7ad;pointer-events:auto;
+}
+#app #channelbar button[aria-current=page] {color:#ff515c;background:linear-gradient(155deg,#434046,#2d2b30);}
+#app #channelbar button::after {display:none;}
 #channelbar svg,.poster-row svg,.shelf-empty svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round; }
-#channelbar [aria-current] svg { fill:#ffffff24;stroke-width:2.1; }
-#app[data-mode=feed] #gamePreview { bottom:var(--dock);padding-top:calc(22px + var(--safet)); }
-.drama-lobby-brand {display:none;}
-#app[data-mode=feed][data-channel=drama] > .drama-lobby-brand {
-  display:block;position:absolute;z-index:14;top:calc(env(safe-area-inset-top) + 14px);
-  left:max(14px,env(safe-area-inset-left));width:85px;height:auto;
-  pointer-events:none;filter:drop-shadow(0 1px 3px #0007);
+#channelbar [aria-current] svg {fill:#ff515c24;stroke-width:2;}
+#app[data-mode=feed] #gamePreview {bottom:0;padding-top:calc(8px + var(--safet));padding-bottom:var(--dock);}
+#app[data-mode=feed] #profileStage {bottom:0;padding-bottom:var(--dock);touch-action:pan-y pinch-zoom;}
+.drama-lobby-tools {display:none;}
+#app[data-mode=feed][data-channel=drama] .drama-lobby-tools {
+  position:absolute;z-index:14;inset:calc(6px + env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) auto max(6px,env(safe-area-inset-left));
+  display:flex;justify-content:space-between;pointer-events:none;
 }
+.lobby-icon {pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;color:white;border:0;background:transparent;}
+.lobby-icon svg {width:23px;height:23px;filter:drop-shadow(0 1px 3px #0008);}
+.library-heading {display:flex;align-items:center;justify-content:space-between;min-height:44px;}
+.library-heading img {width:89px;height:auto;}
+.library-heading .lobby-icon {margin-right:-6px;}
+.library-filters {display:flex;align-items:center;gap:7px;margin:6px 0 14px;overflow-x:auto;scrollbar-width:none;}
+.library-filters button {
+  display:flex;align-items:center;justify-content:center;gap:4px;flex:none;min-height:35px;
+  padding:0 9px;color:#c9c6cb;background:#19181b;border:1px solid transparent;border-radius:8px;font:500 12px/1.2 var(--ui-font);
+}
+.library-filters button[aria-pressed=true] {color:#fff;border-color:#56535a;background:#29272b;}
+.library-filters svg {width:16px;height:16px;}
+#tmSheet .lobby-panel-title {margin:16px 0 5px;font:600 14px/1.4 var(--ui-font);}
+#tmSheet .lobby-empty {padding:16px 0;color:#b6b1ba;font-size:13px;}
+#tmSheet .poster-row {gap:12px;padding:9px 0;}
+#tmSheet .poster-row img {width:42px;height:49px;border-radius:6px;}
+#tmSheet .poster-row b {font:550 14px/1.3 var(--ui-font);}
+#tmSheet .poster-row small {font:400 12px/1.35 var(--ui-font);}
+.lobby-query {display:block;width:100%;border:1px solid #ffffff25;border-radius:10px;background:#141416;color:#f5f4f3;font:400 16px/1.4 var(--ui-font);padding:10px 12px;user-select:text;}
 #dramaFeed :is(#feedFoot,[data-lobby-part=feedFoot]) { display:none!important; }
 #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {
   position:absolute;inset:auto 14px calc(var(--dock) + 12px);width:auto;max-width:520px;height:auto;margin:auto;
@@ -75,7 +99,7 @@
 .poster-row img { width:58px;height:58px;object-fit:cover;border-radius:9px; }
 .poster-row span { display:grid;gap:5px; }.poster-row small { color:#aba3ac; }.poster-row svg {margin-left:auto;width:15px;}
 @media(max-height:480px) and (orientation:landscape){
- #app {--dock:44px} #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {right:54%;}
+ #app {--dock:calc(58px + env(safe-area-inset-bottom))} #app[data-mode=feed] #channelbar {height:46px;width:min(260px,60%);bottom:calc(5px + env(safe-area-inset-bottom));padding:2px;} #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {right:54%;}
  #app[data-mode=feed] #player #act:not([hidden]) {left:75%;width:38%;max-height:66%;}
 }
 
@@ -84,9 +108,6 @@
   background:#0c0c0e;
   padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
 }
-#gamePreview .collection-heading {margin:0 4px 14px;}
-#gamePreview .collection-heading h1 {font:600 18px/24px var(--editorial-ui);letter-spacing:0;}
-#gamePreview .collection-heading > span {font:400 12px/16px var(--editorial-ui);color:#909094;}
 #gamePreview .library-grid {gap:16px;}
 #gamePreview .film-frame {aspect-ratio:16/9;border-radius:12px;background:#1a191d;}
 #gamePreview .film-entry {width:100%;min-width:0;padding:5px 4px 0;gap:1px;}
