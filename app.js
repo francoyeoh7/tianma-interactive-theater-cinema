@@ -699,7 +699,7 @@
     const wantDim = (opId || snapG) ? 1 : 0;
     opDim += (wantDim - opDim) * Math.min(1, dtP * 14); if (Math.abs(wantDim - opDim) < .005) opDim = wantDim;
     const tyBase = MY + 42;
-    { const g0 = activeGate(), c0 = g0 && lay.clusters.find(q => q.gate === g0), b0 = panelBase(); setPH(c0 ? Math.round(b0 + (92 + trayH(c0.alts.length) + 12 - b0) * ease(shelf.t)) : b0); }
+    { const g0 = activeGate(), c0 = g0 && lay.clusters.find(q => q.gate === g0), b0 = panelBase(); setPH(c0 ? Math.round(b0 + (92 + trayH(c0.alts.length) + 46 - b0) * ease(shelf.t)) : b0); }
     const c = pctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, PH);
     const R = lay.R, n = R.length, mx = scrollMax(), et = ease(shelf.t), trackY = MY;
     const fid = snapG || opId || main.node, fk = fid + (snapG ? 'g' : peek.open ? 'p' : opId ? 's' : 'm'), snap = snapNext; snapNext = false;
@@ -745,11 +745,15 @@
       const vis = (other ? 1 - .45 * et : 1) * (isSnap || act ? 1 : (1 - .38 * opDim));
       if (vx < -28 || vx > W + 28) { if (!act) return; }
       if (e2 > .02 && orb.alts.length) {
-        const nA = orb.alts.length, tx = 9, tw = W - 18, ty = 92, th = trayH(nA);
+        const nA = orb.alts.length, tx = 6, tw = W - 12, ty = 92, th = trayH(nA);
+        const notchX = clamp(vx, tx + 22, tx + tw - 22);
         c.save(); c.globalAlpha = Math.min(1, e2 * 1.6);
-        c.fillStyle = 'rgba(0,0,0,.08)';
-        c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = .8;
-        c.beginPath(); c.roundRect(tx, ty, tw, th, 8); c.fill(); c.stroke(); c.restore();
+        c.fillStyle = 'rgba(255,255,255,.06)';
+        c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .9;
+        c.beginPath(); c.roundRect(tx, ty, tw, th, 12); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(notchX - 7, ty); c.lineTo(notchX, ty - 7); c.lineTo(notchX + 7, ty); c.closePath();
+        c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
+        c.restore();
         for (let i = 0; i < nA; i++) {
           const a = clamp(e2 * 1.8 - i * .15, 0, 1); if (a <= 0) continue;
           const ry = ty + TP + i * (TR + TG) + (1 - ease(a)) * -8;
@@ -759,6 +763,15 @@
           const backLbl = mi >= 0 ? N[R[mi]].label : '';
           trayRow(c, altId, 17, ry, W - 34, TR, a, peek.open && peek.node === altId, backLbl, isCurMain);
           if (e2 > .55) hits.push({ type: 'alt', id: altId, gate: orb.gate, x: 17, cx: 17 + sx, y: ry, w: W - 34, h: TR });
+        }
+        if (e2 > .4) {
+          const hy = ty + th + 22;
+          c.save(); c.globalAlpha = clamp((e2 - .4) / .6, 0, 1) * .74;
+          c.fillStyle = '#ffffff'; c.font = '400 14px "OPPO Sans 4.0","Noto Sans SC",' + FONT;
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText('⌃  继续上滑查看剧情章节', W / 2, hy);
+          c.restore();
+          hits.push({ type: 'treeHint', x: 0, y: ty + th, w: W, h: 42 });
         }
       }
       const ox = drawInlineOrb(c, vx, trackY, orb, e2, isSnap, peek.pullDx || 0, vis);
@@ -782,7 +795,7 @@
 
   /* ---------- 预览卡：只在拖动时出现；松手直接跳转；向上拉出去 = 取消 ---------- */
   function sizePeek() {
-    const w = 142, h = 244;
+    const w = 150, h = 248;
     peek.cardH = h; peek.cardW = w;
     const card = $('pkCard'); card.style.width = w + 'px'; card.style.height = h + 'px'; fit(pkC, w, h);
   }
@@ -797,7 +810,7 @@
     setPeek(id, t); syncPeekUI();
   }
   function closePeek() { peek.open = false; peek.cancel = false; peek.snapGate = null; peek.pullDx = 0; sc = null; app.classList.remove('peeking'); $('peek').classList.remove('snapped'); $('peek').hidden = true; }
-  function moveCard() { const lim = W / 2 - peek.cardW / 2 - 12, dx = clamp(peek.cx - W / 2, -lim, lim); $('pkCard').style.transform = 'translateX(' + dx + 'px)'; $('peek').style.setProperty('--pkX', dx + 'px'); }
+  function moveCard() { $('pkCard').style.transform = 'none'; $('peek').style.setProperty('--pkX', '0px'); }
   function syncPeekUI() {
     const n = N[peek.node];
     $('pkTitle').textContent = n.title;
@@ -980,10 +993,12 @@
       clearTimeout(sc.lpTimer);
       const dx0 = e.clientX - sc.sx, dy0 = e.clientY - sc.sy;
       if (dy0 > 10 && Math.abs(dy0) > Math.abs(dx0) * 1.25) { sc.mode = 'dismiss'; panelEl.style.transition = 'none'; }
+      else if (dy0 < -12 && Math.abs(dy0) > Math.abs(dx0) * 1.2) { sc.mode = 'tree'; }
       else sc.mode = 'pan';
     }
     if (sc.mode === 'scrub') scrubPanel(e);
     else if (sc.mode === 'dismiss') { panelEl.style.transform = 'translateY(' + Math.max(0, e.clientY - sc.sy) + 'px)'; panelIdle = performance.now() + 9000; }
+    else if (sc.mode === 'tree') { panelEl.style.transform = 'translateY(' + Math.max(-44, Math.min(0, (e.clientY - sc.sy) * .35)) + 'px)'; panelIdle = performance.now() + 9000; }
     else if (sc.mode === 'pan') { const now = performance.now(), dx = e.clientX - sc.px; sc.v = sc.v * .6 + .4 * dx / Math.max(8, now - sc.pt); sc.pt = now; sx = clamp(sx - dx, 0, scrollMax()); userPan = true; scrollTo = null; panelIdle = performance.now() + 8000; }
     sc.px = e.clientX;
   };
@@ -992,9 +1007,11 @@
     if (s.mode === 'scrub') { if (s.hit && s.hit.type === 'head' && Math.hypot(e.clientX - s.sx, e.clientY - s.sy) < 8) { selNode = null; sc = null; closePeek(); panelIdle = performance.now() + 5000; return; } endScrub(); return; }
     sc = null;
     if (s.mode === 'dismiss') { panelEl.style.transition = ''; panelEl.style.transform = ''; if (e.clientY - s.sy > 42) { closePanel(); vibrate(6); } return; }
+    if (s.mode === 'tree') { panelEl.style.transition = ''; panelEl.style.transform = ''; if (e.clientY - s.sy < -32) { closePanel(); window.Section5?.openStoryTree(); vibrate(10); } return; }
     if (s.mode === 'pan') { if (performance.now() - s.pt < 80) flingV = clamp(s.v, -3, 3); return; }
     const h = s.hit;
     if (!h) { if (shelf.gate) shelf.gate = null; return; }
+    if (h.type === 'treeHint') { closePanel(); window.Section5?.openStoryTree(); vibrate(10); return; }
     if (h.type === 'head') return;
     if (h.type === 'node') {
       const p = rel(e), b = boxOf(h.id) || { x: h.cx, w: h.bw || NW }, nn = N[h.id];
@@ -1058,8 +1075,8 @@
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (g.lp) {
-      const r = playerBounds(), was = g.armed;
-      g.armed = dy > 36 && ((e.clientY - r.top) > H * .68 || dy > 86);
+      const was = g.armed;
+      g.armed = dy < -36;
       if (g.armed && !was) vibrate(14);
       lz.classList.toggle('armed', g.armed); $('hud').classList.toggle('armed', g.armed); return;
     }
@@ -1227,7 +1244,23 @@
   }
 
   /* ---------- 对外接口 ---------- */
-  window.Drama={open,warm,previewStatus,watchHistory,setActive,status,toggle,settings,chapters,menu,replay,showEpisodes};
+  function graph(){
+    if(!initialized||!S)return null;
+    return {
+      workId,episode,title:S.title,chapters:S.chapters,nodes:N,children:K,order:S.order,
+      current:main.node,route:route(),mem,
+      disc:id=>disc(id),
+      posterOf:id=>Scenes.media(workId,N[id]).poster
+    };
+  }
+  function jumpNode(id,t=0){if(!N[id]||!disc(id))return;closeOverlay();closePanel();goto(id,t,true);}
+  function cycleSpeed(){
+    const rates=[1,1.25,1.5,2];
+    const next=rates[(rates.indexOf(set.rate)+1)%rates.length];
+    set.rate=next;persist(prefKey,set);mediaTick();vibrate(6);return next;
+  }
+  function getSpeed(){return {rate:curRate(),baseRate:set.rate||1,fast:locked||temp,fastRate:set.fastRate||2};}
+  window.Drama={open,warm,previewStatus,watchHistory,setActive,status,toggle,settings,chapters,menu,replay,showEpisodes,graph,jumpNode,cycleSpeed,getSpeed,openPanel,closePanel};
   window.addEventListener('resize',resize);applyPrefs();resize();
   requestAnimationFrame(t=>{last=t;frame(t);});
 })();

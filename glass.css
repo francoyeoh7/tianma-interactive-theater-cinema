@@ -1,161 +1,67 @@
 :root {
-  --lg-fallback: blur(18px) saturate(160%);
-  --lg-fallback-soft: blur(22px) saturate(150%);
-  --lg-filter: var(--lg-fallback);
-  --lg-filter-soft: var(--lg-fallback-soft);
-  --lg-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 100%);
-  --lg-fill-deep: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(28, 25, 34, 0.30) 52%, rgba(12, 11, 16, 0.44) 100%);
-  --lg-fill-panel: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, rgba(22, 20, 27, 0.62) 52%, rgba(10, 10, 14, 0.76) 100%);
-  --lg-edge: rgba(255, 255, 255, 0.30);
-  --lg-edge-soft: rgba(255, 255, 255, 0.24);
-  --lg-light: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.22);
-  --lg-spring: cubic-bezier(0.175, 0.885, 0.32, 2.2);
-  --frost-filter: var(--lg-filter);
-  --frost-fill: var(--lg-fill);
-  --frost-edge: var(--lg-edge);
-  --frost-light: var(--lg-light);
+  --frost-filter: blur(18px) saturate(155%);
+  --frost-filter-soft: blur(22px) saturate(145%);
+  --frost-fill: rgba(255, 255, 255, 0.12);
+  --frost-fill-subtle: rgba(255, 255, 255, 0.08);
+  --frost-edge: rgba(255, 255, 255, 0.22);
+  --frost-light: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
-html.liquid-glass-ready {
-  --lg-filter: url(#glass);
-  --lg-filter-soft: url(#glass-soft);
-}
-
-/* Global Liquid Glass buttons, pills, controls and badges */
+/* Selective Glass strictly matching Section 5 Figma [GLASS] nodes */
 #app :is(
-  .primary, .secondary, .detail-primary, .detail-secondary, .tm-main, .tm-secondary,
-  .episode-box, .round-ctrl, .glass-action, .cg-btn, .an-button, .hg-primary, .hg-icon,
-  .gd-dock button, .gd-top button, .qact, .shelf-tabs button, .library-filters button,
-  .relay-settings button, game-choice-side button, #top .ico, #btnShow, .lobby-icon,
-  .relay-exit, .relay-settings summary, #viewerEpisodes, .cr-return,
-  .title-menu button, .title-utilities button, .title-launch, .title-panel button,
-  .preview-lock, .preview-countdown, .preview-resume,
-  .gt-pauseMark span, .gt-lz-pill, .gt-hud, #pauseMark .ring, .lz-pill, #hud, #seekMark,
-  .ar-stick, .ar-fire, .ar-focus
+  .home-switch,
+  #channelbar,
+  .preview-watch,
+  .preview-lock,
+  .preview-countdown,
+  .preview-resume,
+  #viewerEpisodes,
+  #viewerSpeed,
+  #viewerChapterJump,
+  #btnShow,
+  .s5-detail-back,
+  .s5-dock-pill,
+  .s5-tree-close,
+  .glass-action,
+  .feature-play,
+  .gd-dock button,
+  .gd-top button,
+  .relay-exit,
+  .relay-settings summary,
+  .cr-return,
+  .title-launch
 ) {
-  background: var(--lg-fill);
-  border: 1px solid var(--lg-edge);
-  box-shadow: var(--lg-light);
-  -webkit-backdrop-filter: var(--lg-fallback);
-  backdrop-filter: var(--lg-filter);
-  color: #fff9f5;
-  transition: scale 0.55s var(--lg-spring), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.18s ease;
+  -webkit-backdrop-filter: var(--frost-filter);
+  backdrop-filter: var(--frost-filter);
 }
 
-@media (hover: hover) {
-  #app :is(
-    .primary, .secondary, .glass-action, .feature-play, .gd-dock button, .gd-top button,
-    #top .ico, #btnShow, .lobby-icon, .relay-exit, .relay-settings summary, #viewerEpisodes,
-    .cr-return, .title-menu button, .title-utilities button, .title-launch, .library-filters button
-  ):not(:disabled):hover {
-    scale: 1.04;
-    border-color: rgba(255, 255, 255, 0.44);
-  }
+#app :is(.title-panel, .relay-settings .relay-prefs, .episode-list, .cr-preview, #panel) {
+  -webkit-backdrop-filter: var(--frost-filter-soft);
+  backdrop-filter: var(--frost-filter-soft);
 }
 
-#app :is(
-  .primary, .secondary, .glass-action, .gd-dock button, .gd-top button,
-  #top .ico, #btnShow, .lobby-icon, .relay-exit, #viewerEpisodes,
-  .cr-return, .title-menu button, .title-utilities button, .title-launch
-):not(:disabled):active {
-  scale: 0.97;
+#app[data-mode=feed] .home-switch::before,
+#app[data-mode=feed] #channelbar::before {
+  -webkit-backdrop-filter: var(--frost-filter);
+  backdrop-filter: var(--frost-filter);
 }
 
-#app :is(.lobby-icon, #top .ico, #btnShow, .relay-exit, .relay-settings summary) {
+/* Subtle neutral cinema tint for top overlay game HUD buttons */
+#app :is(.relay-exit, .relay-settings summary) {
   border-radius: 50%;
-  background: var(--lg-fill-deep);
+  background: rgba(18, 17, 22, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
 }
 
-/* Short-drama lobby primary "立即播放" pill */
-#app[data-mode=feed] :is(.drama-feed-chrome, #dramaFeed) :is(#feedControls, [data-lobby-part=feedControls]) .primary {
-  background: var(--lg-fill);
-  -webkit-backdrop-filter: var(--lg-fallback);
-  backdrop-filter: var(--lg-filter);
-  border: 1px solid var(--lg-edge);
-  box-shadow: var(--lg-light);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
-  border-radius: 999px;
-}
-
-/* Top channel switch & bottom dock */
-#app[data-mode=feed] .home-switch {
-  background: var(--lg-fill-deep);
-  border: 1px solid var(--lg-edge);
-  box-shadow: var(--lg-light);
-  -webkit-backdrop-filter: var(--lg-fallback-soft);
-  backdrop-filter: var(--lg-filter-soft);
-}
-
-#app[data-mode=feed] #channelbar,
-#app[data-mode=feed][data-channel=drama] #channelbar {
-  background: var(--lg-fill-deep);
-  border-top: 1px solid var(--lg-edge);
-  -webkit-backdrop-filter: var(--lg-fallback-soft);
-  backdrop-filter: var(--lg-filter-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 -10px 30px rgba(0, 0, 0, 0.32);
-}
-
-#app[data-mode=feed] #channelbar::before,
-.home-switch::before {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.06) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
-}
-
-/* Larger glass surfaces: title panels, settings popovers, sheets */
-#app :is(.title-panel, .relay-settings .relay-prefs, .cr-preview, #panel, .episode-list) {
-  -webkit-backdrop-filter: var(--lg-fallback-soft);
-  backdrop-filter: var(--lg-filter-soft);
-  border-color: var(--lg-edge-soft);
-}
-
-#app .title-panel {
-  background: var(--lg-fill-panel);
-  box-shadow: var(--lg-light), 0 16px 46px rgba(0, 0, 0, 0.48);
-}
-
-#app .relay-settings .relay-prefs {
-  background: var(--lg-fill-panel);
-  box-shadow: var(--lg-light);
-}
-
-/* Preserve accent tints with Liquid Glass refraction */
-#app .title-menu button:first-child {
-  color: var(--title-accent);
-  border-color: color-mix(in srgb, var(--title-accent) 64%, rgba(255, 255, 255, 0.3));
-  background: linear-gradient(135deg, color-mix(in srgb, var(--title-accent) 28%, rgba(255, 255, 255, 0.12)) 0%, rgba(255, 255, 255, 0.06) 60%, rgba(0, 0, 0, 0.12) 100%);
-}
-
+/* Preserve dark-red glass choice styling across short dramas and games */
 #app :is(#player #act, .relay-story-choices, .ending-choices) .choice {
-  background: linear-gradient(135deg, rgba(84, 20, 24, 0.56) 0%, rgba(40, 14, 18, 0.44) 55%, rgba(18, 10, 14, 0.42) 100%);
-  -webkit-backdrop-filter: var(--lg-fallback);
-  backdrop-filter: var(--lg-filter-soft);
+  background: linear-gradient(90deg, rgba(84, 20, 24, 0.56) 0%, rgba(32, 12, 16, 0.44) 65%, rgba(16, 8, 12, 0.42) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
 }
-
 #app :is(#player #act, .relay-story-choices, .ending-choices) .choice .ch-bg {
   background: rgba(29, 13, 16, 0.21);
-}
-
-#app .gd-dock .gd-start,
-#app .feature-play {
-  background: linear-gradient(135deg, rgba(232, 62, 82, 0.62) 0%, rgba(168, 28, 52, 0.48) 55%, rgba(112, 16, 36, 0.42) 100%);
-  border: 1px solid rgba(255, 210, 214, 0.38);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 10px 26px rgba(140, 18, 36, 0.36);
-  color: #fff;
-  -webkit-backdrop-filter: var(--lg-fallback);
-  backdrop-filter: var(--lg-filter);
-}
-
-#app :is(.classic-drawer .seg-ind, .relay-settings [aria-pressed=true], game-choice-side [aria-pressed=true]) {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.16) 100%);
-  border-color: rgba(255, 255, 255, 0.42);
-  color: #fff;
-}
-
-#app:is([data-trailer-state=armed], [data-trailer-state=locked]) .preview-lock {
-  background: linear-gradient(135deg, rgba(255, 252, 248, 0.88) 0%, rgba(242, 236, 232, 0.72) 100%);
-  color: #1f191c;
-  border-color: rgba(255, 255, 255, 0.72);
 }
 
 #app[data-mode=viewer] #player #act:not([hidden]) {
@@ -169,25 +75,4 @@ html.liquid-glass-ready {
 .drama-feed-chrome,
 #app[data-mode=feed] .drama-feed-chrome #feedUI {
   isolation: auto;
-}
-
-.drama-feed-chrome .short-action svg {
-  box-sizing: content-box;
-  padding: 5px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: var(--lg-fill);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  -webkit-backdrop-filter: var(--lg-fallback);
-  backdrop-filter: var(--lg-filter);
-}
-
-#app[data-mode=feed] :is(.drama-feed-chrome, #dramaFeed) :is(#feedInfo, [data-lobby-part=feedInfo]) {
-  bottom: calc(var(--dock) + 10px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #app * {
-    transition-duration: 0.01ms !important;
-  }
 }

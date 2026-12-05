@@ -424,14 +424,14 @@
     const title = part('workTitle');
     title.textContent = w.name+' ›';
     title.setAttribute('aria-label','查看'+w.name+'详情');
-    title.onclick=()=>details(id);
+    title.onclick=()=>{if(window.Section5?.openDramaDetail)window.Section5.openDramaDetail(id);else details(id);};
     part('feedSynopsis').textContent=describeDrama(id)||w.desc;
     const story=window.DramaStories[id]?.[episode(id)-1];
     const count=story?.chapters?.length;
     const watch=button('primary preview-watch','立即播放'+w.name,()=>trailer.enter(),'','');
     const label=el('span','preview-watch-label');label.innerHTML=icon('play');
     label.append(el('b','','立即播放'));
-    if(count)label.append(el('span','chapter-count','全'+count+'章节 ›'));
+    if(count)label.append(el('span','chapter-count','全'+count+'章节'));
     watch.append(el('span','preview-watch-fill'),label);
     part('feedControls').replaceChildren(watch);
     if(live)trailer.bind(watch);
@@ -549,5 +549,5 @@
     enabled:()=>mode==='feed'&&$('tmSheet').hidden&&!app.classList.contains('lping'),current:()=>channels.indexOf(channel),count:channels.length,
     place:placeTrack,settle:i=>{switchChannel(channels[i]);placeTrack(channels.indexOf(channel));},onDrag:v=>{dock.classList.toggle('dragging',v);homeSwitch.classList.toggle('dragging',v);}});
   $('gamePreview').addEventListener('scroll',requestCardUpdate,{passive:true});window.addEventListener('resize',requestCardUpdate);document.addEventListener('visibilitychange',()=>{if(document.hidden){featured.sync(false);pausePreviews();if(channel==='drama')setPlaybackActive(false);}else resumeCurrent();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmSheet').hidden)closeSheet();else if(e.key==='Escape'&&mode==='detail'){mode=detailReturn;sync();}else if(mode==='feed'&&channel==='drama'&&$('tmSheet').hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();swap(e.key==='ArrowDown'?1:-1);}});
-  window.Theater={sheet,closeSheet,toast,openWork,episodes,exitPlayer,nextEpisode:()=>chooseEpisode(work,2),recommend,details,credits};if(works[params.get('work')]){detailId=params.get('work');channel=works[detailId].game?'game':'drama';mode='detail';}sync();const titleId=params.get('game');if(games.includes(titleId)){detailId=titleId;mode='detail';detailReturn='feed';startGame(titleId);}app.removeAttribute('data-starting');setInterval(tick,180);
+  window.Theater={sheet,closeSheet,toast,openWork,episodes,exitPlayer,nextEpisode:()=>chooseEpisode(work,2),recommend,details,credits,workInfo:id=>works[id],refreshFeed:renderFeed,openComments:id=>{const body=sheet('剧评');Community.comments(id,body,()=>renderFeed());}};if(works[params.get('work')]){detailId=params.get('work');channel=works[detailId].game?'game':'drama';mode='detail';}sync();const titleId=params.get('game');if(games.includes(titleId)){detailId=titleId;mode='detail';detailReturn='feed';startGame(titleId);}app.removeAttribute('data-starting');setInterval(tick,180);
 })();

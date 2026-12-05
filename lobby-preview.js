@@ -30,7 +30,7 @@
       if(app.dataset.trailerState!==mode)app.dataset.trailerState=mode;
       app.classList.toggle('trailer-paused',paused||blocked);
       canvas.parentElement?.classList.toggle('trailer-mounted',!!work);
-      hint.textContent=mode==='armed'?'松手锁定 2.0 倍速播放':mode==='locked'?'轻点解锁':'上划锁定倍速';
+      hint.textContent=mode==='armed'?'松手锁定2.0倍速播放':mode==='locked'?'轻点解锁':'上划锁定倍速';
       hint.dataset.symbol=mode==='armed'||mode==='locked'?'lock':'up';
       rateBadge.setAttribute('aria-label',locked?'解除两倍速':'两倍速播放中');
       media.playbackRate=fast()?2:1;
@@ -41,11 +41,14 @@
         ctx.drawImage(media,0,0,canvas.width,canvas.height);lastPaint=media.currentTime;canvas.hidden=false;
       }
       const time=drag?.moved?viewTime:media.currentTime||0;
-      if(watch)watch.style.setProperty('--preview-fill',(clamp(time)/limit*100).toFixed(2)+'%');
+      const pct=(clamp(time)/limit*100).toFixed(2)+'%';
+      if(watch)watch.style.setProperty('--preview-fill',pct);
+      app.style.setProperty('--trailer-progress',pct);
       if(range)range.value=String(clamp(time));
-      const label=clock(time)+' / 00:30';
-      if(timing.textContent!==label)timing.textContent=label;
-      const msg=time<26||drag?.moved||entering?'':time>=29?'即将进入剧集':(29-Math.floor(time))+' 秒后进入剧集';
+      const cur=clock(time);
+      if(timing.dataset.cur!==cur){timing.dataset.cur=cur;timing.innerHTML='<b>'+cur+'</b><span>/00:30</span>';}
+      const inDetail=app.classList.contains('drama-detail-open');
+      const msg=inDetail||time<26||drag?.moved||entering?'':time>=29?'即将进入剧集':(29-Math.floor(time))+' 秒后进入剧集';
       if(msg!==countText){countText=msg;count.textContent=msg;}
       count.classList.toggle('visible',!!msg);
     }
@@ -102,6 +105,9 @@
     }
     function bind(button){
       watch=button;
+      if(!button.querySelector('.preview-watch-needle')){
+        const needle=document.createElement('i');needle.className='preview-watch-needle';needle.setAttribute('aria-hidden','true');button.append(needle);
+      }
       const el=document.createElement('input');el.type='range';el.min='0';el.max='30';el.step='0.1';el.value=String(media.currentTime||0);
       el.className='preview-accessible-seek';el.setAttribute('aria-label','预览进度（秒）');watch.after(el);range=el;
       el.oninput=()=>seek(Number(el.value));el.onchange=()=>{if(Number(el.value)>=limit)enter();};
@@ -166,7 +172,7 @@
     surface.onpointerup=e=>release(e,false);surface.onpointercancel=e=>release(e,true);
     surface.onlostpointercapture=e=>release(e,true);
     resume.onclick=toggle;hint.onclick=rateBadge.onclick=()=>{if(locked)toggle();};
-    media.onended=()=>{if(valid()&&!drag?.moved&&!entering)enter();};
+    media.onended=()=>{if(!valid()||drag?.moved||entering)return;if(app.classList.contains('drama-detail-open')){seek(0);play();return;}enter();};
     media.onloadedmetadata=()=>{if(pendingSeek!==null){const t=pendingSeek;pendingSeek=null;seek(t);}};
     media.onloadeddata=()=>{if(valid()){paint();play();}};
     media.onerror=()=>{if(loaded&&valid()){blocked=true;state();}};

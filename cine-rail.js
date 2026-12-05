@@ -479,9 +479,7 @@
       preview.querySelector('strong').textContent = drag.cancel ? '松手取消' : gameNode ? gameNode.title : clip.title;
       preview.querySelector('p').textContent = drag.cancel ? '' : gameNode ? '游戏节点 · 松手选中' : snap ? '分支节点' : clip.caption || '';
       preview.querySelector('time').textContent = gameNode ? (gameNode.tag || '可重新体验') : (fmt(time) + ' / ' + fmt(duration(id)));
-      const bounds = GameViewport.rect(root), w = preview.offsetWidth;
-      const x = drag.type === 'base' ? drag.x : drag.x - bounds.left;
-      preview.style.left = clamp(x - w / 2, 4, Math.max(4, bounds.width - w - 4)) + 'px';
+      preview.style.removeProperty('left');
       drawBase();
       updateCards();
     }
