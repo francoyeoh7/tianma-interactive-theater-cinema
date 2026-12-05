@@ -19,6 +19,10 @@
     let save;
     try{save=JSON.parse(localStorage.getItem(key));}catch{}
     let journey=save?.id && shots[save.id] ? save : fresh(), screen='home', replay='', held=false, paused=false;
+    // Earlier saves store the transition out of the rooftop, before FPS had its own marker.
+    journey.playedArena ||= journey.phase==='arena' || journey.path.some((id,i)=>
+      id==='roof' && ['beacon','dark'].includes(journey.path[i+1]));
+    let reviewingArena=false;
     let stopArena=null, raf=0, loaded=false,lastWrite=0;
     const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:abort.signal});
     root.innerHTML='<section class="relay-game"><video muted playsinline preload="auto"></video><div class="relay-wash"></div><div class="relay-content"></div><div class="relay-track"></div><div class="relay-arena" hidden></div><button class="relay-rotate" aria-label="切换横竖屏" title="切换横竖屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="3" width="10" height="16" rx="2" transform="rotate(32 12 12)"/><path d="M3 10a9 9 0 0 1 5-7M2 6l1 4 4-1m14 5a9 9 0 0 1-5 7m6-3-1-4-4 1"/></svg></button><button class="relay-exit" aria-label="退出影游">‹</button></section>';
@@ -36,27 +40,41 @@
     const orientation=matchMedia('(orientation:landscape)');
     listen(orientation,'change',()=>{player.classList.remove('relay-turned');applySize();});
     listen(rotate,'click',()=>{player.classList.toggle('relay-turned');applySize();});
+    const settings=document.createElement('details');
+    settings.className='relay-settings';
+    settings.innerHTML='<summary aria-label="播放设置" title="播放设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></summary><div role="group" aria-label="横屏选项位置"><b>横屏选项位置</b><button data-side="left">左侧</button><button data-side="right">右侧</button></div>';
+    player.append(settings);
+    const refreshSide=()=>{for(const item of settings.querySelectorAll('[data-side]'))item.setAttribute('aria-pressed',String(item.dataset.side===choicePlacement.side));};
+    refreshSide();
+    listen(settings,'click',event=>{
+      const side=event.target.closest('[data-side]')?.dataset.side;
+      if(side){choicePlacement.set(side);refreshSide();settings.open=false;}
+    });
+    listen(player,'pointerdown',event=>{if(!settings.contains(event.target))settings.open=false;});
     const current=()=>replay||journey.id;
     function store(){try{localStorage.setItem(key,JSON.stringify(journey));}catch{}}
     function syncVideo(){
-      if(screen==='play' && (replay||journey.phase==='film') && !held && !paused && !document.hidden && loaded)video.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;transport.update();}});
+      if(screen==='play' && !reviewingArena && (replay||journey.phase==='film') && !held && !paused && !document.hidden && loaded)video.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;transport.update();}});
       else video.pause();
     }
     const rail=CineRail.mount(railHost,{video,chapters:Object.entries(shots).map(([id,[title,,choices]])=>({id,title,duration:6,poster:path(id,'jpg'),choices:choices.map(k=>({id:k,label:shots[k][0]}))})),
       onHold:value=>{held=value;syncVideo();},
+      onPlayNode:()=>startArena(true),
       onReplay:(id,time)=>{replay=id;paused=false;load(time);},
       onResume:()=>{replay='';paused=false;load(journey.time);}
     });
     const transport=GameTransport.mount(player,{
-      canControl:()=>screen==='play' && !!(replay||journey.phase==='film') && !video.error,
+      canControl:()=>screen==='play' && !reviewingArena && !!(replay||journey.phase==='film') && !video.error,
       isPaused:()=>paused,onClosePanel:()=>rail.closeTree(),
       onTapPause:()=>{paused=!paused;syncVideo();transport.update();},
       onHoldStart:()=>{paused=false;syncVideo();},onRate:rate=>video.playbackRate=rate
     });
     function updateRail(){
-      railHost.hidden=screen!=='play'||journey.phase==='arena';
+      railHost.hidden=screen!=='play'||journey.phase==='arena'||reviewingArena;
       if(railHost.hidden)return;
       rail.update({id:current(),duration:loaded?video.duration:6,time:loaded?video.currentTime:0,path:journey.path,seen:journey.seen,
+        playableNodes:journey.playedArena?[{after:'roof',id:'relay-fps',title:'屋顶中继 · FPS'}]:[],
+        quiet:!replay && journey.phase!=='film',
         locked:!replay&&!['film','end'].includes(journey.phase),mode:replay?'replay':'film',replay:!!replay});
     }
     function render(){
@@ -112,6 +130,20 @@
       journey.time=video.duration;journey.seen[journey.id]=video.duration;
       journey.phase=shots[journey.id][2].length?'gate':'end';store();render();
     }
+    function startArena(review){
+      reviewingArena=review;
+      video.pause();
+      if(!review){journey.phase='arena';journey.playedArena=true;store();}
+      arena.hidden=false;
+      render();
+      stopArena=playRelayArena(arena,ok=>{
+        stopArena=null;
+        arena.hidden=true;
+        reviewingArena=false;
+        if(review){replay='';paused=false;load(journey.time);}
+        else go(ok?'beacon':'dark');
+      });
+    }
     function calibrate(rescue){
       journey.phase='tune';store();render();
       let steps=0,misses=0,elapsed=0,last=0;
@@ -144,16 +176,20 @@
     });
     listen(video,'ended',finishFilm);listen(video,'error',render);
     listen(document,'visibilitychange',()=>{syncVideo();if(screen==='play')store();});
-    listen(player.querySelector('.relay-exit'),'click',()=>{leave();options.onExit();});
+    listen(player.querySelector('.relay-exit'),'click',()=>{
+      if(reviewingArena){
+        stopArena?.();stopArena=null;reviewingArena=false;arena.hidden=true;
+        replay='';paused=false;load(journey.time);return;
+      }
+      leave();options.onExit();
+    });
     listen(ui,'click',e=>{
       const act=e.target.closest('button')?.dataset.relay;if(!act)return;
       if(act==='start'){
         screen='play';if(['arena','tune'].includes(journey.phase))journey.phase='gate';load(journey.time);
       }else if(act==='reload')load(journey.time);
-      else if(act==='deploy'){
-        journey.phase='arena';store();arena.hidden=false;render();
-        stopArena=playRelayArena(arena,ok=>{stopArena=null;arena.hidden=true;go(ok?'beacon':'dark');});
-      }else if(act==='tune'||act==='sos')calibrate(act==='sos');
+      else if(act==='deploy')startArena(false);
+      else if(act==='tune'||act==='sos')calibrate(act==='sos');
       else if(act==='retry'){
         journey.path.pop();journey.id=journey.path.at(-1)||'arrival';journey.time=journey.seen[journey.id]||0;journey.phase='gate';store();load(journey.time);
       }else if(act==='restart'){journey=fresh();store();load();}

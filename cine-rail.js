@@ -112,7 +112,7 @@
       ink.setTransform(dpr, 0, 0, dpr, 0, 0);
       ink.clearRect(0, 0, rect.width, rect.height);
       const geo = geometry();
-      const awake = !!drag || locked() || performance.now() < awakeUntil;
+      const awake = !locked() && !state.quiet && (!!drag || performance.now() < awakeUntil);
       const y = rect.height - (awake ? 10 : 4), th = awake ? 6 : 2;
       function bar(from, to, color) {
         if (to <= from) return;
@@ -174,7 +174,7 @@
     function updateCards() {
       if (tree.hidden) return;
       const path = route();
-      const key = JSON.stringify([path, path.filter(hasFork), trayId]);
+      const key = JSON.stringify([path, path.filter(hasFork), state.playableNodes, trayId]);
       if (key !== treeKey) {
         treeKey = key;
         track.replaceChildren();
@@ -189,6 +189,19 @@
           needle.className = 'cr-needle';
           card.append(name, needle);
           track.append(card);
+          for (const node of state.playableNodes || []) {
+            if (node.after !== id) continue;
+            const game = button('cr-playable', '重玩 '+node.title, () => {
+              showTree(false);
+              options.onPlayNode?.(node.id);
+            });
+            game.dataset.playable = node.id;
+            game.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h8c3 0 4 2 4.8 6l.6 4c.4 3-1.5 4-3.5 2l-2.8-2.6H9L6.1 18c-2 2-3.9 1-3.5-2l.6-4C4 8 5 6 8 6Z"/><path d="M6 11h5m-2.5-2.5v5M15 10h.1m2.5 2h.1"/></svg>';
+            const label=document.createElement('b');
+            label.textContent=node.title;
+            game.append(label);
+            track.append(game);
+          }
           if (!hasFork(id)) continue;
           const fork = button('cr-fork', '查看' + clip.title + '的分支', () => {
             if (trayId === id) openTray('');
@@ -301,6 +314,7 @@
     function locateCard(clientX) {
       let best = null, distance = Infinity;
       for (const item of track.children) {
+        if (item.dataset.playable) continue;
         const rect = GameViewport.rect(item);
         const gate = item.dataset.fork;
         const x = rect.left + rect.width / 2;

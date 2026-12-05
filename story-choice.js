@@ -1,3 +1,17 @@
+(() => {
+  const key='tm:choice-side';
+  let side='right';
+  try { if(localStorage.getItem(key)==='left') side='left'; } catch {}
+  document.documentElement.dataset.choiceSide=side;
+  window.choicePlacement={
+    get side(){return side;},
+    set(value){
+      side=value==='left'?'left':'right';
+      document.documentElement.dataset.choiceSide=side;
+      try{localStorage.setItem(key,side);}catch{}
+    }
+  };
+})();
 window.storyChoice = function (label, seen = false) {
   const button = document.createElement('button');
   button.type = 'button';

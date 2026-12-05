@@ -301,7 +301,7 @@
   function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, Math.max(0, w), h, r); c.fill(); }
   function drawRail() {
     const c = rctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, RAIL);
-    const k = smooth(ra), geo = railGeom(k), mc = geo.R.indexOf(main.node);
+    const k = main.mode === 'watch' ? smooth(ra) : 0, geo = railGeom(k), mc = geo.R.indexOf(main.node);
     /* 一套连续渲染：静息(k=0) 细 2px 纯白；唤醒(k=1) 6px 分段红轨。节点与运动始终在 */
     const y = mix(RAIL - 4, RAIL - 10, k), th = mix(2, 6, k), r2 = th / 2;
     const dragging = !!(peek.open && (peek.src === 'rail' || peek.src === 'panel'));
@@ -1067,7 +1067,8 @@
   function applyPrefs(){app.classList.toggle('sub-lg',set.subs==='large');app.classList.toggle('sub-off',set.subs==='off');}
   function classicMenu(initial){
     closeOverlay();video.pause();remember();save();
-    const api={close:closeOverlay, prefs:set, setPref(key,value){set[key]=value;applyPrefs();persist(prefKey,set);vibrate(6);},chapters,replay,episodes(){closeOverlay();window.Theater?.episodes();},toast,
+    set.choiceSide=choicePlacement.side;
+    const api={close:closeOverlay, prefs:set, setPref(key,value){if(key==='choiceSide')choicePlacement.set(value);set[key]=value;applyPrefs();persist(prefKey,set);vibrate(6);},chapters,replay,episodes(){closeOverlay();window.Theater?.episodes();},toast,
       slots(){return [mem.last,...(mem.saves||[mem.bookmark||null,null,null])];},store(i){mem.saves ||= [mem.bookmark||null,null,null];mem.saves[i]={node:main.node,t:main.t,ts:Date.now()};mem.bookmark=mem.saves[i];save();toast('已存入「存档 '+(i+1)+'」');},
       load(s){if(!N[s.node])return;closeOverlay();goto(s.node,s.t||0,true);},cover(id){return Scenes.media(workId,N[id]).poster;},describe(s){return S.chap(s.node)+' · '+formatTime(s.t||0);},endings(){return S.endings.map(id=>({...N[id],unlocked:mem.ends.includes(id)}));},count(){return mem.ends.length+' / '+NEND;},reset(){closeOverlay();mem=emptyMem();goto('open',0,true);toast('已清除本集观看记录');}};
     overlay=window.ClassicMenu.create(initial,api);$('player').append(overlay);
