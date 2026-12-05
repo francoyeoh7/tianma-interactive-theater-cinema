@@ -2,7 +2,7 @@
   'use strict';
   const byId = id => document.getElementById(id);
 
-  window.createDramaFeed = function createDramaFeed({works, ids, selectedEpisode, activate, paintFeed}) {
+  window.createDramaFeed = function createDramaFeed({works, ids, selectedEpisode, activate, paintFeed, trailer, setPlaybackActive}) {
     const app = byId('app'), player = byId('player'), liveUI = byId('feedUI');
     const list = document.createElement('section');
     list.id = 'dramaFeed'; list.setAttribute('aria-label', '上下滑动浏览互动剧');
@@ -21,6 +21,7 @@
       const subtitle = document.createElement('div'); subtitle.className = 'feed-preview-subs';
       const who = document.createElement('b'), line = document.createElement('span'); subtitle.append(who,line);
       const ui=liveUI.cloneNode(true);
+      for(const ctrl of ui.querySelectorAll('.preview-feedback,.preview-rate,.preview-resume'))ctrl.remove();
       ui.className='feed-passive-ui'; ui.removeAttribute('hidden');
       for(const node of [ui,...ui.querySelectorAll('[id]')]){node.dataset.lobbyPart=node.id;node.removeAttribute('id');}
       paintFeed(ui,id,false);
@@ -37,7 +38,7 @@
     }
     function mount(id){
       const card=cards.get(id);
-      Drama.open(id,selectedEpisode(id),true);
+      trailer.select(id,selectedEpisode(id),works[id].poster);
       if(player.parentElement!==card.page)card.page.append(player);
       if(chrome.parentElement!==list.parentElement)list.after(chrome);
       if(liveUI.parentElement!==chrome)chrome.append(liveUI);
@@ -66,7 +67,7 @@
       if(Math.abs(list.scrollTop-page.offsetTop)>1)list.scrollTo({top:page.offsetTop,behavior:'instant'});
     }
     function hide(){
-      visible=false;clearTimeout(settleTimer);fingers=0;
+      visible=false;clearTimeout(settleTimer);fingers=0;trailer.leave();
       if(list.contains(player))app.insertBefore(player,byId('workDetail'));
       chrome.hidden=true;
       list.hidden=true; liveUI.hidden=true;
@@ -77,7 +78,7 @@
       const id=ids[index], page=cards.get(id).page;
       // Resize and scroll snapping can leave a fractional offset in mobile WebViews.
       if(Math.abs(list.scrollTop-page.offsetTop)>list.clientHeight*.45)return;
-      if(id!==selected){activate(id);mount(id);Drama.setActive(!document.hidden&&byId('tmSheet').hidden);}
+      if(id!==selected){activate(id);mount(id);setPlaybackActive(!document.hidden&&byId('tmSheet').hidden);}
     }
     function afterMotion(){clearTimeout(settleTimer);settleTimer=setTimeout(settled,100);}
     list.addEventListener('scrollend',settled);
