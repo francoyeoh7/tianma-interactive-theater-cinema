@@ -28,16 +28,15 @@
   inset: auto 0 0;
   padding: 5px 0 calc(10px + var(--safeb));
   overflow: hidden;
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 14px 14px 0 0;
-  background: linear-gradient(180deg, rgba(26, 23, 22, 0.42), rgba(8, 7, 8, 0.86) 72%, rgba(6, 6, 8, 0.94));
+  background: linear-gradient(180deg, rgba(22, 19, 20, 0.42), rgba(8, 7, 8, 0.86) 72%, rgba(6, 6, 8, 0.94));
   -webkit-backdrop-filter: var(--lg-fallback-soft, blur(18px) saturate(140%));
   backdrop-filter: var(--lg-filter-soft, blur(18px) saturate(140%));
-  box-shadow: 0 -7px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  animation: cr-open .25s cubic-bezier(.22, 1, .36, 1) both;
+  box-shadow: 0 -7px 28px rgba(0, 0, 0, 0.42);
+  animation: cr-open .28s cubic-bezier(.16, 1, .3, 1) both;
 }
 @keyframes cr-open { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes cr-float-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 
 .cr-cards {
   position: relative;
@@ -50,12 +49,12 @@
 .cr-track {
   position: relative;
   width: max-content;
-  min-width: 100%;
-  height: 80px;
-  padding: 0 18px;
+  min-width: 0;
+  height: 76px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   isolation: isolate;
 }
 .cr-track::before {
@@ -63,28 +62,28 @@
   position: absolute;
   z-index: -1;
   top: calc(50% - 1px);
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #ff2525;
-  box-shadow: 0 0 4px #ff5b56;
+  left: 14px;
+  right: 14px;
+  height: 1.5px;
+  background: #ff2020;
+  box-shadow: 0 0 4px rgba(255, 70, 66, 0.78);
 }
 .cine-rail .cr-card {
   position: relative;
   isolation: isolate;
-  flex: 0 0 83px;
+  flex: 0 0 84px;
   height: 50px;
   min-width: 0;
-  padding: 0 8px 5px;
+  padding: 0 7px 5px;
   display: flex;
   align-items: end;
   text-align: left;
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 9px;
   background: #171718;
-  transition: flex-basis .19s ease, border-color .19s ease;
+  transition: flex-basis .22s cubic-bezier(.22, 1, .36, 1), border-color .19s ease;
 }
-.cine-rail .cr-card.cr-current { flex-basis: 128px; }
+.cine-rail .cr-card.cr-current { flex-basis: 118px; }
 .cine-rail .cr-card.at-head {
   border-color: #ff4040;
   box-shadow: 0 0 0 1px #ed1919;
@@ -100,16 +99,23 @@
 .cr-card::before {
   content: '';
   width: var(--cr-head, 0%);
-  border-radius: 7px 0 0 7px;
-  background: linear-gradient(90deg, #ff3a3a20, #ff3a3ad6);
+  border-radius: 8px 0 0 8px;
+  background: linear-gradient(90deg, rgba(255, 58, 58, 0.14), rgba(255, 58, 58, 0.82));
   z-index: -2;
 }
 .cr-card::after {
   content: '';
-  background: linear-gradient(0deg, #000c, transparent 70%);
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.78), transparent 68%);
   z-index: -1;
 }
-.cr-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 570; text-shadow: 0 1px 4px #000; }
+.cr-card span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 560;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
 .cr-card .cr-needle {
   position: absolute;
   left: var(--cr-head, 0%);
@@ -132,15 +138,13 @@
   width: 8px;
   height: 6px;
   border-radius: 50%;
-  border: 1px solid white;
+  border: 1px solid #fff;
   background: #e23333;
-  box-shadow: 0 0 4px #ff7979d9;
+  box-shadow: 0 0 4px rgba(255, 121, 121, 0.85);
 }
 
-/* Unified circular nodes on the story rail: Fork node & Game node */
-.cine-rail .cr-node,
-.cine-rail .cr-fork,
-.cine-rail .cr-game {
+/* Branch Fork node: double-ring CIRCLE */
+.cine-rail .cr-fork {
   position: relative;
   display: grid;
   place-items: center;
@@ -150,58 +154,120 @@
   isolation: isolate;
   color: #ffffff;
 }
-.cr-node::before, .cr-node::after {
+.cr-fork::before, .cr-fork::after {
   content: '';
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
 }
-.cr-node::before {
+.cr-fork::before {
   width: 27px;
   height: 27px;
   z-index: -1;
-  background: linear-gradient(145deg, rgba(44, 42, 48, 0.92), rgba(22, 21, 25, 0.95));
-  border: 1px solid rgba(255, 255, 255, 0.84);
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: background .16s ease, scale .18s var(--lg-spring, ease), box-shadow .18s ease, border-color .16s ease;
+  background: linear-gradient(145deg, rgba(36, 34, 40, 0.94), rgba(18, 17, 21, 0.96));
+  border: 1.2px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.44);
+  transition: background .18s ease, scale .22s var(--lg-spring, ease), box-shadow .18s ease, border-color .18s ease;
 }
-.cr-node::after {
+.cr-fork::after {
   width: 33px;
   height: 33px;
-  border: 1px solid rgba(255, 255, 255, 0.30);
-  transition: border-color .16s ease, scale .18s ease;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  transition: border-color .18s ease, scale .22s ease;
 }
-.cr-fork svg { width: 14px; height: 14px; transition: rotate .18s ease; }
-.cr-game svg { width: 15px; height: 15px; transition: scale .18s ease; }
+.cr-fork-svg { width: 14px; height: 14px; transition: rotate .22s cubic-bezier(.16, 1, .3, 1); }
 
-.cr-node[aria-expanded=true] { color: #e51d24; }
-.cr-node[aria-expanded=true]::before {
+.cr-fork[aria-expanded=true] { color: #e51924; }
+.cr-fork[aria-expanded=true]::before {
   background: #ffffff;
   border-color: #ffffff;
-  scale: 1.09;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.72);
+  scale: 1.08;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.76);
 }
-.cr-node[aria-expanded=true]::after {
-  border-color: rgba(255, 255, 255, 0.62);
+.cr-fork[aria-expanded=true]::after {
+  border-color: rgba(255, 255, 255, 0.65);
   scale: 1.08;
 }
-.cr-fork[aria-expanded=true] svg { rotate: 90deg; }
-.cr-game[aria-expanded=true] svg { scale: 1.08; }
-.cr-node.cr-snapped::before { scale: 1.2; border-color: #ffffff; }
+.cr-fork[aria-expanded=true] .cr-fork-svg { rotate: 90deg; }
+.cr-fork.cr-snapped::before { scale: 1.18; border-color: #ffffff; }
 
+/* Game node: double-frame HEXAGON matching Section 4 Figma spec */
+.cine-rail .cr-game {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 44px;
+  flex: 0 0 38px;
+  isolation: isolate;
+  color: #ffffff;
+  transition: scale .22s var(--lg-spring, ease);
+}
+.cr-hex-frame {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 38px;
+  height: 34px;
+  pointer-events: none;
+  overflow: visible;
+}
+.cr-hex-outer {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  transition: stroke .18s ease;
+}
+.cr-hex-inner {
+  fill: rgba(26, 25, 29, 0.95);
+  stroke: rgba(255, 255, 255, 0.90);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.44));
+  transition: fill .18s ease, stroke .18s ease, filter .18s ease;
+}
+.cr-game-svg {
+  position: relative;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+  transition: color .18s ease, scale .2s ease;
+}
+.cr-game[aria-expanded=true] {
+  color: #e51924;
+  scale: 1.08;
+}
+.cr-game[aria-expanded=true] .cr-hex-inner {
+  fill: #ffffff;
+  stroke: #ffffff;
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.78));
+}
+.cr-game[aria-expanded=true] .cr-hex-outer {
+  stroke: rgba(255, 255, 255, 0.78);
+}
+.cr-game.cr-snapped { scale: 1.16; }
+.cr-game.cr-snapped .cr-hex-inner { stroke: #ffffff; }
+
+/* Portrait Tray */
 .cr-tray {
   position: relative;
-  margin: 0 9px;
+  margin: 4px 10px 0;
   padding: 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  background: rgba(12, 10, 13, 0.48);
-  animation: cr-open .19s ease both;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 10, 13, 0.56);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .26s cubic-bezier(.16, 1, .3, 1), transform .32s cubic-bezier(.16, 1, .3, 1);
 }
+.cr-tray.cr-tray-open { opacity: 1; transform: none; }
+.cr-tray.cr-tray-leaving { opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .22s ease, transform .22s ease; }
+
 .cr-tray-badge { display: none; }
 .cr-tray-list {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   max-height: min(36dvh, 214px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -212,7 +278,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 4px 4px;
+  padding: 2px 3px 4px;
 }
 .cr-game-meta strong {
   font-size: 13px;
@@ -232,19 +298,19 @@
   grid-template-columns: 39px minmax(0, 1fr) max-content;
   gap: 9px;
   align-items: center;
-  min-height: 58px;
+  min-height: 54px;
   width: 100%;
   text-align: left;
   padding: 5px 10px 5px 12px;
   border: 3px solid #9a8175;
   border-image: url("media/rail-trim.png") 6 fill stretch;
-  background: linear-gradient(90deg, rgba(66, 24, 22, 0.88), rgba(24, 9, 10, 0.84) 72%, rgba(16, 7, 9, 0.88));
+  background: linear-gradient(90deg, rgba(66, 18, 20, 0.88) 0%, rgba(26, 8, 10, 0.88) 68%, rgba(15, 6, 8, 0.92) 100%);
 }
-.cine-rail .cr-route:active { filter: brightness(1.23); }
+.cine-rail .cr-route:active { filter: brightness(1.22); }
 .cr-route-name, .cr-route small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cr-route-name { font-size: 14px; font-weight: 570; color: #fff; }
+.cr-route-name { font-size: 14px; font-weight: 560; color: #fff; }
 .cr-route small { font-size: 11px; color: #d6c8c3; }
-.cr-route:disabled { filter: saturate(.45); cursor: default; }
+.cr-route:disabled { filter: saturate(.42); cursor: default; }
 .cr-route:disabled .cr-route-name { color: #bfb7b5; }
 .cr-route-cover {
   width: 39px;
@@ -288,99 +354,202 @@
 .cg-game:has(.cr-tree:not([hidden])) .cg-subtitle,
 .an-game:has(.cr-tree:not([hidden])) .an-sub,
 .relay-game:has(.cr-tree:not([hidden])) .relay-sub {
-  bottom: calc(var(--cr-panel-height, 96px) + 18px);
+  bottom: calc(var(--cr-panel-height, 76px) + 14px);
 }
 .hg:has(.cr-tree:not([hidden])) .hg-foot,
 .an-game:has(.cr-tree:not([hidden])) .an-panel,
 .cg-game:has(.cr-tree:not([hidden])) .cg-ending {
-  bottom: calc(var(--cr-panel-height, 96px) + 14px);
+  bottom: calc(var(--cr-panel-height, 76px) + 14px);
 }
 
-/* Section 4 Figma layout: Landscape expanded rail + floating side branch/game panel with top circular badge */
+/* =========================================================================
+ * Section 4 Figma Spec: Landscape expanded rail + silky right-to-left drawer
+ * ========================================================================= */
 @container game-viewport (orientation: landscape) {
+  /* Seamless bottom rail with NO top border line and NO heavy opaque slab */
   .cr-tree {
     overflow: visible;
+    border: 0;
     border-radius: 0;
-    padding: 3px 0 calc(7px + var(--safeb));
-    background: linear-gradient(180deg, rgba(16, 13, 15, 0.34), rgba(6, 6, 8, 0.88) 76%);
+    padding: 6px 0 calc(8px + var(--safeb));
+    background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.38) 48%, rgba(0, 0, 0, 0.82) 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
   .cr-track {
-    height: 68px;
-    padding: 0 16px;
-    gap: 6px;
+    height: 60px;
+    padding: 0 12px;
+    gap: 3px;
   }
   .cine-rail .cr-card {
-    flex-basis: 80px;
-    height: 46px;
+    flex-basis: 88px;
+    height: 50px;
+    border-radius: 9px;
+    border-color: rgba(255, 255, 255, 0.58);
   }
-  .cine-rail .cr-card.cr-current { flex-basis: 118px; }
+  .cine-rail .cr-card.cr-current { flex-basis: 112px; }
 
+  /* Floating mid-right vertical panel matching Section 4 proportions + silky right-to-left slide & fade */
   .cr-tray {
     position: absolute;
-    right: max(18px, env(safe-area-inset-right));
+    right: max(12px, env(safe-area-inset-right));
     left: auto;
-    bottom: calc(100% + 16px);
-    width: clamp(206px, 27cqw, 266px);
+    bottom: clamp(104px, 28cqh, 152px);
+    width: clamp(172px, 21.5cqw, 212px);
     margin: 0;
-    padding: 23px 11px 11px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    background: linear-gradient(145deg, rgba(24, 18, 22, 0.68), rgba(10, 8, 12, 0.84));
+    padding: 25px 11px 13px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    background: linear-gradient(155deg, rgba(22, 16, 20, 0.58) 0%, rgba(10, 8, 12, 0.78) 100%);
     -webkit-backdrop-filter: var(--lg-fallback-soft, blur(18px) saturate(150%));
     backdrop-filter: var(--lg-filter-soft, blur(18px) saturate(150%));
-    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.64), inset 0 1px 0 rgba(255, 255, 255, 0.20);
     overflow: visible;
-    animation: cr-float-in .24s cubic-bezier(.22, 1, .36, 1) both;
+    opacity: 0;
+    transform: translate3d(46px, 0, 0) scale(0.97);
+    filter: blur(5px);
+    pointer-events: none;
+    will-change: transform, opacity, filter;
+    transition:
+      transform 0.44s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+      filter 0.34s ease;
   }
+  .cr-tray.cr-tray-open {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+    pointer-events: auto;
+  }
+  .cr-tray.cr-tray-leaving {
+    opacity: 0;
+    transform: translate3d(40px, 0, 0) scale(0.98);
+    filter: blur(4px);
+    pointer-events: none;
+    transition:
+      transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.24s ease,
+      filter 0.24s ease;
+  }
+
+  /* Left-hand mode symmetry: silky left-to-right slide */
   #gameStage[data-choice-side=left] .cr-tray {
-    left: max(18px, env(safe-area-inset-left));
+    left: max(12px, env(safe-area-inset-left));
     right: auto;
+    transform: translate3d(-46px, 0, 0) scale(0.97);
   }
+  #gameStage[data-choice-side=left] .cr-tray.cr-tray-open {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  #gameStage[data-choice-side=left] .cr-tray.cr-tray-leaving {
+    transform: translate3d(-40px, 0, 0) scale(0.98);
+  }
+
+  /* Top-center perched badge: Circle for fork, Hexagon for game node */
   .cr-tray-badge {
     display: grid;
     place-items: center;
     position: absolute;
-    top: -15px;
+    top: -16px;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(-50%) scale(0.76);
+    opacity: 0;
+    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.06s, opacity 0.3s ease 0.06s;
+  }
+  .cr-tray.cr-tray-open .cr-tray-badge {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .cr-tray.cr-tray-leaving .cr-tray-badge {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.82);
+    transition: transform 0.2s ease, opacity 0.18s ease;
+  }
+  .cr-tray[data-kind=fork] .cr-tray-badge {
     width: 30px;
     height: 30px;
     border-radius: 50%;
     background: #ffffff;
-    color: #e51d24;
-    border: 1px solid rgba(255, 255, 255, 0.95);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.56), 0 4px 12px rgba(0, 0, 0, 0.48);
+    color: #e51924;
+    border: 1px solid #ffffff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22), 0 0 12px rgba(255, 255, 255, 0.56), 0 4px 10px rgba(0, 0, 0, 0.48);
   }
-  .cr-tray[data-kind=fork] .cr-tray-badge svg { width: 15px; height: 15px; rotate: 90deg; }
-  .cr-tray[data-kind=game] .cr-tray-badge svg { width: 16px; height: 16px; }
+  .cr-tray[data-kind=fork] .cr-tray-badge .cr-fork-svg { width: 15px; height: 15px; rotate: 90deg; }
+
+  .cr-tray[data-kind=game] .cr-tray-badge {
+    width: 38px;
+    height: 34px;
+    top: -17px;
+    color: #e51924;
+  }
+  .cr-tray[data-kind=game] .cr-tray-badge .cr-hex-inner {
+    fill: #ffffff;
+    stroke: #ffffff;
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.65));
+  }
+  .cr-tray[data-kind=game] .cr-tray-badge .cr-hex-outer {
+    stroke: rgba(255, 255, 255, 0.72);
+  }
+  .cr-tray[data-kind=game] .cr-tray-badge .cr-game-svg { width: 17px; height: 17px; }
+
   .cr-tray-list {
-    gap: 7px;
-    max-height: min(50cqh, 218px);
+    gap: 10px;
+    max-height: min(52cqh, 224px);
+    padding-right: 1px;
   }
+
+  /* Staggered silky right-to-left option cascade */
+  .cr-tray :is(.cr-route, .cr-game-meta) {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+    transition:
+      transform 0.44s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 58ms + 55ms),
+      opacity 0.32s ease calc(var(--i, 0) * 58ms + 55ms),
+      filter 0.16s ease;
+  }
+  #gameStage[data-choice-side=left] .cr-tray :is(.cr-route, .cr-game-meta) {
+    transform: translate3d(-26px, 0, 0);
+  }
+  .cr-tray.cr-tray-open :is(.cr-route, .cr-game-meta),
+  #gameStage[data-choice-side=left] .cr-tray.cr-tray-open :is(.cr-route, .cr-game-meta) {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  .cr-tray.cr-tray-leaving :is(.cr-route, .cr-game-meta) {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+    transition: transform 0.2s ease, opacity 0.18s ease;
+  }
+  #gameStage[data-choice-side=left] .cr-tray.cr-tray-leaving :is(.cr-route, .cr-game-meta) {
+    transform: translate3d(-18px, 0, 0);
+  }
+
   .cine-rail .cr-route {
     grid-template-columns: minmax(0, 1fr) auto;
     min-height: 44px;
-    padding: 6px 12px;
+    padding: 6px 11px;
     gap: 6px;
   }
   .cine-rail .cr-route-cover { display: none; }
-  .cr-route-name { font-size: 13px; }
+  .cr-route-name { font-size: 13.5px; }
+  .cr-route small { font-size: 10.5px; opacity: .78; }
 
   .cine-rail.cr-has-tray .cr-top {
     right: auto;
-    left: max(16px, env(safe-area-inset-left));
+    left: max(14px, env(safe-area-inset-left));
   }
   #gameStage[data-choice-side=left] .cine-rail.cr-has-tray .cr-top {
     left: auto;
-    right: max(16px, env(safe-area-inset-right));
+    right: max(14px, env(safe-area-inset-right));
   }
   :is(.relay-game, .cg-game, .an-game):has(.cine-rail.cr-has-tray) :is(.relay-sub, .cg-subtitle, .an-sub) {
-    right: clamp(244px, 31cqw, 306px);
+    right: clamp(202px, 25.5cqw, 250px);
     text-align: left;
   }
   #gameStage[data-choice-side=left] :is(.relay-game, .cg-game, .an-game):has(.cine-rail.cr-has-tray) :is(.relay-sub, .cg-subtitle, .an-sub) {
     right: 5%;
-    left: clamp(244px, 31cqw, 306px);
+    left: clamp(202px, 25.5cqw, 250px);
     text-align: right;
   }
 }

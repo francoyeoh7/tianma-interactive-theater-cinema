@@ -4,8 +4,9 @@
   const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
   const fmt = n => [Math.floor(n / 60), Math.floor(n % 60)]
     .map(value => String(value).padStart(2, '0')).join(':');
-  const forkIcon = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h3c3 0 3-4 6-4h3m-9 4c3 0 3 4 6 4h3m-2-10 2 2-2 2m0 4 2 2-2 2"/></svg>';
-  const gameIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6.5h9c2.5 0 3.7 1.8 4.4 5.2l.5 3.4c.3 2.5-1.3 3.4-3 1.8l-2.3-2.1H7.9l-2.3 2.1c-1.7 1.6-3.3.7-3-1.8l.5-3.4C3.8 8.3 5 6.5 7.5 6.5Z"/><path d="M6.3 11.2h4m-2-2v4M15.4 10.4h.01M17.8 12.2h.01"/></svg>';
+  const forkIcon = '<svg class="cr-fork-svg" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h3c3 0 3-4 6-4h3m-9 4c3 0 3 4 6 4h3m-2-10 2 2-2 2m0 4 2 2-2 2"/></svg>';
+  const hexFrame = '<svg class="cr-hex-frame" aria-hidden="true" viewBox="0 0 38 34" fill="none"><path class="cr-hex-outer" d="M10.4 1.6H27.6L36.2 17L27.6 32.4H10.4L1.8 17Z"/><path class="cr-hex-inner" d="M12.2 4.6H25.8L32.7 17L25.8 29.4H12.2L5.3 17Z"/></svg>';
+  const gameIcon = '<svg class="cr-game-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6.8h9a4.4 4.4 0 0 1 4.2 3.3l.7 3.1c.5 2.1-.8 3.6-2.4 2.4l-2-1.6H7l-2 1.6c-1.6 1.2-2.9-.3-2.4-2.4l.7-3.1A4.4 4.4 0 0 1 7.5 6.8Z"/><path d="M6.4 11.4h3.2M8 9.8v3.2"/><circle cx="15.8" cy="10.0" r="0.7" fill="currentColor" stroke="none"/><circle cx="15.8" cy="12.8" r="0.7" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.4" r="0.7" fill="currentColor" stroke="none"/><circle cx="17.2" cy="11.4" r="0.7" fill="currentColor" stroke="none"/></svg>';
 
   function mount(host, options = {}) {
     if (!host) return null;
@@ -37,8 +38,8 @@
     const back = find('.cr-return');
     const player = host.parentElement;
     let state = { seen: {}, path: [], id: '', time: 0, playableNodes: [] };
-    let drag = null, pending = null, selected = null, treeKey = '', followedId = '';
-    let width = 1, frame = 0, wakeTimer = 0, awakeUntil = 0, ignoreClickUntil = 0;
+    let drag = null, pending = null, selected = null, treeKey = '', trayKey = '', followedId = '';
+    let width = 1, frame = 0, wakeTimer = 0, awakeUntil = 0, ignoreClickUntil = 0, trayHideTimer = 0;
 
     const video = options.video;
     let playbackFrame = 0;
@@ -136,13 +137,15 @@
         ink.arc(x, y, radius, 0, Math.PI * 2);
         ink.fill();
       }
-      function diamond(x, radius, color) {
+      function hex(x, radius, color) {
         ink.fillStyle = color;
         ink.beginPath();
-        ink.moveTo(x, y - radius);
-        ink.lineTo(x + radius, y);
-        ink.lineTo(x, y + radius);
-        ink.lineTo(x - radius, y);
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i;
+          const hx = x + Math.cos(a) * radius;
+          const hy = y + Math.sin(a) * radius * .88;
+          if (i === 0) ink.moveTo(hx, hy); else ink.lineTo(hx, hy);
+        }
         ink.closePath();
         ink.fill();
       }
@@ -152,8 +155,8 @@
         if (part.games.length && part.to >= part.end) {
           const gx = part.branch ? Math.max(part.x + 4, part.x2 - 5) : part.x2 + 1.5;
           const snapped = part.games.some(node => pending?.snapGame === node.id);
-          if (snapped) diamond(gx, 7.6, '#ffffffcc');
-          diamond(gx, awake ? 5.2 : 2.3, awake && gx <= geo.head + 2 ? '#ff4646' : '#fff');
+          if (snapped) hex(gx, 7.8, '#ffffffcc');
+          hex(gx, awake ? 5.2 : 2.5, awake && gx <= geo.head + 2 ? '#ff4646' : '#fff');
         }
         if (part.branch && part.to >= part.end) {
           const x = part.x2 + 1.5;
@@ -202,6 +205,91 @@
       options.onPlayNode?.(node.id, node);
     }
 
+    function hideTrayAnimated(immediate = false) {
+      clearTimeout(trayHideTimer);
+      root.classList.remove('cr-has-tray');
+      tray.classList.remove('cr-tray-open');
+      if (immediate || tray.hidden) {
+        tray.classList.remove('cr-tray-leaving');
+        tray.hidden = true;
+        trayKey = '';
+        return;
+      }
+      tray.classList.add('cr-tray-leaving');
+      trayHideTimer = setTimeout(() => {
+        tray.hidden = true;
+        tray.classList.remove('cr-tray-leaving');
+        trayKey = '';
+        syncHeight();
+      }, 280);
+    }
+
+    function renderTray(path) {
+      if (!selected) {
+        hideTrayAnimated(false);
+        return;
+      }
+      const nextTrayKey = JSON.stringify([selected, selected.kind === 'fork' ? choices(selected.id).map(c => [choiceId(c), visited(choiceId(c)), path[path.indexOf(selected.id) + 1] === choiceId(c)]) : findGame(selected.id)]);
+      if (nextTrayKey === trayKey && !tray.hidden && tray.classList.contains('cr-tray-open')) return;
+      trayKey = nextTrayKey;
+      clearTimeout(trayHideTimer);
+      trayList.replaceChildren();
+      tray.classList.remove('cr-tray-leaving', 'cr-tray-open');
+
+      if (selected.kind === 'fork') {
+        tray.dataset.kind = 'fork';
+        trayBadge.innerHTML = forkIcon;
+        const main = path[path.indexOf(selected.id) + 1];
+        const routes = choices(selected.id).slice().sort((a, b) => Number(choiceId(b) === main) - Number(choiceId(a) === main));
+        routes.forEach((choice, idx) => {
+          const id = choiceId(choice), clip = clips.get(id), known = visited(id);
+          const title = known ? choice.label || clip?.title || id : '未探索分支';
+          const row = button('cr-route', title, () => replay(id, 0));
+          row.style.setProperty('--i', String(idx));
+          row.disabled = !known;
+          if (id === main) row.classList.add('cr-route-main');
+          const cover = document.createElement('span');
+          cover.className = 'cr-route-cover';
+          artwork(cover, known ? clip?.poster : '');
+          const name = document.createElement('span');
+          name.className = 'cr-route-name';
+          name.textContent = title;
+          const status = document.createElement('small');
+          status.textContent = id === main ? '当前主线' : known ? '' : '未解锁';
+          row.append(cover, name, status);
+          trayList.append(row);
+        });
+      } else if (selected.kind === 'game') {
+        const node = findGame(selected.id);
+        if (!node) { hideTrayAnimated(true); return; }
+        tray.dataset.kind = 'game';
+        trayBadge.innerHTML = hexFrame + gameIcon;
+        const meta = document.createElement('div');
+        meta.className = 'cr-game-meta';
+        meta.style.setProperty('--i', '0');
+        meta.innerHTML = '<strong></strong><small></small>';
+        meta.querySelector('strong').textContent = node.title;
+        meta.querySelector('small').textContent = node.tag || '游戏节点';
+        const row = button('cr-route cr-route-game', '重新体验 ' + node.title, () => launchGame(node));
+        row.style.setProperty('--i', '1');
+        const cover = document.createElement('span');
+        cover.className = 'cr-route-cover';
+        artwork(cover, node.poster || clips.get(node.after)?.poster || '');
+        const name = document.createElement('span');
+        name.className = 'cr-route-name';
+        name.textContent = '重新体验';
+        const status = document.createElement('small');
+        status.textContent = '进入玩法 ›';
+        row.append(cover, name, status);
+        trayList.append(meta, row);
+      }
+
+      tray.hidden = false;
+      root.classList.add('cr-has-tray');
+      void tray.offsetWidth;
+      tray.classList.add('cr-tray-open');
+    }
+
     function updateCards() {
       if (tree.hidden) return;
       const path = route();
@@ -232,7 +320,7 @@
             game.dataset.playable = node.id;
             game.title = node.title;
             game.setAttribute('aria-expanded', String(isSelected));
-            game.innerHTML = gameIcon;
+            game.innerHTML = hexFrame + gameIcon;
             track.append(game);
           }
 
@@ -247,55 +335,7 @@
           fork.innerHTML = forkIcon;
           track.append(fork);
         }
-
-        trayList.replaceChildren();
-        tray.hidden = !selected;
-        root.classList.toggle('cr-has-tray', !!selected);
-        if (selected?.kind === 'fork') {
-          tray.dataset.kind = 'fork';
-          trayBadge.innerHTML = forkIcon;
-          const main = path[path.indexOf(selected.id) + 1];
-          const routes = choices(selected.id).slice().sort((a, b) => Number(choiceId(b) === main) - Number(choiceId(a) === main));
-          for (const choice of routes) {
-            const id = choiceId(choice), clip = clips.get(id), known = visited(id);
-            const title = known ? choice.label || clip?.title || id : '未探索分支';
-            const row = button('cr-route', title, () => replay(id, 0));
-            row.disabled = !known;
-            if (id === main) row.classList.add('cr-route-main');
-            const cover = document.createElement('span');
-            cover.className = 'cr-route-cover';
-            artwork(cover, known ? clip?.poster : '');
-            const name = document.createElement('span');
-            name.className = 'cr-route-name';
-            name.textContent = title;
-            const status = document.createElement('small');
-            status.textContent = id === main ? '当前主线' : known ? '' : '未解锁';
-            row.append(cover, name, status);
-            trayList.append(row);
-          }
-        } else if (selected?.kind === 'game') {
-          const node = findGame(selected.id);
-          if (node) {
-            tray.dataset.kind = 'game';
-            trayBadge.innerHTML = gameIcon;
-            const meta = document.createElement('div');
-            meta.className = 'cr-game-meta';
-            meta.innerHTML = '<strong></strong><small></small>';
-            meta.querySelector('strong').textContent = node.title;
-            meta.querySelector('small').textContent = node.tag || '游戏节点';
-            const row = button('cr-route cr-route-game', '重新体验 ' + node.title, () => launchGame(node));
-            const cover = document.createElement('span');
-            cover.className = 'cr-route-cover';
-            artwork(cover, node.poster || clips.get(node.after)?.poster || '');
-            const name = document.createElement('span');
-            name.className = 'cr-route-name';
-            name.textContent = '重新体验';
-            const status = document.createElement('small');
-            status.textContent = '进入玩法 ›';
-            row.append(cover, name, status);
-            trayList.append(meta, row);
-          }
-        }
+        renderTray(path);
       }
 
       const activeId = pending?.id || state.id;
@@ -332,7 +372,7 @@
       base.setAttribute('aria-expanded', String(open));
       if (!open) {
         selected = null;
-        root.classList.remove('cr-has-tray');
+        hideTrayAnimated(true);
         followedId = '';
         syncHeight();
         drawBase();
@@ -402,7 +442,7 @@
         const dx = Math.abs(x - clientX);
         const playable = item.dataset.playable;
         if (playable) {
-          if (dx <= (pending?.snapGame === playable ? 20 : 16)) {
+          if (dx <= (pending?.snapGame === playable ? 21 : 17)) {
             const node = findGame(playable);
             if (node) return { id: node.after, time: cap(node.after), snapGame: playable };
           }
@@ -613,6 +653,7 @@
       destroy() {
         clearDrag();
         clearTimeout(wakeTimer);
+        clearTimeout(trayHideTimer);
         video?.removeEventListener('playing', wakePlayback);
         for (const name of stopEvents) video?.removeEventListener(name, drawBase);
         cancelAnimationFrame(playbackFrame);
