@@ -34,7 +34,7 @@
       else if(c.picture.childElementCount)c.picture.replaceChildren();
       c.picture.style.backgroundImage='url("'+state.poster+'")';
       c.who.textContent=state.who; c.line.textContent=state.subtitle;
-      c.page.querySelector('.feed-tags').lastChild.textContent=works[id].genre+'  ·  第 '+ep+' 集';
+      c.page.querySelector('.feed-tags span').textContent=works[id].genre+'  ·  第 '+ep+' 集';
     }
     function mount(id){
       const card=cards.get(id);
@@ -73,7 +73,8 @@
       if(!visible||app.dataset.channel!=='drama'||fingers||!list.clientHeight)return;
       const index=Math.max(0,Math.min(ids.length-1,Math.round(list.scrollTop/list.clientHeight)));
       const id=ids[index], page=cards.get(id).page;
-      if(Math.abs(list.scrollTop-page.offsetTop)>1.5)return;
+      // Resize and scroll snapping can leave a fractional offset in mobile WebViews.
+      if(Math.abs(list.scrollTop-page.offsetTop)>list.clientHeight*.45)return;
       if(id!==selected){activate(id);mount(id);Drama.setActive(!document.hidden&&byId('tmSheet').hidden);}
     }
     function afterMotion(){clearTimeout(settleTimer);settleTimer=setTimeout(settled,100);}
