@@ -1138,7 +1138,7 @@
   function toggle(){if(main.mode==='watch'&&!held()){main.playing=!main.playing;mediaTick();showChrome();}}
   function setActive(on){active=!!on;if(!active){hideMediaNotice();video?.pause();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;if(sc?.lpTimer)clearTimeout(sc.lpTimer);sc=null;closeOverlay();closePanel();locked=false;endFast();hideHud();if(initialized){remember();save();}}else{resize();showChrome();if(video?.error)showMediaError();else if(video&&(!mediaReady||video.readyState<2))waitForMedia(video);}}
   function open(id='metro',group=1,preview=false,resumeSaved=false){const stories=window.DramaStories[id];if(!stories)return;group=Number(group);if(!stories[group-1])return;if(initialized&&workId===id&&episode===group&&inLobbyPreview===preview){return;}
-    const handoff = !resumeSaved && inLobbyPreview && workId===id && episode===group ? {node:main.node,t:main.t,paused:!main.playing} : null;
+    const handoff = !resumeSaved && inLobbyPreview && workId===id && episode===group ? {node:main.node,t:main.t,paused:false} : null;
     if(initialized){remember();save();}promote(id,group);loadSerial++;picking=false;closeOverlay();closePanel();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;locked=false;endFast();hideHud();clearTimeout(chapTimer);$('chap').classList.remove('on');$('echo').classList.remove('on');echoUntil=0;
     workId=id;episode=group;S=stories[group-1];N=S.nodes;K=S.children;NEND=S.endings.length;inLobbyPreview=preview;
     if(preview){
@@ -1166,6 +1166,7 @@
     if (!active || !initialized) return;
     amb += dt * (isPaused ? .07 : 1);
     tickMain(dt);
+    if(inLobbyPreview)$('feedUI').style.setProperty('--short-progress',clamp(main.t/N[main.node].dur,0,1));
 
     if(sc?.from==='rail' && sc.moved && sc.last && !peek.cancel){
       const geo=railGeom(),x=sc.last.clientX-playerBounds().left;

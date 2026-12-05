@@ -1,5 +1,5 @@
 /* The two featured boards use a 402 × 874 design viewport. */
-#app[data-mode=feed] {--home-width:min(100%,480px);--home-bottom:max(25px,env(safe-area-inset-bottom));--switch-top:max(12px,calc(env(safe-area-inset-top) + 6px),7.5dvh);--dock:calc(82px + env(safe-area-inset-bottom));}
+#app[data-mode=feed] {--home-width:min(100%,480px);--home-bottom:max(25px,env(safe-area-inset-bottom));--switch-top:max(10px,calc(env(safe-area-inset-top) + 5px));--dock:calc(82px + env(safe-area-inset-bottom));}
 #app[data-mode=feed] .lobby-page {background:#080809;}
 #app[data-mode=feed] .drama-stage {width:var(--home-width);}
 #featuredHome,#discoverHome {position:relative;width:var(--home-width);height:100%;margin:auto;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;background:#060607;color:white;}
@@ -32,7 +32,7 @@
 #app[data-mode=feed] #dramaFeed .lobby-title {margin:0 0 9px;pointer-events:auto;width:fit-content;}
 #app[data-mode=feed] #dramaFeed :is(#workTitle,[data-lobby-part=workTitle]){font:600 28px/1.25 var(--ui-font);text-align:left;}
 #app[data-mode=feed] #dramaFeed :is(#feedSynopsis,[data-lobby-part=feedSynopsis]){width:min(100%,332px);max-width:100%;font:400 15px/1.55 var(--ui-font);color:#d5d0d0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.drama-page[data-work=deadcity] #shade,.drama-page[data-work=deadcity] #lobbyShade {opacity:0;}
+.drama-page #lobbyShade {opacity:1;}
 .short-actions {position:absolute;right:4.5%;bottom:calc(var(--dock) + 13.8%);z-index:4;display:grid;gap:clamp(7px,1.8dvh,16px);pointer-events:auto;}
 .short-actions .glass-action {width:clamp(45px,6.9dvh,60px);height:clamp(45px,6.9dvh,60px);}.short-actions .glass-action svg {width:24px;height:24px;}
 #dramaFeed .feed-passive-ui .short-actions {pointer-events:none;}
@@ -48,4 +48,46 @@
 .history-block {background:#222123d9;border:1px solid #ffffff09;border-radius:13px;padding:12px;margin-bottom:8px;box-shadow:none;}.history-block h3,.history-tabs button {font:600 14px/1.4 var(--ui-font);}.history-block h3 {display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;}.history-tabs {display:flex;gap:12px;margin-bottom:10px;}.history-tabs button {min-height:32px;color:#aaa4a8;}.history-tabs [aria-pressed=true] {color:white;}.history-more {color:#b6b1b3;font:400 12px var(--ui-font);padding:5px;}
 .history-strip {display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;}.history-strip>.cover-tile {flex:0 0 31%;}.history-strip img,.history-recs img {border-radius:7px;aspect-ratio: .7;}.history-games {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.history-games img {aspect-ratio:1;border-radius:9px;}.history-games b {font-weight:450;font-size:12px;}.history-recs {gap:14px 9px;}.history-empty {padding:20px 0;font-size:12px;color:#b6b0b2;}
 @media(max-height:550px) and (orientation:landscape){#app[data-mode=feed] {--home-width:100%;--switch-top:max(6px,env(safe-area-inset-top));--dock:58px;}.feature-hero{min-height:300px;height:85%;}.feature-copy{bottom:30px;}.feature-badge{height:25px;margin-bottom:5px;}.feature-controls{bottom:30px;}.feature-play{width:52px;height:52px;}.feature-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.short-actions{right:12px;bottom:75px;gap:5px;}.short-actions .glass-action{width:44px;height:44px;}#app[data-mode=feed] #channelbar{width:260px;height:48px;bottom:4px;}#app[data-mode=feed] #channelbar small{display:none;}.history-drawer{width:100%;}.history-page{width:min(360px,76%);}}
+
+/* Both pagers translate the actual neighbouring page during a drag. */
+.hero-window {position:absolute;inset:0;overflow:hidden;z-index:-2;}
+.hero-strip {display:flex;width:100%;height:100%;will-change:transform;transition:transform .34s cubic-bezier(.2,.78,.2,1);}
+.hero-clip {display:block;flex:0 0 100%;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#100e0f;}
+.hero-strip.dragging,.lobby-track.dragging {transition:none;}
+.home-switch::before,.home-switch[data-selected=drama]::before {transform:translateX(calc(var(--home-position,0) * 100%));}
+.home-switch.dragging::before {transition:none;}
+.hero-pages {bottom:0;gap:5px;}
+.hero-pages button {position:relative;height:24px;}
+.hero-pages button::before,.hero-pages button i {position:absolute;left:0;right:0;top:50%;height:3px;border-radius:3px;background:#ffffff29;}
+.hero-pages button[aria-pressed=true]::before {background:#ffffff29;}
+.hero-pages button i {background:#d93c44;transform-origin:left;transform:scaleX(var(--played,0));}
+.trailer-retry {position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:20px;background:#19181bc9;color:#fff;font-size:12px;display:flex;gap:4px;align-items:center;}
+.trailer-retry svg {width:16px;height:16px;}.trailer-retry[hidden]{display:none;}
+.catalog-cover {position:relative;display:block;width:100%;aspect-ratio:174/232;border-radius:12px;overflow:hidden;background:#181718;}
+.catalog-cover img {display:block;width:100%;height:100%;object-fit:cover;border-radius:0;}
+.catalog-cover::after {content:'';position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#000a);pointer-events:none;}
+.catalog-chips {position:absolute;z-index:1;inset:auto 7px 7px;display:flex;gap:4px;overflow:hidden;}
+.catalog-chips small {border:1px solid #ffffff2c;background:#342b2caa;border-radius:10px;color:#eee;padding:1px 5px;font:500 10px/1.35 var(--ui-font);white-space:nowrap;backdrop-filter:blur(6px);}
+#app[data-mode=feed] #channelbar button small {display:none;}
+#app[data-mode=feed] #channelbar {height:57px;bottom:max(10px,env(safe-area-inset-bottom));}
+#app[data-mode=feed][data-channel=drama] #channelbar {height:57px;}
+#app[data-mode=feed] {--dock:calc(57px + max(10px,env(safe-area-inset-bottom)));}
+#app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {inset:auto 15px calc(var(--dock) + 18px);height:auto;}
+#app[data-mode=feed] #dramaFeed .lobby-title {margin:0;}
+#app[data-mode=feed] #dramaFeed :is(#workTitle,[data-lobby-part=workTitle]) {font:620 17px/1.45 var(--ui-font);letter-spacing:0;min-height:32px;max-width:100%;}
+#app[data-mode=feed] #dramaFeed :is(#feedSynopsis,[data-lobby-part=feedSynopsis]) {display:block;width:100%;color:#d5d1d2;font:400 13px/1.55 var(--ui-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#app[data-mode=feed][data-channel=drama] #player #lobbyShade,#dramaFeed .feed-preview-shade {opacity:1;background:linear-gradient(0deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,.66) 15%,rgba(0,0,0,.26) 32%,transparent 51%);}
+.short-actions {right:10px;bottom:calc(var(--dock) + 12.5%);gap:clamp(5px,1.25dvh,12px);}
+.short-action {width:46px;min-height:51px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:#f6f4f5;text-shadow:0 1px 4px #0009;}
+.short-action svg {width:25px;height:25px;filter:drop-shadow(0 1px 2px #0006);}
+.short-action small {font:550 11px/1.25 var(--ui-font);}
+.short-action[aria-pressed=true] {color:#ff6973;}
+.short-action[data-action=heart] svg,.short-action[data-action=comment] svg {fill:currentColor;}
+.short-progress {position:absolute;left:15px;right:15px;bottom:calc(var(--dock) + 7px);height:2px;overflow:hidden;border-radius:3px;background:#ffffff38;pointer-events:none;}
+.short-progress i {display:block;height:100%;background:#d6d2d0a6;transform:scaleX(var(--short-progress,0));transform-origin:left;}
+#app[data-mode=feed] #dramaFeed #pauseMark {top:50%;transform:translateY(-50%);}
+#app[data-mode=feed] #dramaFeed #pauseMark .ring {width:62px;height:62px;background:#afa1ac42;border-color:#ffffff37;}
+#app[data-mode=feed] #dramaFeed #pauseMark svg {color:white;}
+@media(max-height:550px) and (orientation:landscape){#app[data-mode=feed]{--dock:52px;}#app[data-mode=feed] #channelbar,#app[data-mode=feed][data-channel=drama] #channelbar{height:45px;bottom:3px;}.short-actions{right:8px;bottom:58px;gap:1px;}.short-action{min-height:40px;}.short-action svg{width:18px;height:18px;}}
+@media(prefers-reduced-motion:reduce){.hero-strip,.lobby-track,.home-switch::before{transition:none!important;}}
 @media(prefers-reduced-motion:reduce){.history-page,.history-drawer::backdrop,.home-switch::before{transition:none;}}
