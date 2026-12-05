@@ -72,3 +72,67 @@
  #app {--dock:44px} #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {right:54%;}
  #app[data-mode=feed] #player #act:not([hidden]) {left:75%;width:38%;max-height:66%;}
 }
+
+/* Library lettering follows the phone reference at all viewport widths. */
+#app[data-mode=feed] #gamePreview {
+  background:#0c0c0e;
+  padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
+}
+#gamePreview .collection-heading {margin:0 4px 14px;}
+#gamePreview .collection-heading h1 {font:600 18px/24px var(--editorial-ui);letter-spacing:0;}
+#gamePreview .collection-heading > span {font:400 12px/16px var(--editorial-ui);color:#909094;}
+#gamePreview .library-grid {gap:16px;}
+#gamePreview .film-frame {aspect-ratio:16/9;border-radius:12px;background:#1a191d;}
+#gamePreview .film-entry {width:100%;min-width:0;padding:5px 4px 0;gap:1px;}
+#gamePreview .film-entry b {
+  font:500 14px/19px var(--editorial-ui);color:#edebed;letter-spacing:0;
+}
+#gamePreview .film-entry > span {
+  font:400 12px/17px var(--editorial-ui);color:#a09da2;letter-spacing:0;
+}
+#gamePreview .film-entry :is(b,span) {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#gamePreview .film-poster,#gamePreview .film-video {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;
+}
+#gamePreview .film-frame > .ready {opacity:1;}
+#gamePreview .art-hit {background:linear-gradient(0deg,#0003,transparent 30%);}
+#gamePreview .film-kind {
+  position:absolute;top:10px;left:10px;padding:3px 8px;border-radius:4px;
+  color:#fff;background:#08080b99;font:500 11px/15px var(--editorial-ui);
+}
+#gamePreview .film-play {
+  bottom:clamp(10px,2cqw,18px);right:clamp(10px,2cqw,18px);
+  width:62px;height:34px;padding:0;border-radius:99px;background:white;color:#101013;
+}
+#gamePreview .film-play svg {width:16px;height:16px;}
+#gamePreview .film-frame[aria-busy] :is(.film-play,.film-kind,.card-switches,.card-progress) {opacity:0;}
+#gamePreview .ghost-line {display:block;width:8em;height:19px;}
+#gamePreview .ghost-line + .ghost-line {width:11em;height:17px;}
+#gamePreview .ghost-line::after {
+  content:"";display:block;width:100%;height:55%;margin-top:4px;border-radius:3px;background:#201f23;
+}
+@media(min-width:800px) and (min-height:520px) {
+  #app[data-mode=feed] #gamePreview {padding-inline:max(24px,calc((100vw - 1140px)/2));}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #gamePreview :is(.film-poster,.film-video,.film-play,.film-kind) {transition:opacity .16s ease-out;}
+}
+
+/* The opening shell occupies the same lower edge as the live drama controls. */
+#app[data-starting][data-channel=drama] #player {background:#100f12;}
+#app[data-starting][data-channel=drama] :is(#player > *,#feedUI > *) {visibility:hidden;}
+#app[data-starting][data-channel=drama] #feedUI::after {
+  content:"";position:absolute;inset:auto 12px calc(var(--dock) + 12px);height:145px;
+  background:
+    radial-gradient(circle closest-side,#202024 95%,transparent) 0 0 / 40px 40px,
+    linear-gradient(#212024,#212024) 50px 5px / 31% 12px,
+    linear-gradient(#1b1b1e,#1b1b1e) 50px 26px / 21% 9px,
+    linear-gradient(#1c1b1e,#1c1b1e) 0 53px / 77% 9px,
+    linear-gradient(#1c1b1e,#1c1b1e) 0 75px / 46% 9px,
+    linear-gradient(#1b1b1f,#1b1b1f) 0 100% / calc(100% - 51px) 44px,
+    linear-gradient(#1b1b1f,#1b1b1f) 100% 100% / 44px 44px;
+  background-repeat:no-repeat;pointer-events:none;
+}
+#app[data-mode=feed] #dramaFeed #player {background:var(--feed-poster,none) center/cover no-repeat,#131216;}
+#app[data-mode=feed] #dramaFeed #dramaMediaNotice:disabled {display:none;}
+#app[data-mode=feed] #dramaFeed #player:has(#dramaMediaNotice:disabled) #dramaVideo {opacity:1;}

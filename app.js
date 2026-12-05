@@ -119,6 +119,7 @@
     mediaWanted=time;mediaReady=false;video.pause();playBlocked=false;
     const asset=Scenes.media(workId,N[main.node]),cg=asset.k,key=asset.src;
     $('player').dataset.cover=String(cg);
+    $('player').style.setProperty('--feed-poster','url("'+asset.poster+'")');
     video.poster=asset.poster;$('btnShowImg').style.backgroundImage='url('+asset.poster+')';
     hideMediaNotice();
     if(mediaKey!==key){mediaKey=key;video.dataset.dramaMedia=key;video.src=key;video.load();}

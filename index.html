@@ -9,7 +9,7 @@
 <link rel="preload" as="image" href="generated/figma-editable/assets/cg/cg-9s.jpg">
 <link rel="icon" type="image/svg+xml" href="mark.svg">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="drama.css"><link rel="stylesheet" href="theater.css"><link rel="stylesheet" href="community.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="cine-game.css"><link rel="stylesheet" href="cine-rail.css?v=ddef2e53"><link rel="stylesheet" href="game-transport.css"><link rel="stylesheet" href="lobby.css"><link rel="stylesheet" href="cinema-secondary.css"><link rel="stylesheet" href="native-feed.css"><link rel="stylesheet" href="five-feed.css"><link rel="stylesheet" href="anthology-games.css"><link rel="stylesheet" href="classic-menu.css">
-<link rel="stylesheet" href="audience.css?v=8663b49d">
+<link rel="stylesheet" href="audience.css?v=3746f052">
 <link rel="stylesheet" href="relay.css?v=c242f2b9">
 </head>
 <body>
@@ -94,13 +94,41 @@
   <div class="dlg" id="dlg" hidden><div class="box"><h3>要离开吗？</h3><p>进度已自动存档</p><div class="r"><button id="dlgStay">继续观看</button><button id="dlgLeave" class="warn">离开</button></div></div></div>
   <div class="dlg" id="rst" hidden><div class="box"><h3>清除全部记录？</h3><p>进度、分支、结局和存档都会清空，如同第一次观看。</p><div class="r"><button id="rstNo">取消</button><button id="rstYes" class="warn">清除</button></div></div></div>
 </main>
+<template id="libraryPlaceholder">
+  <article class="film-card" aria-hidden="true">
+    <div class="film-frame"></div>
+    <div class="film-foot"><div class="film-entry"><b class="ghost-line"></b><span class="ghost-line"></span></div></div>
+  </article>
+</template>
+<script>
+  // Paint the requested lobby while the story and player scripts are downloading.
+  {
+    const params = new URLSearchParams(location.search);
+    const app = document.getElementById('app');
+    if (!params.get('work')) {
+      app.setAttribute('data-starting','');
+      if (params.get('channel') === 'game') {
+        app.dataset.channel = 'game';
+        app.dataset.screen = 'hub';
+        document.querySelector('#channelbar [aria-current]').removeAttribute('aria-current');
+        document.querySelector('#channelbar [data-channel="game"]').setAttribute('aria-current','page');
+        document.getElementById('feedUI').hidden = true;
+        document.getElementById('gamePreview').hidden = false;
+        const cards = document.getElementById('gameCards');
+        const placeholder = document.getElementById('libraryPlaceholder');
+        cards.setAttribute('aria-busy','true');
+        for (let i=0; i<6; i++) cards.append(placeholder.content.cloneNode(true));
+      }
+    }
+  }
+</script>
 <script src="story.js"></script>
 <script src="drama-data.js"></script>
 <script src="more-dramas.js"></script>
 <script src="scenes.js"></script>
 <script src="classic-menu.js?v=7905b922"></script>
 <script src="story-choice.js?v=21584f99"></script>
-<script src="app.js?v=1a853a10"></script>
-<script src="community.js?v=ab8f3463"></script><script src="game.js?v=5aaa55b9"></script><script src="game-viewport.js?v=71d230c7"></script><script src="cine-rail.js?v=80f0a9be"></script><script src="game-transport.js?v=6a4e0fc7"></script><script src="cine-game.js?v=a4070685"></script><script src="relay-arena.js?v=47968064"></script><script src="relay-game.js?v=7aa86567"></script><script src="anthology-games.js?v=7f0cb67b"></script><script src="native-feed.js?v=b2a717ca"></script><script src="shell.js?v=4112b0f2"></script>
+<script src="app.js?v=a46b4253"></script>
+<script src="community.js?v=ab8f3463"></script><script src="game.js?v=5aaa55b9"></script><script src="game-viewport.js?v=71d230c7"></script><script src="cine-rail.js?v=80f0a9be"></script><script src="game-transport.js?v=6a4e0fc7"></script><script src="cine-game.js?v=a4070685"></script><script src="relay-arena.js?v=47968064"></script><script src="relay-game.js?v=7aa86567"></script><script src="anthology-games.js?v=7f0cb67b"></script><script src="native-feed.js?v=b2a717ca"></script><script src="shell.js?v=70357929"></script>
 </body>
 </html>
