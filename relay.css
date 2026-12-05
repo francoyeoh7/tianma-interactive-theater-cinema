@@ -159,6 +159,9 @@
  from {opacity:0;transform:translateX(var(--slide-in));}
  to {opacity:1;transform:translateX(0);}
 }
+.signal-caption{position:absolute;left:5%;top:12%;display:flex;align-items:center;gap:12px;color:#f8f3df;font:560 14px/1.4 var(--ui-font);text-shadow:0 1px 5px #000;}.signal-caption output{color:#e3cc8d;font-size:12px;font-variant-numeric:tabular-nums;}
+#gameStage .signal-cue{position:absolute;left:var(--cue-x);top:var(--cue-y);transform:translate(-50%,-50%);width:65px;height:65px;padding:0;border:0;background:none;color:#ffe7ac;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;}
+.signal-cue svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;filter:drop-shadow(0 2px 3px #26190c);}.signal-cue .cue-guide{stroke:#ffebbb55;fill:#201b164d;}.cue-clock{stroke-width:3;stroke-dasharray:var(--remain,1) 1;transform-origin:center;transform:rotate(-90deg);transition:stroke-dasharray .22s linear;}.signal-cue span{position:absolute;top:100%;font:550 12px/1.4 var(--ui-font);color:white;white-space:nowrap;text-shadow:0 1px 4px black;}.signal-cue.hit{color:#a9f4da;}.signal-cue.hit path{d:path('M23 32l6 6 13-14');}
 @media(prefers-reduced-motion:reduce) {
  #gameStage .relay-game :is(.relay-story-choices,.story-ending) {animation:none;}
 }

@@ -3,7 +3,8 @@
   const shots = {
     arrival:['封锁线','最后一班渡船还在等放行信号。屋顶的四台中继已经离线，机房里还有一份旧密钥。',['roof','vault']],
     roof:['天台阵列','扫过屋顶的电磁风暴正在收窄通讯范围。恢复四台浮空中继，渡船就能收到你的坐标。',['beacon','dark']],
-    vault:['地下机房','监听器里有两组载波。趁它们重合的时候写入密钥。',['archive','beacon']],
+    vault:['地下机房','监听器里有两组载波。趁它们重合的时候写入密钥。',['sync','beacon']],
+    sync:['密钥交接','窗口只会亮三次。点亮两次，就能接通档案频道。',['archive','beacon']],
     beacon:['最后一次广播','渡船和城市档案共用一条频段，备用电源只够一次传输。',['dawn','archive','dark']],
     dawn:['渡口的光','一长两短的灯光穿过河面。最后一班渡船靠岸，等候的人全都上了船。',[]],
     archive:['城市记忆','天线熄灭前，最后一份城市档案完成了传输。接收端亮起另一盏灯。',[]],
@@ -42,12 +43,32 @@
     });
     listen(player,'pointerdown',event=>{if(!settings.contains(event.target))settings.open=false;});
     const current=()=>replay||journey.id;
+    journey.cueHits=Array.isArray(journey.cueHits)?journey.cueHits:[false,false,false];
+    const cues=[{start:1.0,end:3.0,x:45,y:52,label:'接入终端'},{start:4.0,end:6.2,x:58,y:45,label:'锁定载波'},{start:7.3,end:9.6,x:49,y:50,label:'发送密钥'}];
+    let cueIndex=-1,cueButton=null,cueResult=null;
+    function updateCue(){
+      if(screen!=='play'||replay||current()!=='sync'||journey.phase!=='film'||!loaded)return;
+      const t=video.currentTime,index=cues.findIndex(cue=>t>=cue.start&&t<cue.end);
+      if(index!==cueIndex){
+        cueButton?.remove();cueButton=null;cueIndex=index;
+        if(index>=0){
+          const cue=cues[index],b=document.createElement('button');cueButton=b;b.type='button';b.className='signal-cue';
+          b.style.setProperty('--cue-x',cue.x+'%');b.style.setProperty('--cue-y',cue.y+'%');b.setAttribute('aria-label',cue.label);
+          b.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="cue-guide" cx="32" cy="32" r="27"/><circle class="cue-clock" cx="32" cy="32" r="27" pathLength="1"/><path d="M24 32h16m-8-8v16"/></svg><span></span>';
+          b.querySelector('span').textContent=cue.label;
+          b.onclick=()=>{if(cueIndex!==index||video.currentTime>=cue.end||document.hidden||held||paused)return;journey.cueHits[index]=true;store();updateCue();};ui.append(b);
+        }
+      }
+      if(cueButton){const hit=!!journey.cueHits[index],cue=cues[index];cueButton.disabled=hit;cueButton.classList.toggle('hit',hit);cueButton.style.setProperty('--remain',Math.max(0,(cue.end-t)/(cue.end-cue.start)));if(hit)cueButton.querySelector('span').textContent='已同步';}
+      if(cueResult)cueResult.textContent=journey.cueHits.filter(Boolean).length+' / 3';
+    }
+
     function store(){try{localStorage.setItem(key,JSON.stringify(journey));}catch{}}
     function syncVideo(){
       if(screen==='play' && !reviewingArena && (replay||journey.phase==='film') && !held && !paused && !document.hidden && loaded)video.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;transport.update();}});
       else video.pause();
     }
-    const rail=CineRail.mount(railHost,{video,chapters:Object.entries(shots).map(([id,[title,,choices]])=>({id,title,duration:6,poster:path(id,'jpg'),choices:choices.map(k=>({id:k,label:shots[k][0]}))})),
+    const rail=CineRail.mount(railHost,{video,chapters:Object.entries(shots).map(([id,[title,,choices]])=>({id,title,duration:id==='sync'?10.8:6,poster:path(id,'jpg'),choices:choices.map(k=>({id:k,label:shots[k][0]}))})),
       onHold:value=>{held=value;syncVideo();},
       onPlayNode:()=>startArena(true),
       onReplay:(id,time)=>{replay=id;paused=false;load(time);},
@@ -77,14 +98,15 @@
       }else if(video.error){
         ui.innerHTML=titleBlock('镜头加载失败',title,'请重新载入本段镜头。',button('reload','重新载入'));
       }else if(replay||journey.phase==='film'){
-        ui.innerHTML='<p class="relay-sub">'+line+'</p>';
+        if(current()==='sync'&&!replay){cueIndex=-1;cueButton=null;ui.innerHTML='<div class="signal-caption"><span>密钥交接</span><output></output></div>';cueResult=ui.querySelector('output');updateCue();}
+        else ui.innerHTML='<p class="relay-sub">'+line+'</p>';
       }else if(journey.phase==='end'){
         ui.innerHTML=storyEnding(title,'relay',[['retry','回到分岔口'],['restart','重新开始']]);
       }else if(journey.phase==='gate'){
         const gates={
           arrival:['从哪里接通中继？',[['roof','上屋顶'],['vault','潜入机房']]],
           roof:['天台阵列',[['deploy','接入脉冲阵列']]],
-          vault:['地下机房',[['tune','校准载波']]],
+          vault:['接通哪条线路？',[['sync','接入档案终端'],['beacon','转往广播台']]],
           beacon:['最后一次广播，发给谁？',[['sos','发送靠岸灯号'],['archive','传出档案']]]
         };
         const [prompt,choices]=gates[journey.id];
@@ -110,6 +132,7 @@
     }
     function go(id){
       replay='';paused=false;journey.id=id;journey.phase='film';journey.time=0;
+      if(id==='sync')journey.cueHits=[false,false,false];
       journey.path.push(id);journey.seen[id]??=0;
       store();load();
     }
@@ -131,6 +154,7 @@
       }
       if(journey.phase!=='film')return;
       journey.time=video.duration;journey.seen[journey.id]=video.duration;
+      if(journey.id==='sync'){go(journey.cueHits.filter(Boolean).length>=2?'archive':'beacon');return;}
       journey.phase=shots[journey.id][2].length?'gate':'end';store();render();
     }
     function startArena(review,afterReview=resumeJourney){
@@ -181,7 +205,7 @@
            limit < video.duration-.05 && video.currentTime>=limit){resumeJourney();return;}
       }
       else if(journey.phase==='film'){journey.time=video.currentTime;journey.seen[current()]=Math.max(journey.seen[current()]||0,journey.time);if(Date.now()-lastWrite>800){lastWrite=Date.now();store();}}
-      updateRail();
+      updateCue();updateRail();
     });
     listen(video,'ended',finishFilm);listen(video,'error',render);
     listen(document,'visibilitychange',()=>{syncVideo();if(screen==='play')store();});
@@ -200,7 +224,7 @@
       else if(act==='deploy')startArena(false);
       else if(act==='tune'||act==='sos')calibrate(act==='sos');
       else if(act==='retry'){
-        journey.path.pop();journey.id=journey.path.at(-1)||'arrival';journey.time=journey.seen[journey.id]||0;journey.phase='gate';store();load(journey.time);
+        journey.path.pop();journey.id=journey.path.at(-1)||'arrival';journey.time=journey.seen[journey.id]||0;if(journey.id==='sync'){journey.phase='film';journey.time=0;journey.cueHits=[false,false,false];}else journey.phase='gate';store();load(journey.time);
       }else if(act==='restart'){journey=fresh();store();load();}
       else if(shots[act])go(act);
     });

@@ -77,5 +77,15 @@ neighbor~wing~2~1~借给下一场~把灯交给少年剧社~孩子们把灯装进
       ['open','',0,1,ep,'',first,last,ask],['pathA','open',1,2,a,a,endA,'天色渐亮。','','晨光'],['pathB','open',1,3,b,b,endB,'故事在这里留下了回声。','','回声']
     ].map(r=>r.join('~')).join(String.fromCharCode(10)))];
   }
+  // Retain the original opening and ending IDs for previously saved episodes.
+  window.DramaStories.deadcity=[episode('孤楼死局：封城 72 小时','天台的灯',['停电','两路呼叫','失联楼层','手写名册','最后回音','天亮之前'],
+    `open~~0~1~天台的灯~~封城第七十二个小时，整栋楼的收音机同时响了。~楼上有人在用手电打信号。~先回应谁？
+roof~open~1~2~对面天台~对面的天台~女孩举起手电。街对面闪了两下，又闪一下。~手电光停在四楼，那里一直没人应门。
+radio~open~1~3~街口电台~街口的电台~电台里有人反复报同一个门牌。~她贴近扬声器，听清了：四楼西户。
+landing~roof,radio~2~1~失联楼层~~四楼门缝里夹着一页点名册。一行名字被人圈了起来。~楼梯间响起了脚步，只有一个人。
+ledger~landing~3~2~名单的背面~~来人认得那行字。圈里的老人每天都要靠电梯下楼。~她翻过纸，看见背面画着一条通往天台的路线。
+call~ledger~4~3~最后回音~~电池只够再发一次信号。天台等着引路，电台等着名单。~女孩按住开关。~把最后一次信号发给谁？
+pathA~call~5~2~对面的天台~为天台亮灯~窗边的灯依次亮起，一条光路一直通向楼顶。~最后一队人走上了天台。~~晨光
+pathB~call~5~3~街口的电台~向电台报平安~她把名字一个一个念完，扬声器里响起久违的回答。~天亮后，所有门牌旁都添了一个小勾。~~回声`)];
   Object.assign(window.DramaStories, {archive, island, dawn});
 })();

@@ -8,6 +8,7 @@
     list.id = 'dramaFeed'; list.setAttribute('aria-label', '上下滑动浏览互动剧');
     list.hidden = true; app.insertBefore(list, player);
     const cards = new Map();
+    const chrome=document.createElement('div');chrome.className='drama-feed-chrome';
     let selected = null, visible = false, fingers = 0, settleTimer = 0;
 
     for (const id of ids) {
@@ -22,10 +23,9 @@
       const ui=liveUI.cloneNode(true);
       ui.className='feed-passive-ui'; ui.removeAttribute('hidden');
       for(const node of [ui,...ui.querySelectorAll('[id]')]){node.dataset.lobbyPart=node.id;node.removeAttribute('id');}
-      const part=n=>ui.querySelector('[data-lobby-part="'+n+'"]');
       paintFeed(ui,id,false);
       still.append(picture,shade,subtitle,ui);page.append(still);list.append(page);
-      cards.set(id,{page,still,picture,who,line,meta:part('workMeta')});
+      cards.set(id,{page,still,picture,who,line});
     }
     function prime(id, prefetch){
       const c=cards.get(id), ep=selectedEpisode(id), state=Drama.previewStatus(id,ep);
@@ -34,13 +34,14 @@
       else if(c.picture.childElementCount)c.picture.replaceChildren();
       c.picture.style.backgroundImage='url("'+state.poster+'")';
       c.who.textContent=state.who; c.line.textContent=state.subtitle;
-      c.page.querySelector('.feed-tags span').textContent=works[id].genre+'  ·  第 '+ep+' 集';
     }
     function mount(id){
       const card=cards.get(id);
       Drama.open(id,selectedEpisode(id),true);
       if(player.parentElement!==card.page)card.page.append(player);
-      if(liveUI.parentElement!==card.page)card.page.append(liveUI);
+      if(chrome.parentElement!==list.parentElement)list.after(chrome);
+      if(liveUI.parentElement!==chrome)chrome.append(liveUI);
+      chrome.hidden=false;
       liveUI.hidden=false;
       selected=id;
       const index=ids.indexOf(id);
@@ -49,7 +50,7 @@
         c.still.hidden=key===id;
         if(key!==id && Math.abs(ids.indexOf(key)-index)===1)prime(key,false);else if(key!==id&&c.picture.childElementCount)c.picture.replaceChildren();
       }
-      const warmNeighbors=()=>{if(!visible||selected!==id)return;const i=ids.indexOf(id);for(const neighbor of [ids[i-1],ids[i+1]])if(neighbor)prime(neighbor,true);};
+      const warmNeighbors=()=>{if(matchMedia('(pointer:coarse)').matches||!visible||selected!==id)return;const i=ids.indexOf(id);for(const neighbor of [ids[i-1],ids[i+1]])if(neighbor)prime(neighbor,true);};
       const playing=byId('dramaVideo');if(playing?.readyState>=2)warmNeighbors();else playing?.addEventListener('loadeddata',warmNeighbors,{once:true});
     }
     const info = byId('feedInfo');
@@ -60,13 +61,14 @@
       const needsMount=!visible||selected!==id;
       visible=true;list.hidden=false;
       if(needsMount)mount(id);
+      chrome.hidden=app.dataset.channel!=='drama';
       const page=cards.get(id).page;
       if(Math.abs(list.scrollTop-page.offsetTop)>1)list.scrollTo({top:page.offsetTop,behavior:'instant'});
     }
     function hide(){
       visible=false;clearTimeout(settleTimer);fingers=0;
       if(list.contains(player))app.insertBefore(player,byId('workDetail'));
-      if(list.contains(liveUI))app.append(liveUI);
+      chrome.hidden=true;
       list.hidden=true; liveUI.hidden=true;
     }
     function settled(){

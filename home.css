@@ -113,4 +113,32 @@
   #app[data-mode=feed] #dramaFeed :is(#feedControls,[data-lobby-part=feedControls]) button{height:36px;min-height:36px;}
   .short-progress{right:auto;left:max(16px,env(safe-area-inset-left));width:min(34%,320px);bottom:6px;}.short-actions{bottom:68px;}
 }
+
+/* Short-drama lobby chrome stays outside the moving video and its scroll cards. */
+.drama-feed-chrome {position:absolute;inset:0;pointer-events:none;z-index:18;isolation:isolate;}
+.drama-feed-chrome[hidden],#app:not([data-mode=feed][data-channel=drama]) .drama-feed-chrome {display:none;}
+.drama-feed-chrome #feedUI {position:absolute;inset:0;display:block;visibility:visible;pointer-events:none;}
+.drama-feed-chrome #feedUI::before {display:none;}
+.short-film-surface {display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;}
+.short-film-surface[hidden],#app:not([data-mode=feed]) .short-film-surface {display:none;}
+#app[data-mode=feed] {--dock:calc(68px + env(safe-area-inset-bottom));}
+#app[data-mode=feed] #channelbar,#app[data-mode=feed][data-channel=drama] #channelbar {box-sizing:border-box;left:50%;right:auto;bottom:0;width:var(--home-width);height:var(--dock);padding:5px 6% calc(19px + env(safe-area-inset-bottom));grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:0;border-top:1px solid #ffffff25;border-radius:27px 27px 0 0;background:linear-gradient(#080708ed,#030303fa 78%);box-shadow:none;overflow:hidden;}
+#app[data-mode=feed] #channelbar {--dock-pad:min(6%,29px);padding-left:var(--dock-pad);padding-right:var(--dock-pad);}
+#app[data-mode=feed] #channelbar::before {left:var(--dock-pad);top:5px;bottom:calc(19px + env(safe-area-inset-bottom));width:calc((100% - var(--dock-pad) * 2) / 4);transform:translateX(calc(var(--tab-position,0) * 100%));border-radius:24px;background:#ffffff3a;}
+#app[data-mode=feed] #channelbar svg {width:24px;height:24px;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) :is(#feedInfo,[data-lobby-part=feedInfo]) {position:absolute;inset:auto 4.5% calc(var(--dock) + 22px);display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:start;justify-content:stretch;height:auto;width:auto;margin:0;max-width:none;color:white;pointer-events:none;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) :is(#feedInfo,[data-lobby-part=feedInfo])::before {display:none;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) .lobby-title {width:fit-content;max-width:100%;margin:0;pointer-events:auto;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) :is(#workTitle,[data-lobby-part=workTitle]) {display:block;max-width:100%;min-height:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:white;font:560 16px/1.45 var(--ui-font);letter-spacing:0;text-shadow:0 1px 5px #0009;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) :is(#feedSynopsis,[data-lobby-part=feedSynopsis]) {display:block;width:100%;margin:0;font:400 13px/1.5 var(--ui-font);color:#d2cbca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) :is(#feedControls,[data-lobby-part=feedControls]) {display:flex;margin:3px 0 0;width:100%;pointer-events:auto;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) :is(#feedControls,[data-lobby-part=feedControls]) .primary {width:100%;height:43px;min-height:43px;flex:1;display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid #ffffff1b;border-radius:10px;background:linear-gradient(115deg,#645f5cbf,#514b49b8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font:570 14px/1.2 var(--ui-font);}
+.chapter-count {font-weight:420;color:#dedad7;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) .short-actions {right:3.5%;bottom:calc(var(--dock) + var(--info-height,105px) + 42px);gap:clamp(6px,1.45dvh,15px);}
+.drama-feed-chrome .short-action {pointer-events:auto;}.drama-feed-chrome #feedFoot {display:none;}
+#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) .short-progress {inset:auto 4.5% calc(var(--dock) + 8px);width:auto;height:3px;overflow:visible;background:#ffffff30;}
+.short-progress i {border-radius:inherit;background:#e7e4e4;}
+#app.paused .short-progress i {background:#e94045;}
+#app.paused .drama-feed-chrome .short-progress::after {content:'';position:absolute;left:calc(var(--short-progress,0)*100%);top:50%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:#eae6e6;}
+@media (orientation:landscape) and (max-height:550px){#app[data-mode=feed]{--dock:calc(47px + env(safe-area-inset-bottom));}#app[data-mode=feed] #channelbar,#app[data-mode=feed][data-channel=drama] #channelbar{padding:2px 12% calc(2px + env(safe-area-inset-bottom));--dock-pad:12%;}#app[data-mode=feed] #channelbar::before {top:3px;bottom:calc(3px + env(safe-area-inset-bottom));}#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) :is(#feedInfo,[data-lobby-part=feedInfo]){right:auto;width:min(52%,400px);gap:2px;}#app[data-mode=feed] :is(.drama-feed-chrome,#dramaFeed) .short-actions{bottom:calc(var(--dock) + 18px);gap:1px;} }
 @media(prefers-reduced-motion:reduce){.history-page,.history-drawer::backdrop,.home-switch::before{transition:none;}}

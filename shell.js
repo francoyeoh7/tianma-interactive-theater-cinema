@@ -388,7 +388,8 @@
     const buttons = [
       ['save','收藏',()=>{Community.collect(id);refresh();}],
       ['heart','点赞',()=>{Community.like(id);refresh();}],
-      ['comment','评论',()=>Community.comments(id)]
+      ['comment','评论',()=>Community.comments(id)],
+      ['share','分享',()=>share(id)]
     ];
     function refresh(){
       const stats=Community.stats(id);
@@ -396,7 +397,7 @@
       for(const item of actions.children){
         const key=item.dataset.action;
         if(key==='save'||key==='heart')item.setAttribute('aria-pressed',String(key==='save'?stats.collected:stats.liked));
-        item.querySelector('small').textContent=counts[key]>0?wording(counts[key]):item.getAttribute('aria-label');
+        item.querySelector('small').textContent=key==='share'?'分享':wording(counts[key]);
       }
     }
     actions.replaceChildren(...buttons.map(([key,label,fn])=>{
@@ -408,17 +409,14 @@
     const w = works[id];
     const title = part('workTitle');
     title.textContent = w.name+' ›';
-    title.setAttribute('aria-label','播放'+w.name);
-    title.onclick = () => openWork(id);
-    ui.querySelector('.short-avatar').src=w.poster;
-    part('workMeta').textContent='@'+w.author;
-    part('feedSynopsis').textContent=describeDrama(id) || w.desc;
-    ui.querySelector('.feed-tags span').textContent=w.genre+' · 第 '+episode(id)+' 集';
-    const seen=Drama.watchHistory().some(item=>item.id===id&&item.ep===episode(id));
-    const label=seen?'继续观看':'开始观看';
-    const watch=button('primary',label,()=>openWork(id),'play',label);
-    const shareButton=button('feed-share','分享'+w.name,()=>share(id),'share','');
-    part('feedControls').replaceChildren(watch,shareButton);
+    title.setAttribute('aria-label','查看'+w.name+'详情');
+    title.onclick=()=>details(id);
+    part('feedSynopsis').textContent=describeDrama(id)||w.desc;
+    const story=window.DramaStories[id]?.[episode(id)-1];
+    const watch=button('primary','立即播放'+w.name,()=>openWork(id),'','立即播放');
+    const count=story?.chapters?.length;
+    if(count)watch.append(el('span','chapter-count','全'+count+'章节 ›'));
+    part('feedControls').replaceChildren(watch);
   }
   function renderFeed(){
     paintFeed($('feedUI'),work,true);
@@ -526,7 +524,7 @@
     if(mode!=='feed'||channel!=='drama'){app.classList.remove('gate-feed');return;}
     const s=Drama.status();app.classList.toggle('gate-feed',s.forced||s.ending);
   }
-  $('sheetClose').onclick=$('tmMask').onclick=closeSheet;$('viewerEpisodes').onclick=episodes;$('feedHint').onclick=()=>swap(work===dramas.at(-1)?-1:1);$('workTitle').onclick=()=>details(work);$('libraryCredits').onclick=credits;$('historyButton').onclick=showHistory;
+  $('sheetClose').onclick=$('tmMask').onclick=closeSheet;$('viewerEpisodes').onclick=episodes;$('feedHint').onclick=()=>swap(work===dramas.at(-1)?-1:1);$('libraryCredits').onclick=credits;$('historyButton').onclick=showHistory;
   $('dramaSearch').onclick=()=>showSearch(dramas,'搜索互动剧');
   $('gameSearch').onclick=()=>showSearch([...games,...dramas],'搜索作品');
   bindPager(app,track,{accept:el=>track.contains(el)&&!el.closest('.feature-hero,.library-filters,.drama-lobby-tools,input'),

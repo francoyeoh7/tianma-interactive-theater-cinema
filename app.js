@@ -105,7 +105,7 @@
   function warm(id,ep=1){
     ep=Number(ep);const key=id+':'+ep;let item=mediaPool.get(key);
     if(!item){const view=previewStatus(id,ep);if(!view)return null;
-      const el=document.createElement('video');el.muted=true;el.defaultMuted=true;el.playsInline=true;el.preload='auto';el.setAttribute('playsinline','');el.dataset.dramaSlot=key;
+      const el=document.createElement('video');el.muted=true;el.defaultMuted=true;el.playsInline=true;el.preload='auto';el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');el.setAttribute('x5-playsinline','true');el.disablePictureInPicture=true;el.dataset.dramaSlot=key;
       item={el,wanted:view.nodeTime};mediaPool.set(key,item);
       el.addEventListener('loadedmetadata',()=>{if(el===video)alignMedia();else if(el.duration>0&&Number.isFinite(el.duration)){const t=item.wanted%el.duration;if(Math.abs(el.currentTime-t)>.025)el.currentTime=t;}});
       el.addEventListener('seeked',()=>{if(el===video&&!el.seeking){mediaReady=el.readyState>=2;if(mediaReady)hideMediaNotice();}});
@@ -149,7 +149,35 @@
     mediaReady=video.readyState>=2;if(mediaReady)hideMediaNotice();
   }
   mediaNotice.onclick=()=>{playBlocked=false;hideMediaNotice();if(video.error){const t=main.t;mediaKey='';mediaSeek(t);}else if(active&&main.mode==='watch'){main.playing=true;mediaTick();}};
-  function mediaTick(){
+  // Embedded mobile players can composite a playing <video> above page controls.
+  // Draw the opening clip into the page on touch devices; the viewer keeps its native video.
+  const touchPreview=matchMedia('(pointer:coarse)').matches&&(/iPhone|iPad|iPod|\bwv\b|MicroMessenger|NetEase|POPO|QQBrowser/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const previewCanvas=document.createElement('canvas');previewCanvas.className='short-film-surface';previewCanvas.hidden=true;
+  const previewContext=previewCanvas.getContext('2d',{alpha:false});$('stage').after(previewCanvas);
+  let sheets=new Map(),previewSrc='',lastDrawn=-1,sheetFailed=false;
+  function sheetFor(src,index){
+    if(sheets.has(index))return sheets.get(index);
+    const image=new Image();sheets.set(index,image);
+    image.onerror=()=>{if(src===previewSrc&&sheets.get(index)===image){sheetFailed=true;previewCanvas.hidden=true;}};
+    image.src='media/drama-preview/'+src.split('/').pop().replace('.mp4','')+'-'+String(index).padStart(2,'0')+'.webp';return image;
+  }
+  function drawLobbyFilm(dt){
+    const node=N[main.node],src=Scenes.media(workId,node).src;
+    if(src!==previewSrc){previewSrc=src;sheets.clear();lastDrawn=-1;sheetFailed=false;}
+    if(sheetFailed)return false;
+    const frame=Math.min(Math.ceil(node.dur*12)-1,Math.floor(main.t*12)),part=Math.floor(frame/12),image=sheetFor(src,part);
+    if(!image.naturalWidth)return true;
+    const w=image.naturalWidth/4,h=image.naturalHeight/3;
+    if(previewCanvas.width!==w||previewCanvas.height!==h){previewCanvas.width=w;previewCanvas.height=h;}
+    if(frame!==lastDrawn){const cell=frame%12;previewContext.drawImage(image,(cell%4)*w,Math.floor(cell/4)*h,w,h,0,0,w,h);lastDrawn=frame;}
+    previewCanvas.hidden=false;hideMediaNotice();
+    const next=(part+1)%Math.ceil(node.dur);sheetFor(src,next);
+    for(const key of sheets.keys())if(key!==part&&key!==next)sheets.delete(key);
+    if(main.playing&&!held()){main.t=(main.t+dt*curRate())%node.dur;markProg(main.node,main.t);}
+    return true;
+  }
+  function mediaTick(dt=0){
+    if(inLobbyPreview&&touchPreview&&active&&!document.hidden&&drawLobbyFilm(dt)){if(!video.paused)video.pause();return;}
     const shouldPlay=active && !document.hidden && !overlay && !peek.open && main.mode==='watch' && main.playing;
     if(!shouldPlay){if(!video.paused)video.pause();return;}
     if(!mediaReady || video.seeking || video.readyState<2 || video.error)return;
@@ -200,11 +228,11 @@
   function remember() { mem.last = { node: main.node, t: main.t, paused:main.mode==="watch"&&!main.playing, ts: Date.now() }; }
   const BAD = /坏结局|循环|遗憾|牺牲/;
   function endNode() {
+    if(inLobbyPreview){goto('open',0,true);return;}
     const n = N[main.node]; main.t = n.dur; markProg(n.id, n.dur); $('chap').classList.remove('on');
     if (K[n.id] && K[n.id].length === 1) { goto(K[n.id][0], 0, true, n.id); return; }
     if (K[n.id]) { endFast(); main.playing = false; if (panelOpen) closePanel(); video.pause(); setMode('gate'); gateT = 0; vibrate(12); }
     else {
-      if(inLobbyPreview){goto('open',0,true);return;}
       locked = false; endFast(); hideHud();
       const fresh = !mem.ends.includes(n.id); if (fresh) mem.ends.push(n.id);
       flash(BAD.test(n.tag) ? '#3a0508' : '#fff3da', true); vibrate([20, 40, 30]);
@@ -277,7 +305,7 @@
       a.hidden = false;
     } else a.hidden = true;
   }
-  function tickMain(){mediaTick();}
+  function tickMain(dt){mediaTick(dt);}
   function drawMain(){}
   function updateSubs() {
     let who = '', text = '', hide = false;
@@ -1139,6 +1167,7 @@
   function setActive(on){active=!!on;if(!active){hideMediaNotice();video?.pause();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;if(sc?.lpTimer)clearTimeout(sc.lpTimer);sc=null;closeOverlay();closePanel();locked=false;endFast();hideHud();if(initialized){remember();save();}}else{resize();showChrome();if(video?.error)showMediaError();else if(video&&(!mediaReady||video.readyState<2))waitForMedia(video);}}
   function open(id='metro',group=1,preview=false,resumeSaved=false){const stories=window.DramaStories[id];if(!stories)return;group=Number(group);if(!stories[group-1])return;if(initialized&&workId===id&&episode===group&&inLobbyPreview===preview){return;}
     const handoff = !resumeSaved && inLobbyPreview && workId===id && episode===group ? {node:main.node,t:main.t,paused:false} : null;
+    previewCanvas.hidden=true;lastDrawn=-1;
     if(initialized){remember();save();}promote(id,group);loadSerial++;picking=false;closeOverlay();closePanel();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;locked=false;endFast();hideHud();clearTimeout(chapTimer);$('chap').classList.remove('on');$('echo').classList.remove('on');echoUntil=0;
     workId=id;episode=group;S=stories[group-1];N=S.nodes;K=S.children;NEND=S.endings.length;inLobbyPreview=preview;
     if(preview){
