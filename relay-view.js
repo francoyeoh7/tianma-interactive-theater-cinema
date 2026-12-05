@@ -9,7 +9,7 @@ export function createRoof(host) {
   renderer.toneMappingExposure=1.06;
   const surface=renderer.domElement;surface.className='ar-world';host.prepend(surface);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.045,170);
-  scene.fog=new T.FogExp2(0x526c77,.010);scene.add(camera);
+  scene.background=new T.Color(0x718e9d);scene.fog=new T.FogExp2(0x526c77,.010);scene.add(camera);
   scene.add(new T.HemisphereLight(0xe8f6ff,0x5f5145,2.45));
   const sun=new T.DirectionalLight(0xffdbad,3.4);sun.position.set(-24,35,-11);scene.add(sun);
   const metal=color=>new T.MeshStandardMaterial({color,metalness:.42,roughness:.56});
@@ -37,7 +37,7 @@ export function createRoof(host) {
   c.fillStyle='#cfaa67';for(let k=0;k<5;k++){c.fillRect(397+k*15,450,8,28);}
   c.strokeStyle='#232d34';c.lineWidth=4;c.strokeRect(2,2,508,508);
   for(const x of [9,503])for(const y of [9,503]){c.fillStyle='#a2a6a3';c.beginPath();c.arc(x,y,3,0,7);c.fill();}
-  const plating=new T.CanvasTexture(texCanvas);plating.wrapS=plating.wrapT=T.RepeatWrapping;plating.repeat.set(12,14);plating.colorSpace=T.SRGBColorSpace;
+  const plating=new T.CanvasTexture(texCanvas);plating.wrapS=plating.wrapT=T.RepeatWrapping;plating.repeat.set(12,14);plating.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());plating.colorSpace=T.SRGBColorSpace;
   const deck=new T.Mesh(new T.PlaneGeometry(34,44),new T.MeshStandardMaterial({map:plating,roughness:.72,metalness:.25}));
   deck.rotation.x=-Math.PI/2;deck.position.z=-13;scene.add(deck);
   // Perimeter gantries, recessed cooling banks and insulated service pipes.
@@ -70,7 +70,11 @@ export function createRoof(host) {
     const inst=new T.InstancedMesh(geo,mat,matrices.length);matrices.forEach((m,i)=>inst.setMatrixAt(i,m));scene.add(inst);
   }
   const skyTex=new T.TextureLoader().load('media/relay/arrival.jpg');skyTex.colorSpace=T.SRGBColorSpace;skyTex.wrapS=T.RepeatWrapping;skyTex.repeat.x=3;
-  const sky=new T.Mesh(new T.CylinderGeometry(125,125,94,64,1,true),new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,color:0xc6dee4}));
+  // Extend the top and bottom sky colours through the taller portrait field of view.
+  const skyline=new T.CylinderGeometry(125,125,282,64,6,true);
+  const skyUV=skyline.attributes.uv;
+  for(let i=0;i<skyUV.count;i++)skyUV.setY(i,T.MathUtils.clamp((skyUV.getY(i)-.5)*3+.5,.004,.996));
+  const sky=new T.Mesh(skyline,new T.MeshBasicMaterial({map:skyTex,side:T.BackSide,fog:false,color:0xc6dee4}));
   sky.position.y=24;scene.add(sky);
   const rotorG=new T.TorusGeometry(.32,.045,8,20),coreG=new T.IcosahedronGeometry(1,1);
   const drones=Array.from({length:4},()=>{
@@ -84,15 +88,9 @@ export function createRoof(host) {
     }
     return group;
   });
-  const rig=new T.Group();camera.add(rig);
-  box(iron,0,0,0,.22,.17,.48,rig);box(enamel,.015,.065,-.07,.23,.12,.34,rig);
-  box(amber,-.092,.05,-.12,.045,.12,.28,rig);box(glass,0,.14,-.02,.13,.045,.15,rig);
-  for(let i=0;i<4;i++)box(cold,-.038+i*.024,.165,-.01,.014,.006,.08,rig);
-  const muzzle=add(tubeG,iron,0,.04,-.28,.07,.13,.07,rig);muzzle.rotation.x=Math.PI/2;
-  const lens=add(tubeG,cold,0,.04,-.36,.046,.012,.046,rig);lens.rotation.x=Math.PI/2;
   let w=0,h=0;
   function draw(state){
-    const {width,height,x,z,yaw,pitch,time,shot,targets}=state;
+    const {width,height,x,z,yaw,pitch,time,targets}=state;
     const focal=state.focal;
     if(w!==width||h!==height){
       w=width;h=height;renderer.setSize(w,h,false);camera.aspect=w/h;
@@ -102,7 +100,6 @@ export function createRoof(host) {
     camera.fov=2*Math.atan(h/(2*focal))*180/Math.PI;
     camera.setViewOffset(w,h,0,-pitch*h,w,h);
     camera.position.set(x,1.8,-z);camera.rotation.y=-yaw;
-    rig.position.set(Math.min(.27,.18*w/h),-.19,-.58+shot*.10);rig.rotation.set(.08,.24,-.08);
     drones.forEach((g,i)=>{const t=targets[i];g.visible=!t.tagged;g.position.set(t.x+Math.sin(time*.9+i)*.65,t.h+.22*Math.sin(time*1.6+i),-t.z);g.rotation.set(.08*Math.cos(time+i),Math.sin(time*.5+i)*.4,.09*Math.sin(time+i));});
     renderer.render(scene,camera);
   }

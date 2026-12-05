@@ -124,11 +124,41 @@
 .cine-rail .cr-playable {flex:0 0 auto;position:relative;z-index:1;align-self:center;height:48px;min-width:85px;display:grid;place-content:center;justify-items:center;gap:2px;color:#c7f4e2;background:#172825;border:1px solid #a9d1bf;border-radius:8px;}
 .cr-playable svg {width:21px;height:20px;}.cr-playable b {font-size:11px;font-weight:600;}
 @container (min-aspect-ratio: 1/1){
- #gameStage .relay-game :is(.relay-story-choices,.ending-choices){
-   left:auto;right:max(5%,env(safe-area-inset-right));width:min(44%,440px);margin:0;
-   bottom:calc(56px + env(safe-area-inset-bottom));max-height:calc(100cqh - 110px);overflow-y:auto;
+ .relay-game[data-phase=end] .relay-wash,
+ .relay-game:has(.relay-story-choices) .relay-wash {
+   background:linear-gradient(90deg,#050506a6,transparent 50%,#0806094d),
+              linear-gradient(0deg,#08070bd9,transparent 65%);
  }
- html[data-choice-side=left] #gameStage .relay-game :is(.relay-story-choices,.ending-choices){left:max(5%,env(safe-area-inset-left));right:auto;}
+ #gameStage .relay-game :is(.relay-story-choices,.story-ending) {
+   --slide-in:calc(100% + 7cqw);
+   position:absolute;inset:auto max(5%,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) auto;
+   width:max-content;max-width:min(64cqw,24rem);max-height:calc(100cqh - 100px);
+   overflow:auto;scrollbar-width:thin;display:grid;justify-items:end;gap:9px;
+   background:none;margin:0;padding:4px 2px;
+   animation:relay-drawer-in .4s cubic-bezier(.2,.76,.22,1) both;
+ }
+ html[data-choice-side=left] #gameStage .relay-game :is(.relay-story-choices,.story-ending) {
+   --slide-in:calc(-100% - 7cqw);right:auto;left:max(5%,env(safe-area-inset-left));justify-items:start;
+ }
+ #gameStage .relay-game :is(.relay-story-choices,.story-ending) h2 {
+   position:static;transform:none;margin:0 0 3px;text-align:inherit;text-wrap:balance;
+   font:600 clamp(19px,5cqh,26px)/1.3 var(--ui-font);letter-spacing:.04em;color:#fff5e8;text-shadow:0 1px 8px #151010;
+ }
+ #gameStage .relay-game .ending-choices {
+   position:static;display:grid;justify-items:stretch;gap:8px;margin:0;width:max-content;max-width:100%;
+ }
+ #gameStage .relay-game :is(.ending-choices,.relay-story-choices) .choice {
+   width:max-content;max-width:100%;min-width:6.5em;min-height:44px;height:auto;padding:10px 18px;
+ }
+ #gameStage .relay-game .ending-choices .choice {width:100%;}
+ #gameStage .relay-game :is(.ending-choices,.relay-story-choices) .choice .tx {justify-content:center;}
+}
+@keyframes relay-drawer-in {
+ from {opacity:0;transform:translateX(var(--slide-in));}
+ to {opacity:1;transform:translateX(0);}
+}
+@media(prefers-reduced-motion:reduce) {
+ #gameStage .relay-game :is(.relay-story-choices,.story-ending) {animation:none;}
 }
 @media(orientation:landscape){
  #app[data-mode=viewer] #player #act:not([hidden]){left:auto;right:5%;width:min(44%,440px);bottom:calc(52px + var(--safeb));}

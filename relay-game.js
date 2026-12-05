@@ -61,7 +61,7 @@
       onHold:value=>{held=value;syncVideo();},
       onPlayNode:()=>startArena(true),
       onReplay:(id,time)=>{replay=id;paused=false;load(time);},
-      onResume:()=>{replay='';paused=false;load(journey.time);}
+      onResume:resumeJourney
     });
     const transport=GameTransport.mount(player,{
       canControl:()=>screen==='play' && !reviewingArena && !!(replay||journey.phase==='film') && !video.error,
@@ -91,25 +91,24 @@
       }else if(journey.phase==='end'){
         ui.innerHTML=storyEnding(title,'relay',[['retry','回到分岔口'],['restart','重新开始']]);
       }else if(journey.phase==='gate'){
-        const actions={roof:button('deploy','接入脉冲阵列'),vault:button('tune','校准载波')};
-        if (journey.id === 'arrival' || journey.id === 'beacon') {
-          const choices = journey.id === 'arrival'
-            ? [['roof','上屋顶'],['vault','潜入机房']]
-            : [['sos','发送靠岸灯号'],['archive','传出档案']];
-          const group = document.createElement('section');
-          group.className = 'relay-story-choices';
-          const question = document.createElement('h2');
-          question.textContent = journey.id === 'arrival' ? '从哪里接通中继？' : '最后一次广播，发给谁？';
-          group.append(question);
-          for (const [action,label] of choices) {
-            const choice = storyChoice(label);
-            choice.dataset.relay = action;
-            group.append(choice);
-          }
-          ui.replaceChildren(group);
-        } else {
-          ui.innerHTML=titleBlock('行动选择',title,line,actions[journey.id]);
+        const gates={
+          arrival:['从哪里接通中继？',[['roof','上屋顶'],['vault','潜入机房']]],
+          roof:['天台阵列',[['deploy','接入脉冲阵列']]],
+          vault:['地下机房',[['tune','校准载波']]],
+          beacon:['最后一次广播，发给谁？',[['sos','发送靠岸灯号'],['archive','传出档案']]]
+        };
+        const [prompt,choices]=gates[journey.id];
+        const group=document.createElement('section');
+        group.className='relay-story-choices';
+        const question=document.createElement('h2');
+        question.textContent=prompt;
+        group.append(question);
+        for(const [action,label] of choices){
+          const choice=storyChoice(label);
+          choice.dataset.relay=action;
+          group.append(choice);
         }
+        ui.replaceChildren(group);
       }else if(journey.phase==='arena'){ui.replaceChildren();}
       transport.update();updateRail();
     }
@@ -124,13 +123,28 @@
       journey.path.push(id);journey.seen[id]??=0;
       store();load();
     }
+    function resumeJourney(){
+      replay='';paused=false;load(journey.time);
+    }
+    function continueReplay(){
+      const index=journey.path.lastIndexOf(replay);
+      const next=index>=0 ? journey.path[index+1] : null;
+      if(!next || next===journey.id){resumeJourney();return;}
+      replay=next;paused=false;load();
+    }
     function finishFilm(){
-      if(replay){video.pause();return;}
-      if(screen!=='play'||journey.phase!=='film')return;
+      if(!loaded || reviewingArena || screen!=='play')return;
+      if(replay){
+        if(replay==='roof' && journey.playedArena)startArena(true,continueReplay);
+        else continueReplay();
+        return;
+      }
+      if(journey.phase!=='film')return;
       journey.time=video.duration;journey.seen[journey.id]=video.duration;
       journey.phase=shots[journey.id][2].length?'gate':'end';store();render();
     }
-    function startArena(review){
+    function startArena(review,afterReview=resumeJourney){
+      if(!arena.hidden)return;
       reviewingArena=review;
       video.pause();
       if(!review){journey.phase='arena';journey.playedArena=true;store();}
@@ -140,7 +154,7 @@
         stopArena=null;
         arena.hidden=true;
         reviewingArena=false;
-        if(review){replay='';paused=false;load(journey.time);}
+        if(review)afterReview();
         else go(ok?'beacon':'dark');
       });
     }
@@ -167,10 +181,15 @@
       };
     }
     listen(video,'loadedmetadata',()=>{if(screen==='play')video.currentTime=Math.max(0,Math.min(video.duration-.03,seekTo));});
-    listen(video,'loadeddata',()=>{loaded=true;render();syncVideo();});
+    listen(video,'loadeddata',()=>{loaded=true;transport.update();updateRail();syncVideo();});
     listen(video,'timeupdate',()=>{
       if(screen!=='play'||!loaded)return;
-      if(replay){if(video.currentTime>=journey.seen[replay]){video.pause();}}
+      if(replay){
+        // Completed chapters advance on 'ended'. At a partially watched frontier, rejoin live playback.
+        const limit=journey.seen[replay]||0;
+        if(!reviewingArena && replay===journey.id && journey.phase==='film' &&
+           limit < video.duration-.05 && video.currentTime>=limit){resumeJourney();return;}
+      }
       else if(journey.phase==='film'){journey.time=video.currentTime;journey.seen[current()]=Math.max(journey.seen[current()]||0,journey.time);if(Date.now()-lastWrite>800){lastWrite=Date.now();store();}}
       updateRail();
     });

@@ -7,6 +7,11 @@ window.playRelayArena = function (host, finish) {
   const keys = new Set(), abort = new AbortController();
   const on = (el,type,fn) => el.addEventListener(type,fn,{signal:abort.signal});
   const sky = new Image(); sky.src = 'media/relay/arrival.jpg';
+  // Both renderers use the same first-person artwork and screen-space pose.
+  const carry=new Image(), sight=new Image();
+  carry.src='media/relay/pulse-carry.webp';
+  sight.src='media/relay/pulse-focus.webp';
+  let focusBlend=0;
   let x=0,z=0,yaw=0,pitch=0,moveX=0,moveY=0,look=null,stickId=null;
   let time=0,remaining=36,last=0,flash=0,shot=0,frame=0,done=false,hit=false;
   const targets=[{x:0,z:13,h:2.4},{x:7,z:19,h:3},{x:-8,z:20,h:3.3},{x:2,z:27,h:4}];
@@ -16,7 +21,7 @@ window.playRelayArena = function (host, finish) {
   const bearing=host.querySelector('.ar-bearing'),feedback=host.querySelector('.ar-feedback');
   const focus=host.querySelector('.ar-focus');
   on(focus,'click',()=>{focused=!focused;focus.setAttribute('aria-pressed',String(focused));});
-  import('./relay-view.js?v=d9cec4f0').then(module=>{if(!done)world=module.createRoof(host);}).catch(()=>{});
+  import('./relay-view.js?v=270c7053').then(module=>{if(!done)world=module.createRoof(host);}).catch(()=>{});
   function focal(){return Math.max(width*.63,height*.53)*(focused?1.65:1);}
   function project(wx,wz,wh){
     const dx=wx-x,dz=wz-z,depth=dz*Math.cos(yaw)+dx*Math.sin(yaw);
@@ -60,7 +65,6 @@ window.playRelayArena = function (host, finish) {
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     }
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    const unit=Math.min(height/290,width/540);
     ctx.clearRect(0,0,width,height);
     if(world){world.draw({width,height,x,z,yaw,pitch,time,shot,targets,focal:focal()});}
     else {
@@ -97,19 +101,28 @@ window.playRelayArena = function (host, finish) {
       ctx.beginPath();ctx.moveTo(-r*1.5,0);ctx.lineTo(0,-r*.55);ctx.lineTo(r*1.5,0);ctx.lineTo(0,r*.6);ctx.closePath();ctx.fill();ctx.stroke();
       ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.arc(0,0,r*.23,0,Math.PI*2);ctx.fill();ctx.restore();
     });
-    // The handheld transmitter stays in screen space while the roof tracks the camera.
-    ctx.save();ctx.translate(width*.7,height+shot*16);
-    ctx.scale(unit,unit);
-    function plate(points,fill,stroke){
-      ctx.beginPath();ctx.moveTo(...points[0]);for(const pt of points.slice(1))ctx.lineTo(...pt);
-      ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke();
     }
-    plate([[-99,-64],[-81,-77],[-52,-73],[14,-35],[32,3],[-30,3]],'#2b3d43','#69848b');
-    plate([[-99,-64],[-75,-65],[-13,-29],[-6,3],[-30,3]],'#142227','#52666b');
-    plate([[-84,-73],[-74,-75],[-60,-70],[-69,-67]],'#9ff5d8','#c5ffee');
-    ctx.restore();
+    focusBlend+=Math.sign(Number(focused)-focusBlend)*Math.min(dt*6,Math.abs(Number(focused)-focusBlend));
+    const sighted=focusBlend>.5 && sight.naturalWidth;
+    const prop=sighted?sight:carry;
+    if(prop.naturalWidth){
+      const scale=sighted?Math.min(height*.49/578,width*.85/620):Math.min(height*.49/604,width*.94/1006);
+      const step=Math.min(1,Math.hypot(forward,strafe));
+      const sway=Math.sin(time*(step?6:1.4))*(1+step*2);
+      const lift=(1-Math.abs(2*focusBlend-1))*height*.09;
+      const kick=shot/.36;
+      const tipX=width*(.49+.035*(1-focusBlend))+sway;
+      const tipY=height-prop.height*scale+3+lift+kick*6+Math.abs(sway)*.5;
+      const left=tipX-(sighted?107:17)*scale;
+      ctx.drawImage(prop,left,tipY,prop.width*scale,prop.height*scale);
+      if(flash){
+        const y=tipY+6*scale;
+        const burst=ctx.createRadialGradient(tipX,y,0,tipX,y,18);
+        burst.addColorStop(0,'#ffffe9');burst.addColorStop(.2,'#b4fff1da');burst.addColorStop(1,'#79fce400');
+        ctx.save();ctx.globalAlpha=flash/.15;ctx.fillStyle=burst;ctx.fillRect(tipX-18,y-18,36,36);
+        ctx.strokeStyle=hit?'#a6ffe5':'#cce7e8';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(tipX,y);ctx.lineTo(width/2,height/2);ctx.stroke();ctx.restore();
+      }
     }
-    if(flash){ctx.strokeStyle=hit?'#9cffe0':'#ffc591';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(width*.7-83*unit,height-72*unit);ctx.lineTo(width/2,height/2);ctx.stroke();}
     const count=targets.filter(t=>t.tagged).length;
     if(time>feedbackUntil)feedback.textContent='';
     const next=targets.filter(t=>!t.tagged).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
