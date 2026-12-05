@@ -19,7 +19,7 @@
   cursor: ew-resize;
   touch-action: none;
 }
-.cr-base canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
+.cr-base canvas { width: 100%; height: var(--rail); display: block; pointer-events: none; }
 .cr-expanded .cr-base { visibility: hidden; }
 .cr-locked { pointer-events: none; }
 

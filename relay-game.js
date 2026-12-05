@@ -71,7 +71,7 @@
       }else if(replay||journey.phase==='film'){
         ui.innerHTML='<p class="relay-sub">'+line+'</p>';
       }else if(journey.phase==='end'){
-        ui.innerHTML=titleBlock('旅程结局',title,line,button('retry','回到分岔口')+button('restart','重新开始'));
+        ui.innerHTML=storyEnding(title,'relay',[['retry','回到分岔口'],['restart','重新开始']]);
       }else if(journey.phase==='gate'){
         const actions={roof:button('deploy','接入脉冲阵列'),vault:button('tune','校准载波')};
         if (journey.id === 'arrival' || journey.id === 'beacon') {

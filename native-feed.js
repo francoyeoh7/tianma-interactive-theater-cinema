@@ -38,7 +38,7 @@
     }
     function mount(id){
       const card=cards.get(id);
-      Drama.open(id,selectedEpisode(id));
+      Drama.open(id,selectedEpisode(id),true);
       if(player.parentElement!==card.page)card.page.append(player);
       if(liveUI.parentElement!==card.page)card.page.append(liveUI);
       liveUI.hidden=false;

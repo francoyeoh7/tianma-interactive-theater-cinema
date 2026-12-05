@@ -9,3 +9,19 @@ window.storyChoice = function (label, seen = false) {
   if (seen) button.insertAdjacentHTML('beforeend','<span class="seen">已走过</span>');
   return button;
 };
+
+window.storyEnding = function(title, actionKey, actions) {
+  const ending = document.createElement('section');
+  ending.className = 'story-ending';
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const controls = document.createElement('div');
+  controls.className = 'ending-choices';
+  for (const [action,label] of actions) {
+    const choice = storyChoice(label);
+    choice.dataset[actionKey] = action;
+    controls.append(choice);
+  }
+  ending.append(heading,controls);
+  return ending.outerHTML;
+};

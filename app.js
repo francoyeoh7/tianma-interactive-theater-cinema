@@ -12,8 +12,10 @@
   function persist(key,value) {try {localStorage.setItem(key,JSON.stringify(value));} catch {} }
   const set=Object.assign({fastRate:2,rate:1,haptic:true,subs:'normal'},read(prefKey,{}));
   let mem=emptyMem();
+  let inLobbyPreview = false, enteringFromChoice = false;
+  const previews = new Map();
   const slot = () => 'tm:cinema:drama:v1:'+workId+':'+episode;
-  const save = () => {if(initialized)persist(slot(),mem);};
+  const save = () => {if(initialized && !inLobbyPreview) persist(slot(),mem);};
   let toastTimer;
   function toast(s) {const el=$('dramaToast');el.textContent=s;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,1600);}
   function thumb(id) {const c=document.createElement('canvas');c.width=72;c.height=110;Scenes.renderPeek(c.getContext('2d'),72,110,N[id],0,0,workId);return c;}
@@ -72,8 +74,8 @@
   const progressKey=(id,ep)=>'tm:cinema:drama:v1:'+id+':'+ep;
   function previewStatus(id,ep=1){
     ep=Number(ep);const story=window.DramaStories[id]?.[ep-1];if(!story)return null;
-    const live=initialized&&id===workId&&ep===episode;
-    const history=live?mem:read(progressKey(id,ep),emptyMem());
+    const live=initialized&&inLobbyPreview&&id===workId&&ep===episode;
+    const history=live?mem:previews.get(progressKey(id,ep))||emptyMem();
     const last=history.last||{};const key=live?main.node:story.nodes[last.node]?last.node:'open';
     const node=story.nodes[key],t=clamp(live?main.t:Number(last.t)||0,0,node.dur);
     const forced=live?main.mode==='gate':t>=node.dur-.001&&(story.children[key]||[]).length>1;
@@ -186,6 +188,7 @@
     if (K[n.id] && K[n.id].length === 1) { goto(K[n.id][0], 0, true, n.id); return; }
     if (K[n.id]) { endFast(); main.playing = false; if (panelOpen) closePanel(); video.pause(); setMode('gate'); gateT = 0; vibrate(12); }
     else {
+      if(inLobbyPreview){goto('open',0,true);return;}
       locked = false; endFast(); hideHud();
       const fresh = !mem.ends.includes(n.id); if (fresh) mem.ends.push(n.id);
       flash(BAD.test(n.tag) ? '#3a0508' : '#fff3da', true); vibrate([20, 40, 30]);
@@ -228,7 +231,10 @@
           b.querySelector('b').dataset.fpbNode = idx === 0 ? '1:257' : '1:268';
         }
         b.onclick = () => {
-          if (app.dataset.mode === 'feed') window.Theater.openWork(workId);
+          if (inLobbyPreview) {
+            enteringFromChoice = true;
+            try { window.Theater.openWork(workId); } finally { enteringFromChoice = false; }
+          }
           pick(id);
         };
         a.append(b);
@@ -366,7 +372,7 @@
     const R = geo.R, lastSeen = R.length - 1;
     const atFront = hi >= lastSeen && headT >= (mem.prog[headId] || 0) - .05;
     const tailX = W-PADX-25;
-    if (atFront && headId===geo.all.at(-1)) {
+    if (atFront && headId===geo.all.at(-1) && main.mode==='watch' && main.playing && !dragging && !panelOpen && !held() && video && !video.paused && !video.seeking && video.readyState>=3) {
       const lastId = R[lastSeen], endedDone = lastId && N[lastId].end && full(lastId);
       if (!endedDone) {
         const alphas = [.24, .16, .12, .06];
@@ -1076,9 +1082,22 @@
   function status(){const r=route();const at=r.indexOf(main.node);const before=r.slice(0,at).reduce((n,id)=>n+N[id].dur,0);const duration=r.reduce((n,id)=>n+N[id].dur,0);return {workId,episode,title:S.title,chapter:S.chap(main.node),node:main.node,nodeTitle:N[main.node].title,nodeTime:main.t,nodeDuration:N[main.node].dur,time:before+main.t,duration,forced:main.mode==='gate',ending:main.mode==='ended',paused:main.mode!=='watch'||!main.playing||held(),panelOpen,preview:peek.open,previewTime:peek.t,snapped:peek.snapGate,tray:shelf.gate,atFront:main.t>=(mem.prog[main.node]||0)-.04&&at===r.length-1,locked,rate:curRate()};}
   function toggle(){if(main.mode==='watch'&&!held()){main.playing=!main.playing;mediaTick();showChrome();}}
   function setActive(on){active=!!on;if(!active){hideMediaNotice();video?.pause();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;if(sc?.lpTimer)clearTimeout(sc.lpTimer);sc=null;closeOverlay();closePanel();locked=false;endFast();hideHud();if(initialized){remember();save();}}else{resize();showChrome();if(video?.error)showMediaError();else if(video&&(!mediaReady||video.readyState<2))waitForMedia(video);}}
-  function open(id='metro',group=1){const stories=window.DramaStories[id];if(!stories)return;group=Number(group);if(!stories[group-1])return;if(initialized&&workId===id&&episode===group){return;}
+  function open(id='metro',group=1,preview=false){const stories=window.DramaStories[id];if(!stories)return;group=Number(group);if(!stories[group-1])return;if(initialized&&workId===id&&episode===group&&inLobbyPreview===preview){return;}
+    const handoff = inLobbyPreview && workId===id && episode===group ? {node:main.node,t:main.t,paused:!main.playing} : null;
     if(initialized){remember();save();}promote(id,group);loadSerial++;picking=false;closeOverlay();closePanel();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;locked=false;endFast();hideHud();clearTimeout(chapTimer);$('chap').classList.remove('on');$('echo').classList.remove('on');echoUntil=0;
-    workId=id;episode=group;S=stories[group-1];N=S.nodes;K=S.children;NEND=S.endings.length;mem=Object.assign(emptyMem(),read(slot(),{}));initialized=true;
+    workId=id;episode=group;S=stories[group-1];N=S.nodes;K=S.children;NEND=S.endings.length;inLobbyPreview=preview;
+    if(preview){
+      mem=previews.get(slot())||emptyMem();
+      previews.set(slot(),mem);
+    } else {
+      mem=Object.assign(emptyMem(),read(slot(),{}));
+      if(handoff){
+        const saved=mem.last;
+        const previewPassedSave=saved && saved.node!==handoff.node && chainOf(handoff.node).includes(saved.node);
+        if(enteringFromChoice || !saved || previewPassedSave || (saved.node===handoff.node && saved.t<=handoff.t)) mem.last=handoff;
+      }
+    }
+    initialized=true;
     for(const key of Object.keys(stripCache))delete stripCache[key];sx=0;flingV=0;animW={};animH={};orbScale={};subKey='';const b=mem.last;resize();goto(b&&N[b.node]?b.node:'open',b?.t||0,b?.paused!==true);$('btnShowImg').style.backgroundImage='url("'+video.poster+'")';}
   const onHide=()=>{if(initialized){video.pause();remember();save();}};
   window.addEventListener('pagehide',onHide);document.addEventListener('visibilitychange',()=>{if(document.hidden)onHide();});

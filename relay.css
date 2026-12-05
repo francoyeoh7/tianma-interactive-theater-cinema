@@ -106,3 +106,11 @@
  #workDetail.game-dossier {padding:0 0 78px 43%;}
  .gd-hero {position:fixed;left:0;top:0;bottom:0;width:43%;height:100%;}.gd-body{padding-top:18px;}.gd-dock{width:57%;left:auto;right:0;transform:none;}
 }
+
+#gameStage .story-ending {position:absolute;inset:0;pointer-events:none;z-index:2;color:#fff7ee;background:linear-gradient(0deg,#070506b3,transparent 50%);}
+#gameStage .story-ending h2 {position:absolute;top:40%;left:6%;right:6%;margin:0;text-align:center;transform:translateY(-50%);font:500 clamp(28px,6vw,40px)/1.4 "Songti SC","SimSun",serif;letter-spacing:.08em;text-shadow:0 2px 14px #000;}
+#gameStage .ending-choices {position:absolute;bottom:calc(52px + env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));max-width:460px;margin:auto;display:grid;gap:8px;}
+#gameStage .ending-choices .choice {pointer-events:auto;width:100%;height:clamp(44px,6.9dvh,54px);margin:0;text-align:left;}
+
+#gameStage :is(.relay-game,.cg-game,.an-game,.hg):has(.cr-tree:not([hidden])) .story-ending {visibility:hidden;}
+@media (max-height:480px) {#gameStage .story-ending h2 {top:23%;font-size:25px;}#gameStage .ending-choices {bottom:42px;gap:5px;}}

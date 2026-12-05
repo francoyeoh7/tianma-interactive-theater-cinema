@@ -50,6 +50,8 @@
       if (!playbackFrame && video && !video.paused) playbackFrame = requestAnimationFrame(animatePlayback);
     }
     video?.addEventListener('playing', wakePlayback);
+    const stopEvents = ['pause','ended','waiting','seeking'];
+    for(const name of stopEvents) video?.addEventListener(name,drawBase);
     const locked = () => state.locked || ['decision', 'interaction'].includes(state.mode);
     const duration = id => Math.max(.01, measured.get(id) || Number(clips.get(id)?.duration) || .01);
     const visited = id => id === state.id || Object.hasOwn(state.seen, id);
@@ -65,8 +67,8 @@
     };
 
     function geometry() {
-      const left = Math.min(18, width * .05);
-      const right = Math.max(left + 1, width - left - 22);
+      const left = 18;
+      const right = Math.max(left + 1, width - left - 34);
       const span = clamp((right - left) / 6, 25, 70);
       const gap = 3;
       let frontier = 0;
@@ -98,7 +100,7 @@
     }
 
     function drawBase() {
-      const rect = GameViewport.rect(base);
+      const rect = GameViewport.rect(canvas);
       if (!rect.width || !rect.height) return;
       width = rect.width;
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -134,7 +136,11 @@
           dot(x, awake ? 4.7 : 1.6, awake && x <= geo.head + 2 ? '#ff2525' : '#fff');
         }
       }
-      for (let i = 0; i < 3; i++) dot(geo.right + 8 + i * 6, 1.5, ['#ffffff40', '#ffffff29', '#ffffff15'][i]);
+      const advancing = video && !video.paused && !video.ended && !video.seeking && video.readyState >= 3;
+      if (advancing && !locked() && !drag && tree.hidden && back.hidden &&
+          geo.frontier > 0 && Math.abs(geo.time-geo.frontier)<.025 && Math.abs(geo.head-geo.right)<.5) {
+        ['#ffffff3d','#ffffff29','#ffffff1f','#ffffff0f'].forEach((color,i)=>dot(geo.right+11+i*7,2,color));
+      }
       dot(geo.head, awake ? 4 : 2.6, '#fff');
       base.setAttribute('aria-valuemax', geo.frontier.toFixed(2));
       base.setAttribute('aria-valuenow', geo.time.toFixed(2));
@@ -499,6 +505,7 @@
         clearDrag();
         clearTimeout(wakeTimer);
         video?.removeEventListener('playing', wakePlayback);
+        for(const name of stopEvents) video?.removeEventListener(name,drawBase);
         cancelAnimationFrame(playbackFrame);
         resize.disconnect();
         player.removeEventListener('pointerup', closeFromPicture);
