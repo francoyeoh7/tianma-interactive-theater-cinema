@@ -8,10 +8,10 @@
   .drama-stage {width:clamp(350px,46dvh,470px);}
   #app[data-mode=feed][data-channel=drama] #tmSheet {max-width:460px;left:50%;translate:-50% 0;}
 }
-#app { --dock:calc(74px + env(safe-area-inset-bottom)); }
+#app { --dock:calc(78px + env(safe-area-inset-bottom)); }
 #app[data-mode=feed] #channelbar {
   position:absolute;inset:auto auto calc(9px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);
-  width:166px;height:50px;padding:2px 5px;display:grid;
+  width:194px;height:54px;padding:2px 5px;display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-items:center;
   border:1px solid #ffffff36;border-radius:30px;
   background:linear-gradient(155deg,rgba(255,255,255,.12),rgba(31,28,34,.24) 68%);
@@ -34,6 +34,7 @@
 #app #channelbar button[aria-current=page] {color:#ff737e;background:transparent;}
 #app #channelbar button::after {display:none;}
 #channelbar svg,.poster-row svg,.shelf-empty svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round; }
+#channelbar svg {width:25px;height:25px;}
 #channelbar [aria-current] svg {fill:#ff515c24;stroke-width:2;}
 #app[data-mode=feed] #gamePreview {bottom:0;padding-top:calc(8px + var(--safet));padding-bottom:var(--dock);}
 #app[data-mode=feed] #profileStage {bottom:0;padding-bottom:var(--dock);touch-action:pan-y pinch-zoom;}
@@ -83,7 +84,7 @@
   flex:1;background:rgba(43,42,46,.9);
 }
 #app[data-mode=feed] #dramaFeed .feed-share { width:46px; }
-#app[data-mode=feed] #player #act:not([hidden]) { inset:clamp(32%,calc((100% - var(--dock) - var(--info-height,150px)) * .55),46%) auto auto 50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:minmax(0,1fr);width:max-content;min-width:min(152px,84%);max-width:min(84%,280px);gap:7px;max-height:min(47%,calc(100% - var(--dock) - var(--info-height,150px) - 65px));overflow:auto;padding:3px;box-sizing:border-box; }
+#app[data-mode=feed] #player #act:not([hidden]) { inset:clamp(32%,calc((100% - var(--dock) - var(--info-height,150px)) * .55),46%) auto auto 50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:minmax(0,1fr);width:max-content;min-width:min(180px,84%);max-width:min(84%,280px);gap:7px;max-height:min(47%,calc(100% - var(--dock) - var(--info-height,150px) - 65px));overflow:auto;padding:3px;box-sizing:border-box; }
 #app[data-mode=feed] #player #act::before { display:none; }
 #app[data-mode=feed] #player #act .q { width:100%;text-align:center;color:white;font-size:19px;text-shadow:0 2px 6px #130704;margin:0 0 4px; }
 #app :is(#player #act, .relay-story-choices, .ending-choices) .choice {
@@ -91,7 +92,7 @@
   background:linear-gradient(95deg,#260d0add,#170909d6 70%,#100707dc);
   box-shadow:inset 0 0 13px #100604a6;
 }
-#app[data-mode=feed] #player #act .choice {width:100%;height:auto;min-height:44px;justify-content:center;}
+#app[data-mode=feed] #player #act .choice {width:100%;height:auto;min-height:48px;justify-content:center;}
 #app[data-mode=feed] #player #act .choice .tx {min-width:0;justify-content:center;text-align:center;}
 #app[data-mode=feed] #player #act .choice .tx b {white-space:normal;overflow-wrap:anywhere;}
 #app :is(#player #act, .relay-story-choices, .ending-choices) .choice .ch-bg,#app :is(#player #act, .relay-story-choices, .ending-choices) .choice .ch-red,#app :is(#player #act, .relay-story-choices, .ending-choices) .choice>i {display:block;}
@@ -122,7 +123,7 @@
 .poster-row img { width:58px;height:58px;object-fit:cover;border-radius:9px; }
 .poster-row span { display:grid;gap:5px; }.poster-row small { color:#aba3ac; }.poster-row svg {margin-left:auto;width:15px;}
 @media(max-height:480px) and (orientation:landscape){
- #app {--dock:calc(58px + env(safe-area-inset-bottom))} #app[data-mode=feed] #channelbar {height:50px;width:166px;--dock-inset:2px;bottom:calc(5px + env(safe-area-inset-bottom));padding:2px;} #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {right:54%;}
+ #app {--dock:calc(62px + env(safe-area-inset-bottom))} #app[data-mode=feed] #channelbar {--dock-inset:2px;bottom:calc(5px + env(safe-area-inset-bottom));padding:2px;} #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {right:54%;}
  #app[data-mode=feed] #player #act:not([hidden]) {top:34%;max-height:54%;}
 }
 
