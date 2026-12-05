@@ -1,0 +1,64 @@
+#app { --dock:calc(58px + env(safe-area-inset-bottom)); }
+#app[data-mode=feed] #channelbar {
+  position:absolute; inset:auto 0 0; width:100%; height:var(--dock); display:grid; grid-template-columns:repeat(5,1fr);
+  padding:0 max(8px,calc((100% - 540px)/2)) env(safe-area-inset-bottom); gap:0; align-items:center;
+  background:#101015; border:0; border-top:1px solid #ffffff12; z-index:34;
+}
+#app #channelbar button[data-channel] { grid-area:auto; position:relative; width:100%; height:100%; display:grid; place-items:center; color:#85858d; pointer-events:auto; }
+#app #channelbar button[aria-current=page] { color:#fff; }
+#app #channelbar button::after,#app #channelbar #lobbyMore { display:none; }
+#channelbar svg,.poster-row svg,.shelf-empty svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round; }
+#channelbar [aria-current] svg { fill:#ffffff24;stroke-width:2.1; }
+#app[data-mode=feed] #gamePreview,#app[data-mode=feed] #rankStage { bottom:var(--dock);padding-top:calc(22px + var(--safet)); }
+#dramaFeed :is(#feedFoot,[data-lobby-part=feedFoot]) { display:none!important; }
+#app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {
+  position:absolute;inset:auto 14px calc(var(--dock) + 12px);width:auto;max-width:520px;height:auto;margin:auto;
+  display:flex;flex-direction:column;align-items:stretch;gap:3px;color:white;
+}
+#dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo])::before {
+  content:"";position:absolute;top:0;left:0;width:38px;height:38px;border:1px solid #ffffff40;border-radius:50%;background:var(--poster) center/cover;
+}
+#app[data-mode=feed] #dramaFeed .lobby-title { order:0;margin:0 0 0 48px;font:inherit; }
+#app[data-mode=feed] #dramaFeed :is(#workTitle,[data-lobby-part=workTitle]) { font:650 18px/1.3 var(--ui-font);color:white;letter-spacing:0; }
+#app[data-mode=feed] #dramaFeed :is(#workMeta,[data-lobby-part=workMeta]) { order:1;margin:0 0 5px 48px;display:block;color:#d6d4d8;font-size:12px; }
+#app[data-mode=feed] #dramaFeed :is(#feedSynopsis,[data-lobby-part=feedSynopsis]) { order:2;display:block;margin:0;line-height:1.5;font-size:13px; }
+.feed-tags { order:3;color:#c2bfc2;font:12px/1.6 var(--ui-font);margin:3px 0; }
+.feed-tags strong { font-weight:550;padding:2px 6px;background:#ffffff24;color:white;border-radius:4px;margin-right:7px; }
+#app[data-mode=feed] #dramaFeed :is(#feedControls,[data-lobby-part=feedControls]) { order:4;width:100%;display:flex;margin:6px 0 0;gap:8px; }
+#app[data-mode=feed] #dramaFeed :is(#feedControls,[data-lobby-part=feedControls]) button {
+  background:#302e32d9;border:1px solid #ffffff16;color:white;height:44px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 14px;
+}
+#app[data-mode=feed] #dramaFeed :is(#feedControls,[data-lobby-part=feedControls]) .primary {
+  flex:1;background:linear-gradient(90deg,transparent,#29272bf2 24%,#29272b 70%),var(--poster) left center / auto 100% no-repeat;
+}
+#app[data-mode=feed] #dramaFeed .feed-share { width:46px; }
+#app[data-mode=feed] #player #act:not([hidden]) { inset:clamp(32%,calc((100% - var(--dock) - var(--info-height,150px)) * .55),46%) auto auto 50%;transform:translate(-50%,-50%);width:min(82%,340px);gap:8px;max-height:min(47%,calc(100% - var(--dock) - var(--info-height,150px) - 65px));overflow:auto;padding:12px;box-sizing:content-box; }
+#app[data-mode=feed] #player #act::before { display:none; }
+#app[data-mode=feed] #player #act .q { text-align:center;color:white;font-size:19px;text-shadow:0 2px 8px black;margin:0 0 8px; }
+#app[data-mode=feed] #player #act .choice { flex:none;height:44px;border-radius:10px;background:#19191fe8;border:1px solid #ffffff50;box-shadow:0 5px 20px #0003; }
+.audience-page { position:absolute;inset:0 0 var(--dock);overflow:auto;background:radial-gradient(ellipse 85% 32% at 80% 0%,#443843,transparent),linear-gradient(#242326,#0d0c10 36%);color:#f6f3f5;padding:calc(38px + var(--safet)) max(18px,calc((100% - 600px)/2)) 30px; }
+.audience-page h1 { font-size:24px;margin:0 0 18px; }
+.audience-identity { display:flex;align-items:center;gap:16px;margin:clamp(14px,5vh,52px) 0 24px; }
+.audience-identity h1 { margin:0 0 4px; }
+.audience-identity p,.audience-stats small { color:#b6aeb7;font-size:13px;margin:0; }
+.audience-avatar { display:grid;place-items:center;width:66px;height:66px;border-radius:50%;font-size:26px;font-weight:650;color:#fff;background:linear-gradient(125deg,#dd996f,#c683a7); }
+.resume-feature { width:100%;display:grid;gap:7px;text-align:left;border-radius:14px;padding:18px;background:linear-gradient(90deg,#292329 12%,#211e25aa 60%,#211e2520),var(--poster) center 40%/cover;border:1px solid #ffffff19;color:white; }
+.resume-feature small,.resume-feature span { font-size:12px;color:#e1d3da; }
+.resume-feature b { font-size:21px; }
+.audience-stats { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 24px; }
+.audience-stats div { display:grid;gap:8px;padding:14px 16px;border-radius:12px;background:#211f24; }
+.audience-stats strong {font-size:23px;}
+.shelf-tabs { display:flex;gap:20px;border-bottom:1px solid #ffffff19; }
+.shelf-tabs button { padding:10px 0;color:#928d97; }
+.shelf-tabs [aria-pressed=true] { color:white;border-bottom:2px solid #efc5cf; }
+.shelf-empty { text-align:center;padding:35px 10px;color:#aba3ac; }
+.shelf-empty svg { color:#dfb8c4;width:30px;height:30px; }
+.shelf-empty p { margin:10px 0 16px;font-size:14px; }
+.shelf-empty button { border-radius:24px;padding:10px 26px;color:#392831;background:linear-gradient(110deg,#f4c5a6,#edc3d9); }
+.poster-row { width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 0;border-bottom:1px solid #ffffff14; }
+.poster-row img { width:58px;height:58px;object-fit:cover;border-radius:9px; }
+.poster-row span { display:grid;gap:5px; }.poster-row small { color:#aba3ac; }.poster-row svg {margin-left:auto;width:15px;}
+@media(max-height:480px) and (orientation:landscape){
+ #app {--dock:44px} #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {right:54%;}
+ #app[data-mode=feed] #player #act:not([hidden]) {left:75%;width:38%;max-height:66%;}
+}

@@ -2,7 +2,7 @@
   'use strict';
   const byId = id => document.getElementById(id);
 
-  window.createDramaFeed = function createDramaFeed({works, ids, selectedEpisode, activate, describe}) {
+  window.createDramaFeed = function createDramaFeed({works, ids, selectedEpisode, activate, paintFeed}) {
     const app = byId('app'), player = byId('player'), liveUI = byId('feedUI');
     const list = document.createElement('section');
     list.id = 'dramaFeed'; list.setAttribute('aria-label', '上下滑动浏览互动剧');
@@ -23,14 +23,7 @@
       ui.className='feed-passive-ui'; ui.removeAttribute('hidden');
       for(const node of [ui,...ui.querySelectorAll('[id]')]){node.dataset.lobbyPart=node.id;node.removeAttribute('id');}
       const part=n=>ui.querySelector('[data-lobby-part="'+n+'"]');
-      part('workTitle').textContent=works[id].name;part('feedSynopsis').textContent=describe(id);
-      const actions=part('feedControls');
-      for(const [cls,shape,text] of [['primary','M7 5v14l12-7z','继续观看'],['secondary','M3 5h18v4H3zM3 13h18M3 18h13','选集']]){
-        const b=document.createElement('button');b.type='button';b.className=cls;
-        b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shape+'" fill="'+(cls==='primary'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7"/></svg>';b.append(document.createTextNode(text));actions.append(b);
-      }
-      const other=ids[ids.indexOf(id)+(id===ids.at(-1)?-1:1)];part('nextThumb').src='media/feed-thumbs/'+other+'.jpg';part('nextName').textContent=works[other].name;
-      part('feedHint').querySelector('small').textContent=ids.indexOf(id)===ids.length-1?'上一部':'下一部';
+      paintFeed(ui,id,false);
       still.append(picture,shade,subtitle,ui);page.append(still);list.append(page);
       cards.set(id,{page,still,picture,who,line,meta:part('workMeta')});
     }
@@ -41,7 +34,7 @@
       else if(c.picture.childElementCount)c.picture.replaceChildren();
       c.picture.style.backgroundImage='url("'+state.poster+'")';
       c.who.textContent=state.who; c.line.textContent=state.subtitle;
-      c.meta.textContent=works[id].genre+'　/　第 '+ep+' 集';
+      c.page.querySelector('.feed-tags').lastChild.textContent=works[id].genre+'  ·  第 '+ep+' 集';
     }
     function mount(id){
       const card=cards.get(id);
@@ -59,6 +52,10 @@
       const warmNeighbors=()=>{if(!visible||selected!==id)return;const i=ids.indexOf(id);for(const neighbor of [ids[i-1],ids[i+1]])if(neighbor)prime(neighbor,true);};
       const playing=byId('dramaVideo');if(playing?.readyState>=2)warmNeighbors();else playing?.addEventListener('loadeddata',warmNeighbors,{once:true});
     }
+    const info = byId('feedInfo');
+    new ResizeObserver(() => {
+      if (info.offsetHeight) app.style.setProperty('--info-height', info.offsetHeight+'px');
+    }).observe(info);
     function show(id){
       visible=true;list.hidden=false;mount(id);
       const page=cards.get(id).page;
