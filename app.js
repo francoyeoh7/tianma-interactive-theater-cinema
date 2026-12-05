@@ -63,8 +63,12 @@
   const vibrate = ms => { if (!set.haptic) return; try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
 
   function fit(cv, w, h) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  function playerBounds(){
+    const rect=$('player').getBoundingClientRect();
+    return rect.width ? rect : app.getBoundingClientRect();
+  }
   function resize() {
-    const r = app.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = playerBounds(); W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
     PH = panelBase(); app.style.setProperty('--panelH', PH + 'px');
     fit(stage, W, H); fit(railC, W, RAIL); fit(panelC, W, PH); sizePeek();
   }
@@ -169,7 +173,7 @@
     c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
   }
   function flash(color, strong) { const f = $('flash'); f.style.setProperty('--fc', color); f.style.setProperty('--fa', strong ? .9 : .55); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-  function ripple(x, y) { const r = app.getBoundingClientRect(), i = document.createElement('i'); i.className = 'rip'; i.style.left = (x - r.left) + 'px'; i.style.top = (y - r.top) + 'px'; $('player').append(i); setTimeout(() => i.remove(), 620); }
+  function ripple(x, y) { const r = playerBounds(), i = document.createElement('i'); i.className = 'rip'; i.style.left = (x - r.left) + 'px'; i.style.top = (y - r.top) + 'px'; $('player').append(i); setTimeout(() => i.remove(), 620); }
   /* 我走过的这条线：沿“到达时的上一个节点”回溯，再沿我做过的选择向前延伸。节点可以有多个父节点（汇合）。 */
   function chainOf(id) {
     const out = [], seen = {}; let x = id;
@@ -816,9 +820,9 @@
   }
 
   /* ---------- 拖动：松手即跳转；靠近分支小球产生磁吸阻尼；向上拉出去 = 取消 ---------- */
-  const rel = e => { const r = app.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - (r.bottom - panelEl.offsetHeight), ay: e.clientY - r.top }; };
+  const rel = e => { const r = playerBounds(); return { x: e.clientX - r.left, y: e.clientY - (r.bottom - panelEl.offsetHeight), ay: e.clientY - r.top }; };
   function scrubRail(e) {
-    const geo = railGeom(), x = e.clientX - app.getBoundingClientRect().left;
+    const geo = railGeom(), x = e.clientX - playerBounds().left;
     /* 底轴抉择点磁吸检测 */
     let nearGate = null, minD = 1e9;
     geo.segs.forEach((s, i) => {
@@ -907,7 +911,7 @@
     railUntil = performance.now() + 1150; if (!sc || sc.from !== 'rail') return;
     if (sc.moved) { endScrub(); return; }
     const still = Math.abs(e.clientY - sc.sy) < 12 && Math.abs(e.clientX - sc.sx) < 8; sc = null;
-    if(still){const x=e.clientX-app.getBoundingClientRect().left,geo=railGeom();const hit=geo.segs.find(s=>full(s.id)&&s.to>=N[s.id].dur&&(K[s.id]||[]).length>1&&Math.abs(x-s.x1-geo.gap/2)<14);if(hit){openPanel();shelf.gate=hit.id;panelIdle=performance.now()+12000;}else panelOpen?closePanel():openPanel();}
+    if(still){const x=e.clientX-playerBounds().left,geo=railGeom();const hit=geo.segs.find(s=>full(s.id)&&s.to>=N[s.id].dur&&(K[s.id]||[]).length>1&&Math.abs(x-s.x1-geo.gap/2)<14);if(hit){openPanel();shelf.gate=hit.id;panelIdle=performance.now()+12000;}else panelOpen?closePanel():openPanel();}
   };
   railEl.onpointercancel = () => { if (sc && sc.moved) closePeek(); sc = null; };
   /* 剧情树：点任意节点 = 立即跳入播放，轴停留约 1.1s 后渐收方便反悔修正；抓指针或按住节点拖动 = 高亮聚焦精调预览，松手同样缓收 */
@@ -1007,7 +1011,7 @@
   touch.onpointerdown = e => {
     if (held() || g || !e.isPrimary || e.button !== 0) return;
     cap(touch,e);
-    const r = app.getBoundingClientRect(), x = e.clientX - r.left;
+    const r = playerBounds(), x = e.clientX - r.left;
     const feed = app.dataset.mode === 'feed';
     const canFastForward = !feed || x < r.width * .3 || x > r.width * .7;
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, right: x > W / 2, edge: x < 22, moved: false, lp: false, armed: false };
@@ -1026,7 +1030,7 @@
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (g.lp) {
-      const r = app.getBoundingClientRect(), was = g.armed;
+      const r = playerBounds(), was = g.armed;
       g.armed = dy > 36 && ((e.clientY - r.top) > H * .68 || dy > 86);
       if (g.armed && !was) vibrate(14);
       lz.classList.toggle('armed', g.armed); $('hud').classList.toggle('armed', g.armed); return;
@@ -1131,7 +1135,7 @@
     tickMain(dt);
 
     if(sc?.from==='rail' && sc.moved && sc.last && !peek.cancel){
-      const geo=railGeom(),x=sc.last.clientX-app.getBoundingClientRect().left;
+      const geo=railGeom(),x=sc.last.clientX-playerBounds().left;
       const edge=Math.min(25,W*.07),left=PADX+edge,right=W-PADX-edge;
       const push=x<left?-clamp((left-x)/edge,0,1):x>right?clamp((x-right)/edge,0,1):0;
       if(push){const next=clamp(geo.start+push*geo.span*dt*1.2,0,geo.maxStart);if(Math.abs(next-geo.start)>.0001){sc.windowStart=next;scrubRail(sc.last);}}

@@ -57,18 +57,20 @@
       if (info.offsetHeight) app.style.setProperty('--info-height', info.offsetHeight+'px');
     }).observe(info);
     function show(id){
-      visible=true;list.hidden=false;mount(id);
+      const needsMount=!visible||selected!==id;
+      visible=true;list.hidden=false;
+      if(needsMount)mount(id);
       const page=cards.get(id).page;
       if(Math.abs(list.scrollTop-page.offsetTop)>1)list.scrollTo({top:page.offsetTop,behavior:'instant'});
     }
     function hide(){
       visible=false;clearTimeout(settleTimer);fingers=0;
-      if(list.contains(player))app.insertBefore(player,list.nextSibling);
+      if(list.contains(player))app.insertBefore(player,byId('workDetail'));
       if(list.contains(liveUI))app.append(liveUI);
       list.hidden=true; liveUI.hidden=true;
     }
     function settled(){
-      if(!visible||fingers||!list.clientHeight)return;
+      if(!visible||app.dataset.channel!=='drama'||fingers||!list.clientHeight)return;
       const index=Math.max(0,Math.min(ids.length-1,Math.round(list.scrollTop/list.clientHeight)));
       const id=ids[index], page=cards.get(id).page;
       if(Math.abs(list.scrollTop-page.offsetTop)>1.5)return;
