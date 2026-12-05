@@ -1,6 +1,10 @@
 #app[data-mode=feed][data-channel=drama] #player #lobbyShade,
 #dramaFeed .feed-preview-shade {
-  bottom:var(--dock);background:linear-gradient(to top,rgba(0,0,0,.80),rgba(0,0,0,.45) 19%,transparent 46%),linear-gradient(90deg,#0000000c,transparent 10% 90%,#0000000c);
+  bottom:var(--dock);
+  background:
+    linear-gradient(to top,rgba(0,0,0,.8) 0% 12%,rgba(0,0,0,.77) 20%,
+      rgba(0,0,0,.62) 29%,rgba(0,0,0,.34) 39%,rgba(0,0,0,.1) 50%,transparent 61%),
+    linear-gradient(90deg,#0000000c,transparent 10% 90%,#0000000c);
 }
 .cg-game:has(.cg-ending) .cg-tint {background:linear-gradient(0deg,#07090aee 0%,#07090aae 22%,transparent 55%);}
 .cg-game .cg-lower.cg-ending {

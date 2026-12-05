@@ -10,6 +10,12 @@
 #channelbar svg,.poster-row svg,.shelf-empty svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round; }
 #channelbar [aria-current] svg { fill:#ffffff24;stroke-width:2.1; }
 #app[data-mode=feed] #gamePreview { bottom:var(--dock);padding-top:calc(22px + var(--safet)); }
+.drama-lobby-brand {display:none;}
+#app[data-mode=feed][data-channel=drama] > .drama-lobby-brand {
+  display:block;position:absolute;z-index:14;top:calc(env(safe-area-inset-top) + 14px);
+  left:max(14px,env(safe-area-inset-left));width:85px;height:auto;
+  pointer-events:none;filter:drop-shadow(0 1px 3px #0007);
+}
 #dramaFeed :is(#feedFoot,[data-lobby-part=feedFoot]) { display:none!important; }
 #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {
   position:absolute;inset:auto 14px calc(var(--dock) + 12px);width:auto;max-width:520px;height:auto;margin:auto;
@@ -29,7 +35,7 @@
   background:#302e32d9;border:1px solid #ffffff16;color:white;height:44px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 14px;
 }
 #app[data-mode=feed] #dramaFeed :is(#feedControls,[data-lobby-part=feedControls]) .primary {
-  flex:1;background:linear-gradient(90deg,transparent,#29272bf2 24%,#29272b 70%),var(--poster) left center / auto 100% no-repeat;
+  flex:1;background:rgba(43,42,46,.9);
 }
 #app[data-mode=feed] #dramaFeed .feed-share { width:46px; }
 #app[data-mode=feed] #player #act:not([hidden]) { inset:clamp(32%,calc((100% - var(--dock) - var(--info-height,150px)) * .55),46%) auto auto 50%;transform:translate(-50%,-50%);width:min(82%,340px);gap:8px;max-height:min(47%,calc(100% - var(--dock) - var(--info-height,150px) - 65px));overflow:auto;padding:12px;box-sizing:content-box; }
