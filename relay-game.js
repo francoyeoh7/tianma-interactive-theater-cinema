@@ -21,10 +21,21 @@
     let journey=save?.id && shots[save.id] ? save : fresh(), screen='home', replay='', held=false, paused=false;
     let stopArena=null, raf=0, loaded=false,lastWrite=0;
     const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:abort.signal});
-    root.innerHTML='<section class="relay-game"><video muted playsinline preload="auto"></video><div class="relay-wash"></div><div class="relay-content"></div><div class="relay-track"></div><div class="relay-arena" hidden></div><button class="relay-exit" aria-label="退出影游">‹</button></section>';
+    root.innerHTML='<section class="relay-game"><video muted playsinline preload="auto"></video><div class="relay-wash"></div><div class="relay-content"></div><div class="relay-track"></div><div class="relay-arena" hidden></div><button class="relay-rotate" aria-label="切换横竖屏" title="切换横竖屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="3" width="10" height="16" rx="2" transform="rotate(32 12 12)"/><path d="M3 10a9 9 0 0 1 5-7M2 6l1 4 4-1m14 5a9 9 0 0 1-5 7m6-3-1-4-4 1"/></svg></button><button class="relay-exit" aria-label="退出影游">‹</button></section>';
     const player=root.firstElementChild,video=player.querySelector('video'),ui=player.querySelector('.relay-content');
     const railHost=player.querySelector('.relay-track'),arena=player.querySelector('.relay-arena');
     const button=(act,label)=>'<button data-relay="'+act+'">'+label+'</button>';
+    const rotate=player.querySelector('.relay-rotate');
+    const applySize=()=>{
+      const turned=player.classList.contains('relay-turned');
+      player.style.width=(turned?root.clientHeight:root.clientWidth)+'px';
+      player.style.height=(turned?root.clientWidth:root.clientHeight)+'px';
+    };
+    const viewport=new ResizeObserver(applySize);
+    viewport.observe(root);
+    const orientation=matchMedia('(orientation:landscape)');
+    listen(orientation,'change',()=>{player.classList.remove('relay-turned');applySize();});
+    listen(rotate,'click',()=>{player.classList.toggle('relay-turned');applySize();});
     const current=()=>replay||journey.id;
     function store(){try{localStorage.setItem(key,JSON.stringify(journey));}catch{}}
     function syncVideo(){
@@ -62,8 +73,25 @@
       }else if(journey.phase==='end'){
         ui.innerHTML=titleBlock('旅程结局',title,line,button('retry','回到分岔口')+button('restart','重新开始'));
       }else if(journey.phase==='gate'){
-        const actions={arrival:button('roof','上屋顶 · 第一人称')+button('vault','潜入机房'),roof:button('deploy','接入脉冲阵列'),vault:button('tune','校准载波'),beacon:button('sos','发送靠岸灯号')+button('archive','传出档案')};
-        ui.innerHTML=titleBlock('行动选择',title,line,actions[journey.id]);
+        const actions={roof:button('deploy','接入脉冲阵列'),vault:button('tune','校准载波')};
+        if (journey.id === 'arrival' || journey.id === 'beacon') {
+          const choices = journey.id === 'arrival'
+            ? [['roof','上屋顶'],['vault','潜入机房']]
+            : [['sos','发送靠岸灯号'],['archive','传出档案']];
+          const group = document.createElement('section');
+          group.className = 'relay-story-choices';
+          const question = document.createElement('h2');
+          question.textContent = journey.id === 'arrival' ? '从哪里接通中继？' : '最后一次广播，发给谁？';
+          group.append(question);
+          for (const [action,label] of choices) {
+            const choice = storyChoice(label);
+            choice.dataset.relay = action;
+            group.append(choice);
+          }
+          ui.replaceChildren(group);
+        } else {
+          ui.innerHTML=titleBlock('行动选择',title,line,actions[journey.id]);
+        }
       }else if(journey.phase==='arena'){ui.replaceChildren();}
       transport.update();updateRail();
     }
@@ -131,8 +159,8 @@
       }else if(act==='restart'){journey=fresh();store();load();}
       else if(shots[act])go(act);
     });
-    teardown=()=>{if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
-    video.poster=path('arrival','jpg');render();
+    teardown=()=>{viewport.disconnect();if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
+    screen='play';if(['arena','tune'].includes(journey.phase))journey.phase='gate';load(journey.time);
   }
   function leave(){const fn=teardown;teardown=null;fn?.();}
   window.RelayGame={open,leave};

@@ -46,3 +46,63 @@
 @media(orientation:portrait){.ar-help::before {content:"横屏可获得更宽视野";display:block;color:#b4e4db;}}
 @media(max-height:460px){.relay-caption {bottom:44px;}.relay-caption h2{font-size:28px;margin:4px 0;}.relay-caption p{margin:4px 0;}.relay-game[data-phase=home] .relay-caption{bottom:36px;}}
 .cm-cover-relay {background-image:url('media/relay/arrival.jpg');}
+.relay-game {container-type:size;}
+.relay-game.relay-turned {position:absolute;left:100%;top:0;transform-origin:0 0;transform:rotate(90deg);}
+.relay-rotate {position:absolute;top:calc(12px + env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid #fff4;color:#fff;background:#091215aa;z-index:10;}
+.relay-rotate svg {width:21px;height:21px;}
+.relay-story-choices {position:absolute;left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));bottom:calc(50px + env(safe-area-inset-bottom));max-width:470px;margin:auto;display:grid;gap:8px;}
+.relay-story-choices h2 {font:600 clamp(19px,5cqw,24px)/1.36 var(--ui-font);margin:0 0 4px;text-shadow:0 2px 8px #000;}
+.relay-story-choices .choice {width:100%;height:clamp(44px,6.9cqh,54px);margin:0;pointer-events:auto;}
+.relay-arena .ar-world {position:absolute;inset:0;pointer-events:none;}
+.relay-arena canvas:not(.ar-world){position:absolute;inset:0;}
+.ar-status {max-width:55%;padding:6px 12px;border-left:2px solid #9ee2c9;background:linear-gradient(90deg,#101a20c9,transparent);line-height:1.35;}
+.ar-focus {position:absolute;right:max(7%,env(safe-area-inset-right));bottom:calc(110px + env(safe-area-inset-bottom));width:49px;height:42px;color:white;border:1px solid #f3fffa77;border-radius:16px;background:#13232b9e;}
+.ar-focus[aria-pressed=true] {background:#b5dbcd;color:#13232b;}
+.ar-bearing {position:absolute;top:24%;transform:translateX(-50%);font:600 12px/1.4 system-ui;color:#ffe7b8;text-shadow:0 1px 4px black;pointer-events:none;border-bottom:1px solid currentColor;}
+.ar-feedback {position:absolute;top:59%;width:100%;text-align:center;color:#c4ffe6;text-shadow:0 2px 4px black;font:550 14px system-ui;pointer-events:none;}
+.relay-arena .ar-help::before {content:none;}
+@container (min-aspect-ratio: 1/1) {
+ .relay-story-choices {left:max(5%,env(safe-area-inset-left));right:auto;width:min(49%,440px);bottom:max(45px,env(safe-area-inset-bottom));}
+ .relay-caption {bottom:48px;max-width:55%;}.relay-caption h2 {font-size:29px;margin:4px 0;}
+ .relay-game[data-phase=home] .relay-caption {bottom:42px;}
+ .ar-help {bottom:8px;}
+}
+@container (max-aspect-ratio: 1/1) {
+ .ar-stick {bottom:calc(6% + env(safe-area-inset-bottom));}.ar-fire {bottom:calc(6% + env(safe-area-inset-bottom));}
+ .ar-focus {bottom:calc(6% + 88px + env(safe-area-inset-bottom));}.ar-help {bottom:14px;left:5%;right:5%;}
+ .relay-caption {max-width:100%;}.ar-status {left:59px;}
+}
+#workDetail.game-dossier {padding:0 0 calc(84px + env(safe-area-inset-bottom));background:#0b0a0c;color:#faf7f4;--gutter:clamp(16px,4vw,28px);}
+#workDetail.game-dossier::before{display:none;}
+.gd-hero,.gd-body {max-width:760px;margin:auto;}
+.gd-hero {position:relative;height:clamp(230px,47dvh,465px);overflow:hidden;}
+.gd-hero::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0b0a0c,transparent 48%),linear-gradient(#0004,transparent 22%);}
+.gd-still {width:100%;height:100%;object-fit:cover;object-position:50% 41%;}
+.gd-top,.gd-strip {position:absolute;left:var(--gutter);right:var(--gutter);display:flex;z-index:1;}
+.gd-top {top:calc(14px + env(safe-area-inset-top));justify-content:space-between;}
+.gd-top button {background:#16131677;color:white;border:1px solid #fff4;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;backdrop-filter:blur(10px);}
+.gd-top svg,.gd-dock svg {width:20px;height:20px;}
+.gd-strip {bottom:6px;gap:7px;overflow:auto;scrollbar-width:none;}
+.gd-strip button {width:68px;height:41px;flex:none;opacity:.7;border:1px solid #ffffff38;border-radius:6px;overflow:hidden;padding:0;}
+.gd-strip [aria-pressed=true] {width:93px;border:2px solid #ef5558;opacity:1;}
+.gd-strip img {width:100%;height:100%;object-fit:cover;}
+.gd-body {padding:14px var(--gutter) 25px;box-sizing:border-box;}
+.gd-body h1 {font:700 clamp(23px,6vw,34px)/1.25 var(--ui-font);margin:0 0 12px;}
+.gd-meta,.gd-tags {display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.gd-meta>* {font-size:11px;padding:4px 9px;border-radius:5px;background:#222124;color:#d6d1cd;}
+.gd-meta b {color:#edce98;background:#322b22;}
+.gd-desc {font-size:14px;line-height:1.8;color:#c6c1bf;margin:13px 0 9px;}
+.gd-tags span {font-size:11px;padding:3px 9px;border-radius:15px;border:1px solid #ffffff25;color:#bfb9b6;}
+.gd-reviews {margin-top:17px;padding:16px;border-radius:14px;background:#1b191c;}
+.gd-review-heading {display:flex;gap:6px;align-items:baseline;}.gd-review-heading h2 {font-size:16px;margin:0;}
+.gd-review-heading small,.gd-reviews article small {color:#a09a9f;font-size:12px;}.gd-review-heading button {margin-left:auto;color:#f2e7df;font-size:13px;min-height:30px;}
+.gd-reviews article {padding:12px 0 0;}.gd-reviews article b {font-size:13px;margin-right:10px;}.gd-reviews p {margin:6px 0;color:#c1bdbd;font-size:13px;}
+.gd-attribution {margin:14px 0 0;color:#a49c96;font-size:12px;}
+.gd-dock {position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);box-sizing:border-box;padding:10px var(--gutter) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:linear-gradient(transparent,#0b0a0cf7 24%);z-index:4;}
+.gd-dock button {min-height:47px;min-width:52px;border-radius:25px;border:1px solid #fff2;background:#262326ed;display:grid;place-content:center;justify-items:center;gap:1px;color:white;}
+.gd-dock small{font:500 10px/1.1 system-ui;}.gd-dock button[aria-pressed=true]{color:#f69c99;}
+.gd-dock .gd-start {flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(115deg,#b63739,#942224);font:650 15px var(--ui-font);}
+@media(orientation:landscape) and (max-height:540px){
+ #workDetail.game-dossier {padding:0 0 78px 43%;}
+ .gd-hero {position:fixed;left:0;top:0;bottom:0;width:43%;height:100%;}.gd-body{padding-top:18px;}.gd-dock{width:57%;left:auto;right:0;transform:none;}
+}

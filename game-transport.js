@@ -66,8 +66,8 @@
 
     function down(event) {
       if (!canControl() || pointer || event.button !== 0 || isControl(event.target)) return;
-      const bounds = host.getBoundingClientRect();
-      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, side: event.clientX - bounds.left > bounds.width / 2 ? 'r' : 'l' };
+      const bounds = GameViewport.rect(host);
+      pointer = { id: event.pointerId, x: GameViewport.point(host,event).x, y: GameViewport.point(host,event).y, side: GameViewport.point(host,event).x - bounds.left > bounds.width / 2 ? 'r' : 'l' };
       host.setPointerCapture(event.pointerId);
       if (locked) return;
       timer = setTimeout(() => {
@@ -84,16 +84,16 @@
 
     function move(event) {
       if (pointer?.id !== event.pointerId) return;
-      const dy = event.clientY - pointer.y;
+      const dy = GameViewport.point(host,event).y - pointer.y;
       if (!pointer.held) {
-        if (Math.hypot(event.clientX - pointer.x, dy) > 10) {
+        if (Math.hypot(GameViewport.point(host,event).x - pointer.x, dy) > 10) {
           pointer.moved = true;
           clearTimeout(timer);
         }
         return;
       }
-      const bounds = host.getBoundingClientRect();
-      const armed = dy > 36 && (event.clientY - bounds.top > bounds.height * .68 || dy > 86);
+      const bounds = GameViewport.rect(host);
+      const armed = dy > 36 && (GameViewport.point(host,event).y - bounds.top > bounds.height * .68 || dy > 86);
       if (armed && !pointer.armed) vibrate(14);
       pointer.armed = armed;
       update();
@@ -123,7 +123,7 @@
         else setRate(1);
         update();
       } else if (!gesture.moved) tap();
-      else if (event.clientY - gesture.y > 60 && Math.abs(event.clientX - gesture.x) < 60) options.onClosePanel?.();
+      else if (GameViewport.point(host,event).y - gesture.y > 60 && Math.abs(GameViewport.point(host,event).x - gesture.x) < 60) options.onClosePanel?.();
     }
 
     function cancel(event) {

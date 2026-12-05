@@ -141,6 +141,9 @@
     order(); showSheet('作品购买', node);
   }
   const stamp = () => new Date().toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+  function reviews(id) {
+    return [...state().works[id].comments.map(x=>['我',x.text,x.time]),...works[id].samples.map(([a,b])=>[a,b,'示例短评'])];
+  }
   function comments(id) {
     if (!ids.includes(id)) return;
     const work = works[id];
@@ -150,8 +153,7 @@
     function render() {
       label.textContent = work.title + ' · ' + stats(id).comments + ' 条短评';
       list.replaceChildren();
-      const rows = state().works[id].comments.map(x => ['我', x.text, x.time]);
-      rows.push(...work.samples.map(([a, b]) => [a, b, '示例短评']));
+      const rows = reviews(id);
       for (const [name, text, time] of rows) {
         const row = el('li', 'cm-comment');
         const byline = el('div', 'cm-byline');
@@ -234,5 +236,5 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshVisibleWeeks(); });
   window.addEventListener('storage', e => { if (e.key === key || e.key === null) { if (!e.newValue) memory = {}; ids.forEach(notify); refreshVisibleWeeks(); } });
   rollover();
-  window.Community = { isOwned: id => !!stats(id)?.owned, buy, comments, rank, like: id => toggle(id, 'liked'), collect: id => toggle(id, 'collected'), stats };
+  window.Community = { reviews, isOwned: id => !!stats(id)?.owned, buy, comments, rank, like: id => toggle(id, 'liked'), collect: id => toggle(id, 'collected'), stats };
 })();

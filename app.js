@@ -221,14 +221,12 @@
       q.textContent = n.ask.q;
       a.append(q);
       K[main.node].forEach((id, idx) => {
-        const b = document.createElement('button'); b.className = 'choice' + (disc(id) ? ' was' : ''); b.dataset.id = id;
-        if (idx === 0) b.setAttribute('data-fpb-node', '1:250');
-        else if (idx === 1) b.setAttribute('data-fpb-node', '1:261');
-        b.innerHTML =
-          '<span class="ch-bg"></span><span class="ch-red"></span>' +
-          '<i class="ch-tL"></i><i class="ch-tR"></i><i class="ch-bL"></i><i class="ch-bR"></i><i class="ch-vL"></i><i class="ch-vR"></i>' +
-          '<span class="tx"><b data-fpb-node="' + (idx === 0 ? '1:257' : idx === 1 ? '1:268' : '') + '">' + N[id].edge + '</b></span>' +
-          (disc(id) ? '<span class="seen">已走过</span>' : '');
+        const b = storyChoice(N[id].edge,disc(id));
+        b.dataset.id = id;
+        if(idx < 2) {
+          b.dataset.fpbNode = idx === 0 ? '1:250' : '1:261';
+          b.querySelector('b').dataset.fpbNode = idx === 0 ? '1:257' : '1:268';
+        }
         b.onclick = () => {
           if (app.dataset.mode === 'feed') window.Theater.openWork(workId);
           pick(id);

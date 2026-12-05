@@ -81,8 +81,8 @@
       const start = clamp(drag?.type === 'base' ? drag.start : now - span / 2, 0, maxStart);
       const end = Math.min(frontier, start + span);
       const visible = parts.filter(part => part.end > start && part.start < end);
-      const scale = (right - left - Math.max(0, visible.length - 1) * gap) / span;
-      let cursor = right - (end - start) * scale - Math.max(0, visible.length - 1) * gap;
+      const scale = (right - left - Math.max(0, visible.length - 1) * gap) / Math.max(.001, end - start);
+      let cursor = left;
       const segments = visible.map(part => {
         const from = Math.max(start, part.start), to = Math.min(end, part.end);
         const x = cursor;
@@ -98,7 +98,7 @@
     }
 
     function drawBase() {
-      const rect = base.getBoundingClientRect();
+      const rect = GameViewport.rect(base);
       if (!rect.width || !rect.height) return;
       width = rect.width;
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -233,7 +233,7 @@
     function alignTo(id, selector) {
       const target = track.querySelector('[' + selector + '="' + CSS.escape(id) + '"]');
       if (!target) return;
-      const bounds = cards.getBoundingClientRect(), item = target.getBoundingClientRect();
+      const bounds = GameViewport.rect(cards), item = GameViewport.rect(target);
       if (item.left < bounds.left + 10 || item.right > bounds.right - 10) {
         cards.scrollLeft += item.left + item.width / 2 - bounds.left - bounds.width / 2;
       }
@@ -295,7 +295,7 @@
     function locateCard(clientX) {
       let best = null, distance = Infinity;
       for (const item of track.children) {
-        const rect = item.getBoundingClientRect();
+        const rect = GameViewport.rect(item);
         const gate = item.dataset.fork;
         const x = rect.left + rect.width / 2;
         const dx = Math.abs(x - clientX);
@@ -325,7 +325,7 @@
       preview.querySelector('strong').textContent = drag.cancel ? '松手取消' : clip.title;
       preview.querySelector('p').textContent = drag.cancel ? '' : snap ? '分支节点' : clip.caption || '';
       preview.querySelector('time').textContent = fmt(time) + ' / ' + fmt(duration(id));
-      const bounds = root.getBoundingClientRect(), w = preview.offsetWidth;
+      const bounds = GameViewport.rect(root), w = preview.offsetWidth;
       const x = drag.type === 'base' ? drag.x : drag.x - bounds.left;
       preview.style.left = clamp(x - w / 2, 4, Math.max(4, bounds.width - w - 4)) + 'px';
       drawBase();
@@ -337,7 +337,7 @@
       const dt = Math.min(.06, (now - (drag.last || now)) / 1000);
       drag.last = now;
       const geo = geometry();
-      const bounds = cards.getBoundingClientRect();
+      const bounds = GameViewport.rect(cards);
       const left = drag.type === 'base' ? geo.left : bounds.left;
       const right = drag.type === 'base' ? geo.right : bounds.right;
       const speed = clamp((drag.x - right + 26) / 26, 0, 1) - clamp((left + 26 - drag.x) / 26, 0, 1);
@@ -369,10 +369,10 @@
       surface.onpointerdown = event => {
         if (locked() || drag || event.button !== 0 || !clips.has(state.id)) return;
         ignoreClickUntil = 0;
-        const left = base.getBoundingClientRect().left;
+        const left = GameViewport.rect(base).left;
         drag = {
-          id: event.pointerId, type, left, x: type === 'base' ? event.clientX - left : event.clientX,
-          originX: event.clientX, originY: event.clientY, start: geometry().start, moved: false, cancel: false
+          id: event.pointerId, type, left, x: type === 'base' ? GameViewport.point(root,event).x - left : GameViewport.point(root,event).x,
+          originX: GameViewport.point(root,event).x, originY: GameViewport.point(root,event).y, start: geometry().start, moved: false, cancel: false
         };
         if (type === 'base') surface.setPointerCapture(event.pointerId);
         wake();
@@ -380,7 +380,7 @@
       };
       surface.onpointermove = event => {
         if (drag?.id !== event.pointerId || drag.type !== type) return;
-        const dx = event.clientX - drag.originX, dy = event.clientY - drag.originY;
+        const dx = GameViewport.point(root,event).x - drag.originX, dy = GameViewport.point(root,event).y - drag.originY;
         if (type === 'tree' && !drag.moved && dy > 32 && dy > Math.abs(dx)) {
           ignoreClickUntil = performance.now() + 350;
           clearDrag();
@@ -394,7 +394,7 @@
           frame = requestAnimationFrame(moveAtEdge);
         }
         if (!drag.moved) return;
-        drag.x = type === 'base' ? event.clientX - drag.left : event.clientX;
+        drag.x = type === 'base' ? GameViewport.point(root,event).x - drag.left : GameViewport.point(root,event).x;
         drag.cancel = dy < -55;
         scrub();
       };

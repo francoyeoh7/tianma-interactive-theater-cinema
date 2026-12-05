@@ -1,6 +1,6 @@
 /* Rooftop relay: first-person traversal and pulse tagging in world coordinates. */
 window.playRelayArena = function (host, finish) {
-  host.innerHTML = '<canvas aria-label="屋顶中继站"></canvas><div class="ar-status"><b>恢复空中中继</b><span></span></div><i class="ar-reticle"></i><div class="ar-stick" aria-label="移动摇杆"><i></i></div><button class="ar-fire">脉冲</button><small class="ar-help">左侧移动 · 右侧滑动瞄准 · 脉冲标记</small>';
+  host.innerHTML = '<canvas aria-label="屋顶中继站"></canvas><div class="ar-status"><b>恢复空中中继</b><span></span></div><div class="ar-bearing" aria-hidden="true"></div><i class="ar-reticle"></i><div class="ar-stick" aria-label="移动摇杆"><i></i></div><button class="ar-fire" aria-label="发射脉冲">脉冲</button><button class="ar-focus" aria-pressed="false">聚焦</button><output class="ar-feedback"></output><small class="ar-help">左侧移动 · 右侧滑动瞄准 · 脉冲标记</small>';
   const canvas = host.querySelector('canvas'), ctx = canvas.getContext('2d');
   const status = host.querySelector('.ar-status span'), stick = host.querySelector('.ar-stick');
   const thumb = stick.firstElementChild, fireButton = host.querySelector('.ar-fire');
@@ -12,10 +12,16 @@ window.playRelayArena = function (host, finish) {
   const targets=[{x:0,z:13,h:2.4},{x:7,z:19,h:3},{x:-8,z:20,h:3.3},{x:2,z:27,h:4}];
   const pylons=[[-6,8],[6,11],[-10,18],[10,23],[-5,30],[7,32]];
   let width=1,height=1;
+  let world=null, focused=false,feedbackUntil=0,audio=null;
+  const bearing=host.querySelector('.ar-bearing'),feedback=host.querySelector('.ar-feedback');
+  const focus=host.querySelector('.ar-focus');
+  on(focus,'click',()=>{focused=!focused;focus.setAttribute('aria-pressed',String(focused));});
+  import('./relay-view.js?v=d9cec4f0').then(module=>{if(!done)world=module.createRoof(host);}).catch(()=>{});
+  function focal(){return Math.max(width*.63,height*.53)*(focused?1.65:1);}
   function project(wx,wz,wh){
     const dx=wx-x,dz=wz-z,depth=dz*Math.cos(yaw)+dx*Math.sin(yaw);
     if(depth<.4)return null;
-    const lens=width*.65;
+    const lens=focal();
     return {x:width/2+(dx*Math.cos(yaw)-dz*Math.sin(yaw))*lens/depth,
       y:height*(.5+pitch)-(wh-1.8)*lens/depth,scale:lens/depth};
   }
@@ -24,16 +30,17 @@ window.playRelayArena = function (host, finish) {
   }
   function pulse(){
     if(done || shot>.15)return;
+    try{audio=audio||new AudioContext();const osc=audio.createOscillator(),gain=audio.createGain();osc.connect(gain);gain.connect(audio.destination);osc.frequency.setValueAtTime(530,audio.currentTime);osc.frequency.exponentialRampToValueAtTime(130,audio.currentTime+.11);gain.gain.setValueAtTime(.035,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.13);osc.start();osc.stop(audio.currentTime+.14);}catch{}
     flash=.15;shot=.36;hit=false;
     for(const [i,t] of targets.entries()){
       const p=drone(t,i);
       if(!t.tagged && p && Math.hypot(p.x-width/2,p.y-height/2)<Math.max(19,p.scale*.88)){
-        t.tagged=true;hit=true;break;
+        t.tagged=true;hit=true;remaining+=2;feedback.textContent='链路已恢复　+2 秒';feedbackUntil=time+1.2;navigator.vibrate?.(18);break;
       }
     }
   }
   function stop(){
-    done=true;cancelAnimationFrame(frame);abort.abort();host.replaceChildren();
+    done=true;world?.dispose();audio?.close();cancelAnimationFrame(frame);abort.abort();host.replaceChildren();
   }
   function update(now){
     if(done)return;
@@ -53,6 +60,10 @@ window.playRelayArena = function (host, finish) {
       canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     }
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    const unit=Math.min(height/290,width/540);
+    ctx.clearRect(0,0,width,height);
+    if(world){world.draw({width,height,x,z,yaw,pitch,time,shot,targets,focal:focal()});}
+    else {
     ctx.fillStyle='#192e36';ctx.fillRect(0,0,width,height);
     if(sky.naturalWidth){
       const offset=((yaw/(2*Math.PI)*width)%width+width)%width;
@@ -88,7 +99,7 @@ window.playRelayArena = function (host, finish) {
     });
     // The handheld transmitter stays in screen space while the roof tracks the camera.
     ctx.save();ctx.translate(width*.7,height+shot*16);
-    const unit=Math.min(height/290,width/540);ctx.scale(unit,unit);
+    ctx.scale(unit,unit);
     function plate(points,fill,stroke){
       ctx.beginPath();ctx.moveTo(...points[0]);for(const pt of points.slice(1))ctx.lineTo(...pt);
       ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke();
@@ -97,8 +108,17 @@ window.playRelayArena = function (host, finish) {
     plate([[-99,-64],[-75,-65],[-13,-29],[-6,3],[-30,3]],'#142227','#52666b');
     plate([[-84,-73],[-74,-75],[-60,-70],[-69,-67]],'#9ff5d8','#c5ffee');
     ctx.restore();
+    }
     if(flash){ctx.strokeStyle=hit?'#9cffe0':'#ffc591';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(width*.7-83*unit,height-72*unit);ctx.lineTo(width/2,height/2);ctx.stroke();}
     const count=targets.filter(t=>t.tagged).length;
+    if(time>feedbackUntil)feedback.textContent='';
+    const next=targets.filter(t=>!t.tagged).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+    if(next){
+      const angle=Math.atan2(next.x-x,next.z-z)-yaw;
+      const direction=Math.atan2(Math.sin(angle),Math.cos(angle))*180/Math.PI;
+      bearing.textContent=(direction < -9?'‹　':direction>9?'　› ':'')+Math.round(Math.hypot(next.x-x,next.z-z))+' m';
+      bearing.style.left=Math.max(14,Math.min(86,50+direction*.45))+'%';
+    }
     status.textContent=count+' / 4　·　'+Math.ceil(Math.max(0,remaining))+' 秒'+(outside?'　移入光圈':'');
     if(count===4||remaining<=0){stop();finish(count===4);return;}
     frame=requestAnimationFrame(update);
@@ -106,15 +126,15 @@ window.playRelayArena = function (host, finish) {
   on(stick,'pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);});
   on(stick,'pointermove',e=>{
     if(e.pointerId!==stickId)return;
-    const r=stick.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/32,dy=(e.clientY-r.top-r.height/2)/32;
+    const r=GameViewport.rect(stick);const dx=(GameViewport.point(host,e).x-r.left-r.width/2)/32,dy=(GameViewport.point(host,e).y-r.top-r.height/2)/32;
     const n=Math.max(1,Math.hypot(dx,dy));moveX=dx/n;moveY=-dy/n;thumb.style.transform='translate('+moveX*22+'px,'+-moveY*22+'px)';
   });
   on(stick,'lostpointercapture',()=>{stickId=null;moveX=moveY=0;thumb.style.transform='';});
-  on(canvas,'pointerdown',e=>{look={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+  on(canvas,'pointerdown',e=>{look={id:e.pointerId,x:GameViewport.point(host,e).x,y:GameViewport.point(host,e).y};canvas.setPointerCapture(e.pointerId);});
   on(canvas,'pointermove',e=>{
     if(look?.id!==e.pointerId)return;
-    yaw+=(e.clientX-look.x)*.004;pitch=Math.max(-.45,Math.min(.45,pitch-(e.clientY-look.y)/height*.85));
-    look.x=e.clientX;look.y=e.clientY;
+    yaw+=(GameViewport.point(host,e).x-look.x)*(focused?.002:.004);pitch=Math.max(-.45,Math.min(.45,pitch-(GameViewport.point(host,e).y-look.y)/height*.85));
+    look.x=GameViewport.point(host,e).x;look.y=GameViewport.point(host,e).y;
   });
   on(canvas,'lostpointercapture',()=>{look=null;});
   on(fireButton,'pointerdown',pulse);
