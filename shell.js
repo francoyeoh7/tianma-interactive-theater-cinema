@@ -129,7 +129,25 @@
   function openWork(id){if(!works[id])return;closeSheet();if(works[id].game){startGame(id);return;}backFromViewer=mode==='detail'?'detail':'feed';stopGame();work=id;save('work',id);channel='drama';mode='viewer';sync();guide();}
   function exitPlayer(){closeSheet();$('tmGuide').hidden=true;mode=backFromViewer==='detail'&&detailId?'detail':'feed';sync();}
   function chooseEpisode(id,n,resumeSaved=false){if(n===2&&!Community.isOwned(id)){lockedEpisode(id);return;}if(mode!=='viewer')backFromViewer=mode==='detail'?'detail':'feed';closeSheet();selectedEpisodes[id]=n;save('eps',selectedEpisodes);work=id;save('work',id);channel='drama';mode='viewer';sync(resumeSaved);}
-  function episodes(){const b=sheet('选集 · '+works[work].name);works[work].eps.forEach((name,i)=>{const n=i+1,locked=n===2&&!Community.isOwned(work);const r=row('第 '+n+' 集　'+name,locked?'买断解锁':episode()===n?'当前播放':'可观看',()=>chooseEpisode(work,n));r.dataset.episode=n;if(episode()===n)r.classList.add('current');b.append(r);});}
+  function episodes(){
+    const list=el('div','episode-list');
+    list.setAttribute('role','dialog');
+    list.setAttribute('aria-label','选集');
+    list.setAttribute('aria-modal','true');
+    works[work].eps.forEach((title,i)=>{
+      const n=i+1,current=n===episode(),locked=n===2&&!Community.isOwned(work);
+      const label='第 '+n+' 集，'+title+(locked?'，待解锁':'');
+      const item=button('episode-item',label,()=>{if(!current)chooseEpisode(work,n);},'','');
+      item.dataset.episode=n;
+      item.append(el('small','',String(n).padStart(2,'0')),el('span','',title));
+      if(current){
+        item.setAttribute('aria-current','true');
+        item.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>');
+      }else if(locked)item.insertAdjacentHTML('beforeend',icon('lock'));
+      list.append(item);
+    });
+    Drama.showEpisodes(list);
+  }
   function lockedEpisode(id){const w=works[id],b=sheet('本集待解锁');const img=el('img','tm-showcase');img.src=w.poster;img.alt='';const title=el('h3','locked-heading',w.name+' · 第 2 集　'+w.eps[1]);const actions=el('div','tm-actions');actions.append(button('tm-main','买断全剧 · '+Community.stats(id).price+' 金马尼',()=>Community.buy(id,()=>chooseEpisode(id,2))),button('tm-secondary','试看第 1 集',()=>chooseEpisode(id,1)));b.append(img,title,actions);}
   function recommend(){const id=dramas[(dramas.indexOf(work)+1)%dramas.length],b=sheet('下一部互动剧'),im=el('img','tm-showcase');im.src=works[id].poster;im.alt='';b.append(im,row(works[id].name,'开始观看',()=>openWork(id)),row('重看本集','保留探索记录',()=>{closeSheet();Drama.replay();}),row('返回频道','',()=>{backFromViewer='feed';exitPlayer();}));}
   function share(id){const u=new URL('./',location.href);u.searchParams.set('work',id);if(navigator.share){navigator.share({title:works[id].name+' · 天马互动剧场',url:u.href}).catch(()=>{});return;}if(navigator.clipboard){navigator.clipboard.writeText(u.href).then(()=>toast('作品链接已复制')).catch(()=>shareField(u));}else shareField(u);}
@@ -311,8 +329,7 @@
     $('gameStage').hidden=mode!=='playgame';
     $('workDetail').hidden=mode!=='detail';
     $('channelbar').hidden=!feed;
-    $('viewerEpisodes').hidden=!viewer;
-    $('viewerEpisodes').innerHTML=icon('list')+'第 '+episode()+' 集 · 选集';
+    $('viewerEpisodes').setAttribute('aria-label','选集，当前第 '+episode()+' 集');
     if(feed){
       nativeFeed.show(work);
       renderFeed();

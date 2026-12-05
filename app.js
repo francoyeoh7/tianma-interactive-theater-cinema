@@ -135,7 +135,7 @@
     const asset=Scenes.media(workId,N[main.node]),cg=asset.k,key=asset.src;
     $('player').dataset.cover=String(cg);
     $('player').style.setProperty('--feed-poster','url("'+asset.poster+'")');
-    video.poster=asset.poster;$('btnShowImg').style.backgroundImage='url('+asset.poster+')';
+    video.poster=asset.poster;
     hideMediaNotice();
     if(mediaKey!==key){mediaKey=key;video.dataset.dramaMedia=key;video.src=key;video.load();}
     else if(video.error){showMediaError();return;}else if(video.readyState>=1) alignMedia();
@@ -1068,7 +1068,40 @@
   }
 
   /* ---------- 记录 / 退出 / 插话 ---------- */
-  function closeOverlay() {if(!overlay)return;overlay.remove();overlay=null;}
+  function closeOverlay() {
+    if(!overlay)return;
+    const episodesOpen=overlay.classList.contains('episode-layer');
+    overlay.remove();overlay=null;
+    if(episodesOpen){
+      const trigger=$('viewerEpisodes');
+      trigger.setAttribute('aria-expanded','false');
+      panelIdle=performance.now()+9000;
+      trigger.focus({preventScroll:true});
+    }
+  }
+  function showEpisodes(list){
+    closeOverlay();
+    if(!panelOpen)openPanel();
+    video.pause();
+    const layer=document.createElement('div');
+    layer.className='episode-layer';
+    overlay=layer;
+    layer.append(list);
+    $('player').append(layer);
+    $('viewerEpisodes').setAttribute('aria-expanded','true');
+    (list.querySelector('[aria-current]')||list.querySelector('button'))?.focus({preventScroll:true});
+    layer.onclick=e=>{if(e.target===layer)closeOverlay();};
+    list.addEventListener('click',e=>{if(e.target.closest('button'))closeOverlay();},true);
+    list.onkeydown=e=>{
+      if(e.key!=='Tab')return;
+      const items=list.querySelectorAll('button');
+      const edge=e.shiftKey?items[0]:items[items.length-1];
+      if(document.activeElement===edge){
+        e.preventDefault();
+        (e.shiftKey?items[items.length-1]:items[0]).focus();
+      }
+    };
+  }
   function sheet(title) {
     closeOverlay();video.pause();const layer=document.createElement('div');layer.className='drama-layer';layer.dataset.dramaLayer='';
     const content=document.createElement('section');content.className='drama-sheet';content.setAttribute('role','dialog');content.setAttribute('aria-label',title);content.setAttribute('aria-modal','true');
@@ -1100,7 +1133,7 @@
   function replay(){const el=sheet('从头重看本集？');row(el,'确认重看','从序章开始，保留已走过的分支',()=>{closeOverlay();closePanel();goto('open',0,true);});row(el,'继续当前进度','',closeOverlay);}
   function showLog(){const el=sheet('对话记录');for(const id of chainOf(main.node)){for(const line of N[id].lines){if(line.at>(id===main.node?main.t:mem.prog[id]))break;row(el,line.text,line.who||N[id].title,()=>{closeOverlay();goto(id,line.at,true);});}}}
   function askLeave(){closeOverlay();closePanel();window.Theater?.exitPlayer();}
-  $('btnShow').onclick=menu;$('btnLog').onclick=showLog;$('btnMenu').onclick=askLeave;$('btnBack').onclick=askLeave;
+  $('btnShow').onclick=settings;$('btnLog').onclick=showLog;$('btnMenu').onclick=askLeave;$('btnBack').onclick=askLeave;
   function status(){const r=route();const at=r.indexOf(main.node);const before=r.slice(0,at).reduce((n,id)=>n+N[id].dur,0);const duration=r.reduce((n,id)=>n+N[id].dur,0);return {workId,episode,title:S.title,chapter:S.chap(main.node),node:main.node,nodeTitle:N[main.node].title,nodeTime:main.t,nodeDuration:N[main.node].dur,time:before+main.t,duration,forced:main.mode==='gate',ending:main.mode==='ended',paused:main.mode!=='watch'||!main.playing||held(),panelOpen,preview:peek.open,previewTime:peek.t,snapped:peek.snapGate,tray:shelf.gate,atFront:main.t>=(mem.prog[main.node]||0)-.04&&at===r.length-1,locked,rate:curRate()};}
   function toggle(){if(main.mode==='watch'&&!held()){main.playing=!main.playing;mediaTick();showChrome();}}
   function setActive(on){active=!!on;if(!active){hideMediaNotice();video?.pause();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;if(sc?.lpTimer)clearTimeout(sc.lpTimer);sc=null;closeOverlay();closePanel();locked=false;endFast();hideHud();if(initialized){remember();save();}}else{resize();showChrome();if(video?.error)showMediaError();else if(video&&(!mediaReady||video.readyState<2))waitForMedia(video);}}
@@ -1120,7 +1153,7 @@
       }
     }
     initialized=true;
-    for(const key of Object.keys(stripCache))delete stripCache[key];sx=0;flingV=0;animW={};animH={};orbScale={};subKey='';const b=mem.last;resize();goto(b&&N[b.node]?b.node:'open',b?.t||0,b?.paused!==true);$('btnShowImg').style.backgroundImage='url("'+video.poster+'")';}
+    for(const key of Object.keys(stripCache))delete stripCache[key];sx=0;flingV=0;animW={};animH={};orbScale={};subKey='';const b=mem.last;resize();goto(b&&N[b.node]?b.node:'open',b?.t||0,b?.paused!==true);}
   const onHide=()=>{if(initialized){video.pause();remember();save();}};
   window.addEventListener('pagehide',onHide);document.addEventListener('visibilitychange',()=>{if(document.hidden)onHide();});
   document.addEventListener('keydown',e=>{if(!active||app.dataset.mode!=='viewer'||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='Escape'){if(overlay)closeOverlay();else if(peek.open)closePeek();else if(panelOpen)closePanel();}else if(e.key===' '&&!overlay&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle();}});
@@ -1149,7 +1182,7 @@
     shelf.t += (stg - shelf.t) * Math.min(1, dt * 13); if (Math.abs(stg - shelf.t) < .005) { shelf.t = stg; if (!stg) shelf.prev = null; }
     isPaused = main.mode === 'watch' && !main.playing && !held() && !panelOpen;
     drawMain(); drawRail(); if (panelOpen) drawPanel(); drawPeek(); updateSubs();
-    if (panelOpen && !peek.open && !sc && ts > panelIdle) closePanel();
+    if (panelOpen && !overlay && !peek.open && !sc && ts > panelIdle) closePanel();
     if (ts - lastSave > 2500) { lastSave = ts; remember(); save(); }
     const vis = main.mode !== 'watch' || !main.playing || ts < chromeUntil || panelOpen || locked;
     app.classList.toggle('hidechrome', !vis);
@@ -1166,7 +1199,7 @@
   }
 
   /* ---------- 对外接口 ---------- */
-  window.Drama={open,warm,previewStatus,watchHistory,setActive,status,toggle,settings,chapters,menu,replay};
+  window.Drama={open,warm,previewStatus,watchHistory,setActive,status,toggle,settings,chapters,menu,replay,showEpisodes};
   window.addEventListener('resize',resize);applyPrefs();resize();
   requestAnimationFrame(t=>{last=t;frame(t);});
 })();
