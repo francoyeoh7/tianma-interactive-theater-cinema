@@ -10,6 +10,7 @@
 <link rel="icon" type="image/svg+xml" href="mark.svg">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="drama.css?v=2c7aa31b"><link rel="stylesheet" href="theater.css?v=a3dc0383"><link rel="stylesheet" href="community.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="cine-game.css"><link rel="stylesheet" href="cine-rail.css?v=ddef2e53"><link rel="stylesheet" href="game-transport.css"><link rel="stylesheet" href="lobby.css"><link rel="stylesheet" href="cinema-secondary.css"><link rel="stylesheet" href="native-feed.css"><link rel="stylesheet" href="five-feed.css"><link rel="stylesheet" href="anthology-games.css"><link rel="stylesheet" href="classic-menu.css">
 <link rel="stylesheet" href="audience.css?v=57d094d4">
+<link rel="stylesheet" href="home.css?v=effd2c49">
 <link rel="stylesheet" href="relay.css?v=a3a5a80d">
 </head>
 <body>
@@ -19,12 +20,10 @@
     <button type="button" id="historyButton" class="lobby-icon" aria-label="观看记录和推荐互动剧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h18M3 12h13M3 18.5h16"/></svg></button>
     <button type="button" id="dramaSearch" class="lobby-icon" aria-label="搜索互动剧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="7.5"/><path d="m16 16 5 5"/></svg></button>
   </header>
-  <nav class="channelbar" id="channelbar" aria-label="剧场导航">
-    <button type="button" data-channel="drama" aria-label="互动剧" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.6A2.6 2.6 0 0 1 5.6 4h12.8A2.6 2.6 0 0 1 21 6.6v10.8a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 17.4z"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/></svg></button>
-    <button type="button" data-channel="game" aria-label="互动影游"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.8 6.2c-2.1 0-3.5 1.7-4.1 3.8l-1 4.1c-.7 3.9 1.7 5.2 4 3.5l2.5-2h5.6l2.5 2c2.3 1.7 4.7.4 4-3.5l-1-4.1c-.6-2.1-2-3.8-4.1-3.8z"/><path d="M6.1 10.8h4.2m-2.1-2.1v4.2m6.8-.7h.1m2.4-2.5h.1"/></svg></button>
-    <button type="button" data-channel="profile" aria-label="我的"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.6" r="3.6"/><path d="M4 20c.4-4.2 3.4-6.6 8-6.6s7.6 2.4 8 6.6z"/></svg></button>
-  </nav>
-
+  <nav class="home-switch" aria-label="精选频道" hidden><button data-home="game">互动</button><button data-home="drama">短剧</button></nav>
+  <nav class="channelbar" id="channelbar" aria-label="剧场导航"></nav>
+  <section id="featuredHome" data-fpb-frame="37:1763" aria-label="互动精选"></section>
+  <section id="discoverHome" aria-label="作品排行"></section>
   <div id="player" data-fpb-frame="1:323">
     <canvas id="stage"></canvas>
     <div id="shade"></div>
@@ -100,6 +99,7 @@
   <section id="gameStage" aria-label="互动影游" hidden></section>
   <section id="profileStage" class="audience-page" hidden aria-label="我的"></section>
   <div id="feedUI">
+    <div class="short-actions" aria-label="作品操作"></div>
     <div id="feedInfo"><p id="workMeta"></p><h1 class="lobby-title"><button id="workTitle" aria-label="从当前进度进入播放器"></button></h1><p id="feedSynopsis"></p><div id="feedControls"></div></div>
     <div id="feedFoot"><button id="feedHint" aria-label="切换到下一部作品"><img id="nextThumb" alt=""><span class="upnext-copy"><small>下一部</small><b id="nextName"></b></span><span class="upnext-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 14 6-6 6 6"/></svg></span></button></div>
   </div>
@@ -126,28 +126,17 @@
     const app = document.getElementById('app');
     if (!params.get('work')) {
       app.setAttribute('data-starting','');
-      if (params.get('channel') === 'game') {
-        app.dataset.channel = 'game';
-        app.dataset.screen = 'hub';
-        document.querySelector('#channelbar [aria-current]').removeAttribute('aria-current');
-        document.querySelector('#channelbar [data-channel="game"]').setAttribute('aria-current','page');
-        document.getElementById('feedUI').hidden = true;
-        document.getElementById('gamePreview').hidden = false;
-        const cards = document.getElementById('gameCards');
-        const placeholder = document.getElementById('libraryPlaceholder');
-        cards.setAttribute('aria-busy','true');
-        for (let i=0; i<6; i++) cards.append(placeholder.content.cloneNode(true));
-      }
+      app.dataset.channel=params.get('channel')==='drama'?'drama':'game';
     }
   }
 </script>
 <script src="story.js"></script>
 <script src="drama-data.js"></script>
-<script src="more-dramas.js"></script>
-<script src="scenes.js"></script>
+<script src="more-dramas.js?v=8d197ec4"></script>
+<script src="scenes.js?v=adc9d758"></script>
 <script src="classic-menu.js?v=7905b922"></script>
 <script src="story-choice.js?v=21584f99"></script>
-<script src="app.js?v=d7097bfb"></script>
-<script src="community.js?v=ab8f3463"></script><script src="game.js?v=5aaa55b9"></script><script src="game-viewport.js?v=71d230c7"></script><script src="cine-rail.js?v=80f0a9be"></script><script src="game-transport.js?v=6a4e0fc7"></script><script src="cine-game.js?v=a4070685"></script><script src="relay-arena.js?v=47968064"></script><script src="relay-game.js?v=7aa86567"></script><script src="anthology-games.js?v=7f0cb67b"></script><script src="native-feed.js?v=c4f84592"></script><script src="shell.js?v=5aeede33"></script>
+<script src="app.js?v=cf54c430"></script>
+<script src="community.js?v=58be7ad6"></script><script src="game.js?v=5aaa55b9"></script><script src="game-viewport.js?v=71d230c7"></script><script src="cine-rail.js?v=80f0a9be"></script><script src="game-transport.js?v=6a4e0fc7"></script><script src="cine-game.js?v=a4070685"></script><script src="relay-arena.js?v=47968064"></script><script src="relay-game.js?v=7aa86567"></script><script src="anthology-games.js?v=7f0cb67b"></script><script src="native-feed.js?v=c4f84592"></script><script src="shell.js?v=2143607b"></script>
 </body>
 </html>

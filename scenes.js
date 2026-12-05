@@ -414,6 +414,7 @@
   };
   const cgIndex = node => node.cg || CG_MAP[node.id] || ((node.col || 0) % 10) + 1;
   function media(workId,node){
+    if(window.FeaturedMedia?.[workId])return {k:cgIndex(node),...window.FeaturedMedia[workId]};
     const k=cgIndex(node), stem=serials.has(workId)?'media/serials/'+workId+'-'+k:'media/'+workId+'-'+k;
     return {k,src:stem+'.mp4',poster:serials.has(workId)?stem+'.jpg':CG_DIR+'cg-'+k+'s.jpg'};
   }

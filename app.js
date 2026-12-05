@@ -268,11 +268,11 @@
       const g = prevGate(main.node);
       const mainBtn = document.createElement('button'); mainBtn.className = 'ec-main';
       const bad=BAD.test(n.tag), goBack=()=>goto(g,N[g].dur,true);
-      mainBtn.innerHTML=svgPlay+'<span>'+(bad?'回到上一个抉择':episode===1?'继续看第 2 集':'看看下一部作品')+'</span>';
-      mainBtn.onclick=bad?goBack:episode===1?()=>window.Theater?.nextEpisode():()=>window.Theater?.recommend();a.append(mainBtn);
+      mainBtn.innerHTML=svgPlay+'<span>'+(bad?'回到上一个抉择':window.DramaStories[workId]?.[episode]?'继续看第 2 集':'看看下一部作品')+'</span>';
+      mainBtn.onclick=bad?goBack:window.DramaStories[workId]?.[episode]?()=>window.Theater?.nextEpisode():()=>window.Theater?.recommend();a.append(mainBtn);
       const row=document.createElement('div');row.className='ec-row';
       const mk=(text,fn)=>{const b=document.createElement('button');b.className='ec-sub';b.textContent=text;b.onclick=fn;row.append(b);};
-      if(!bad)mk('上个抉择',goBack);else mk(episode===1?'继续下集':'下一部',episode===1?()=>window.Theater?.nextEpisode():()=>window.Theater?.recommend());mk('重看',replay);mk('退出',askLeave);
+      if(!bad)mk('上个抉择',goBack);else mk(window.DramaStories[workId]?.[episode]?'继续下集':'下一部',window.DramaStories[workId]?.[episode]?()=>window.Theater?.nextEpisode():()=>window.Theater?.recommend());mk('重看',replay);mk('退出',askLeave);
       a.append(row);
       a.hidden = false;
     } else a.hidden = true;
