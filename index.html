@@ -8,13 +8,27 @@
 <meta name="description" content="天马互动剧场，观看互动剧，或进入一个可玩的故事。">
 <link rel="preload" as="image" href="generated/figma-editable/assets/cg/cg-9s.jpg">
 <link rel="icon" type="image/svg+xml" href="mark.svg">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="drama.css?v=c4c9e3cf"><link rel="stylesheet" href="theater.css?v=a3dc0383"><link rel="stylesheet" href="community.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="cine-game.css"><link rel="stylesheet" href="cine-rail.css?v=ddef2e53"><link rel="stylesheet" href="game-transport.css"><link rel="stylesheet" href="lobby.css"><link rel="stylesheet" href="cinema-secondary.css"><link rel="stylesheet" href="native-feed.css"><link rel="stylesheet" href="five-feed.css"><link rel="stylesheet" href="anthology-games.css"><link rel="stylesheet" href="classic-menu.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="drama.css?v=c4c9e3cf"><link rel="stylesheet" href="theater.css?v=a3dc0383"><link rel="stylesheet" href="community.css"><link rel="stylesheet" href="game.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="cine-game.css"><link rel="stylesheet" href="cine-rail.css?v=lg20261205"><link rel="stylesheet" href="game-transport.css"><link rel="stylesheet" href="lobby.css"><link rel="stylesheet" href="cinema-secondary.css"><link rel="stylesheet" href="native-feed.css"><link rel="stylesheet" href="five-feed.css"><link rel="stylesheet" href="anthology-games.css"><link rel="stylesheet" href="classic-menu.css">
 <link rel="stylesheet" href="audience.css?v=57d094d4">
 <link rel="stylesheet" href="home.css?v=5faf55ba">
-<link rel="stylesheet" href="relay.css?v=08fd76f9">
-<link rel="stylesheet" href="lobby-preview.css?v=8eb61b31"><link rel="stylesheet" href="glass.css?v=7ceee25d"><link rel="stylesheet" href="game-title.css?v=2d80b3e8">
+<link rel="stylesheet" href="relay.css?v=lg20261205">
+<link rel="stylesheet" href="lobby-preview.css?v=8eb61b31"><link rel="stylesheet" href="game-title.css?v=2d80b3e8"><link rel="stylesheet" href="glass.css?v=lg20261205">
 </head>
 <body>
+<svg aria-hidden="true" style="position:fixed;width:0;height:0;pointer-events:none;overflow:hidden">
+  <defs>
+    <filter id="glass" x="-50%" y="-50%" width="200%" height="200%" primitiveUnits="objectBoundingBox">
+      <feImage class="liquid-glass-map" x="-50%" y="-50%" width="200%" height="200%" result="map" preserveAspectRatio="none" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="0.02" result="blur" />
+      <feDisplacementMap in="blur" in2="map" scale="0.8" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+    </filter>
+    <filter id="glass-soft" x="0%" y="0%" width="100%" height="100%" primitiveUnits="objectBoundingBox">
+      <feImage class="liquid-glass-map" x="0%" y="0%" width="100%" height="100%" result="map" preserveAspectRatio="none" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="0.025" result="blur" />
+      <feDisplacementMap in="blur" in2="map" scale="0.05" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+    </filter>
+  </defs>
+</svg>
 
 <main id="app" data-screen="player" data-mode="feed" data-channel="drama">
   <header class="drama-lobby-tools">
@@ -140,6 +154,6 @@
 <script src="classic-menu.js?v=3e8da912"></script>
 <script src="story-choice.js?v=f76b934c"></script>
 <script src="app.js?v=8453c9d5"></script>
-<script src="community.js?v=bed6052d"></script><script src="game.js?v=3fa6228f"></script><script src="game-viewport.js?v=71d230c7"></script><script src="cine-rail.js?v=80f0a9be"></script><script src="game-transport.js?v=6a4e0fc7"></script><script src="cine-game.js?v=75f8e7c2"></script><script src="relay-arena.js?v=47968064"></script><script src="relay-game.js?v=5d060ef9"></script><script src="anthology-games.js?v=85272b31"></script><script src="lobby-preview.js?v=8e02b773"></script><script src="native-feed.js?v=4aa9431b"></script><script src="game-title.js?v=f161d510"></script><script src="shell.js?v=0444289d"></script>
+<script src="community.js?v=bed6052d"></script><script src="game.js?v=lg20261205"></script><script src="game-viewport.js?v=71d230c7"></script><script src="cine-rail.js?v=lg20261205"></script><script src="game-transport.js?v=6a4e0fc7"></script><script src="cine-game.js?v=lg20261205"></script><script src="relay-arena.js?v=47968064"></script><script src="relay-game.js?v=lg20261205"></script><script src="anthology-games.js?v=lg20261205"></script><script src="lobby-preview.js?v=8e02b773"></script><script src="native-feed.js?v=4aa9431b"></script><script src="game-title.js?v=f161d510"></script><script src="shell.js?v=0444289d"></script><script src="liquid-glass.js?v=lg20261205"></script>
 </body>
 </html>

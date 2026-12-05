@@ -23,7 +23,10 @@
     // Earlier saves store the transition out of the rooftop, before FPS had its own marker.
     journey.playedArena ||= journey.phase==='arena' || journey.path.some((id,i)=>
       id==='roof' && ['beacon','dark'].includes(journey.path[i+1]));
-    let reviewingArena=false;
+    journey.playedSync ||= journey.path.includes('sync');
+    journey.playedTune ||= journey.phase==='tune' || journey.path.some((id,i)=>
+      id==='beacon' && ['dawn','dark'].includes(journey.path[i+1]));
+    let reviewingArena=false, reviewingSync=false, reviewingTune=false, reviewCueHits=[false,false,false];
     let stopArena=null, raf=0, loaded=false,lastWrite=0;
     const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:abort.signal});
     root.innerHTML='<section class="relay-game"><video muted playsinline preload="auto"></video><div class="relay-wash"></div><div class="relay-content"></div><div class="relay-track"></div><div class="relay-arena" hidden></div><button class="relay-exit" aria-label="退出影游">‹</button></section>';
@@ -44,7 +47,9 @@
     const cues=[{start:1.0,end:3.0,x:45,y:52,label:'接入终端'},{start:4.0,end:6.2,x:58,y:45,label:'锁定载波'},{start:7.3,end:9.6,x:49,y:50,label:'发送密钥'}];
     let cueIndex=-1,cueButton=null,cueResult=null;
     function updateCue(){
-      if(screen!=='play'||replay||current()!=='sync'||journey.phase!=='film'||!loaded)return;
+      const activeSync = reviewingSync ? (replay==='sync') : (!replay && current()==='sync' && journey.phase==='film');
+      if(screen!=='play'||!activeSync||!loaded)return;
+      const hits=reviewingSync?reviewCueHits:journey.cueHits;
       const t=video.currentTime,index=cues.findIndex(cue=>t>=cue.start&&t<cue.end);
       if(index!==cueIndex){
         cueButton?.remove();cueButton=null;cueIndex=index;
@@ -53,49 +58,64 @@
           b.style.setProperty('--cue-x',cue.x+'%');b.style.setProperty('--cue-y',cue.y+'%');b.setAttribute('aria-label',cue.label);
           b.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="cue-guide" cx="32" cy="32" r="27"/><circle class="cue-clock" cx="32" cy="32" r="27" pathLength="1"/><path d="M24 32h16m-8-8v16"/></svg><span></span>';
           b.querySelector('span').textContent=cue.label;
-          b.onclick=()=>{if(cueIndex!==index||video.currentTime>=cue.end||document.hidden||held||paused)return;journey.cueHits[index]=true;store();updateCue();};ui.append(b);
+          b.onclick=()=>{if(cueIndex!==index||video.currentTime>=cue.end||document.hidden||held||paused)return;hits[index]=true;if(!reviewingSync)store();updateCue();};ui.append(b);
         }
       }
-      if(cueButton){const hit=!!journey.cueHits[index],cue=cues[index];cueButton.disabled=hit;cueButton.classList.toggle('hit',hit);cueButton.style.setProperty('--remain',Math.max(0,(cue.end-t)/(cue.end-cue.start)));if(hit)cueButton.querySelector('span').textContent='已同步';}
-      if(cueResult)cueResult.textContent=journey.cueHits.filter(Boolean).length+' / 3';
+      if(cueButton){const hit=!!hits[index],cue=cues[index];cueButton.disabled=hit;cueButton.classList.toggle('hit',hit);cueButton.style.setProperty('--remain',Math.max(0,(cue.end-t)/(cue.end-cue.start)));if(hit)cueButton.querySelector('span').textContent='已同步';}
+      if(cueResult)cueResult.textContent=hits.filter(Boolean).length+' / 3';
     }
 
     function store(){try{localStorage.setItem(key,JSON.stringify(journey));}catch{}}
     function syncVideo(){
-      if(screen==='play' && !reviewingArena && (replay||journey.phase==='film') && !held && !paused && !document.hidden && loaded)video.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;transport.update();}});
+      if(screen==='play' && !reviewingArena && !reviewingTune && (replay||journey.phase==='film') && !held && !paused && !document.hidden && loaded)video.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;transport.update();}});
       else video.pause();
+    }
+    function startSyncReview(){
+      reviewingTune=false;cancelAnimationFrame(raf);
+      reviewingSync=true;reviewCueHits=[false,false,false];
+      replay='sync';paused=false;load(0);
     }
     const rail=CineRail.mount(railHost,{video,chapters:Object.entries(shots).map(([id,[title,,choices]])=>({id,title,duration:id==='sync'?10.8:6,poster:path(id,'jpg'),choices:choices.map(k=>({id:k,label:shots[k][0]}))})),
       onHold:value=>{held=value;syncVideo();},
-      onPlayNode:()=>startArena(true),
-      onReplay:(id,time)=>{replay=id;paused=false;load(time);},
+      onPlayNode:nodeId=>{
+        if(nodeId==='relay-sync-qte')startSyncReview();
+        else if(nodeId==='relay-tune-qte')calibrate(true,true);
+        else startArena(true);
+      },
+      onReplay:(id,time)=>{reviewingSync=false;reviewingTune=false;cancelAnimationFrame(raf);replay=id;paused=false;load(time);},
       onResume:resumeJourney
     });
     const transport=GameTransport.mount(player,{
-      canControl:()=>screen==='play' && !reviewingArena && !!(replay||journey.phase==='film') && !video.error,
+      canControl:()=>screen==='play' && !reviewingArena && !reviewingTune && !!(replay||journey.phase==='film') && !video.error,
       isPaused:()=>paused,onClosePanel:()=>rail.closeTree(),
       onTapPause:()=>{paused=!paused;syncVideo();transport.update();},
       onHoldStart:()=>{paused=false;syncVideo();},onRate:rate=>video.playbackRate=rate
     });
     function updateRail(){
-      railHost.hidden=screen!=='play'||journey.phase==='arena'||reviewingArena;
+      railHost.hidden=screen!=='play'||journey.phase==='arena'||reviewingArena||reviewingTune;
       if(railHost.hidden)return;
+      const playableNodes=[];
+      if(journey.playedArena)playableNodes.push({after:'roof',id:'relay-fps',title:'屋顶中继 · FPS',tag:'FPS 实战',poster:path('roof','jpg')});
+      if(journey.playedSync||journey.path.includes('sync'))playableNodes.push({after:'sync',id:'relay-sync-qte',title:'密钥交接 · QTE',tag:'定时 QTE',poster:path('sync','jpg')});
+      if(journey.playedTune)playableNodes.push({after:'beacon',id:'relay-tune-qte',title:'渡口灯号 · QTE',tag:'脉冲校准',poster:path('beacon','jpg')});
       rail.update({id:current(),duration:loaded?video.duration:6,time:loaded?video.currentTime:0,path:journey.path,seen:journey.seen,
-        playableNodes:journey.playedArena?[{after:'roof',id:'relay-fps',title:'屋顶中继 · FPS'}]:[],
+        playableNodes,
         quiet:!replay && journey.phase!=='film',
         locked:!replay&&!['film','end'].includes(journey.phase),mode:replay?'replay':'film',replay:!!replay});
     }
     function render(){
       const [title,line]=shots[current()];
-      player.dataset.phase=screen==='home'?'home':replay?'film':journey.phase;
+      player.dataset.phase=screen==='home'?'home':reviewingTune?'tune':replay?'film':journey.phase;
       const titleBlock=(label,heading,body,actions)=>'<section class="relay-caption"><small>'+label+'</small><h2>'+heading+'</h2><p>'+body+'</p><div>'+actions+'</div></section>';
       if(screen==='home'){
         ui.innerHTML=titleBlock('科幻 · 生存冒险','余烬中继',shots.arrival[1],button('start',save?'继续旅程':'开始旅程'))+
           '<a class="relay-credit" href="https://mango.blender.org/sharing/" target="_blank" rel="noopener">影片剪辑自 Tears of Steel · (CC) Blender Foundation | mango.blender.org · CC BY 3.0</a>';
       }else if(video.error){
         ui.innerHTML=titleBlock('镜头加载失败',title,'请重新载入本段镜头。',button('reload','重新载入'));
+      }else if(reviewingTune){
+        // Rendered by calibrate()
       }else if(replay||journey.phase==='film'){
-        if(current()==='sync'&&!replay){cueIndex=-1;cueButton=null;ui.innerHTML='<div class="signal-caption"><span>密钥交接</span><output></output></div>';cueResult=ui.querySelector('output');updateCue();}
+        if(current()==='sync'&&(!replay||reviewingSync)){cueIndex=-1;cueButton=null;ui.innerHTML='<div class="signal-caption"><span>'+(reviewingSync?'游戏节点回玩 · 密钥交接':'密钥交接')+'</span><output></output></div>';cueResult=ui.querySelector('output');updateCue();}
         else ui.innerHTML='<p class="relay-sub">'+line+'</p>';
       }else if(journey.phase==='end'){
         ui.innerHTML=storyEnding(title,'relay',[['retry','回到分岔口'],['restart','重新开始']]);
@@ -128,12 +148,14 @@
       render();
     }
     function go(id){
+      reviewingSync=false;reviewingTune=false;cancelAnimationFrame(raf);
       replay='';paused=false;journey.id=id;journey.phase='film';journey.time=0;
-      if(id==='sync')journey.cueHits=[false,false,false];
+      if(id==='sync'){journey.cueHits=[false,false,false];journey.playedSync=true;}
       journey.path.push(id);journey.seen[id]??=0;
       store();load();
     }
     function resumeJourney(){
+      reviewingSync=false;reviewingTune=false;cancelAnimationFrame(raf);
       replay='';paused=false;load(journey.time);
     }
     function continueReplay(){
@@ -143,9 +165,11 @@
       replay=next;paused=false;load();
     }
     function finishFilm(){
-      if(!loaded || reviewingArena || screen!=='play')return;
+      if(!loaded || reviewingArena || reviewingTune || screen!=='play')return;
+      if(reviewingSync){reviewingSync=false;resumeJourney();return;}
       if(replay){
         if(replay==='roof' && journey.playedArena)startArena(true,continueReplay);
+        else if(replay==='beacon' && journey.playedTune)calibrate(true,true,continueReplay);
         else continueReplay();
         return;
       }
@@ -156,6 +180,7 @@
     }
     function startArena(review,afterReview=resumeJourney){
       if(!arena.hidden)return;
+      reviewingSync=false;reviewingTune=false;cancelAnimationFrame(raf);
       reviewingArena=review;
       video.pause();
       if(!review){journey.phase='arena';journey.playedArena=true;store();}
@@ -169,12 +194,16 @@
         else go(ok?'beacon':'dark');
       });
     }
-    function calibrate(rescue){
-      journey.phase='tune';store();render();
+    function calibrate(rescue,review=false,afterReview=resumeJourney){
+      reviewingSync=false;cancelAnimationFrame(raf);
+      reviewingTune=review;
+      video.pause();
+      if(!review){journey.phase='tune';if(rescue)journey.playedTune=true;store();}
+      render();
       let steps=0,misses=0,elapsed=0,last=0;
       const aim=()=>.5-.5*Math.cos(elapsed*(rescue?[1.9,3.4,3.4][steps]:2.7));
       const note=rescue?'灯号按长、短、短依次亮起。亮点进入光带时确认。':'连续校准两组载波。亮点进入光带时确认。';
-      ui.innerHTML='<section class="relay-caption"><small>信号同步</small><h2>'+(rescue?'渡口灯号':'密钥写入')+'</h2><p>'+note+'</p><div class="relay-meter"><i></i></div><output></output>'+button('pulse','确认脉冲')+'</section>';
+      ui.innerHTML='<section class="relay-caption"><small>'+(review?'游戏节点回玩 · 信号同步':'信号同步')+'</small><h2>'+(rescue?'渡口灯号':'密钥写入')+'</h2><p>'+note+'</p><div class="relay-meter"><i></i></div><output></output>'+button('pulse','确认脉冲')+(review?button('exit-review','返回当前进度'):'')+'</section>';
       const meter=ui.querySelector('.relay-meter i'),output=ui.querySelector('output');
       const target=rescue?3:2;
       function draw(now){
@@ -187,7 +216,9 @@
         if(aim()>=.54 && aim()<=.84)steps++;else misses++;
         elapsed=0;feedback();
         if(steps===target||misses===2){
-          cancelAnimationFrame(raf);go(steps===target?(rescue?'dawn':'archive'):(rescue?'dark':'beacon'));
+          cancelAnimationFrame(raf);
+          if(review){reviewingTune=false;afterReview();}
+          else go(steps===target?(rescue?'dawn':'archive'):(rescue?'dark':'beacon'));
         }
       };
     }
@@ -198,7 +229,7 @@
       if(replay){
         // Completed chapters advance on 'ended'. At a partially watched frontier, rejoin live playback.
         const limit=journey.seen[replay]||0;
-        if(!reviewingArena && replay===journey.id && journey.phase==='film' &&
+        if(!reviewingArena && !reviewingSync && !reviewingTune && replay===journey.id && journey.phase==='film' &&
            limit < video.duration-.05 && video.currentTime>=limit){resumeJourney();return;}
       }
       else if(journey.phase==='film'){journey.time=video.currentTime;journey.seen[current()]=Math.max(journey.seen[current()]||0,journey.time);if(Date.now()-lastWrite>800){lastWrite=Date.now();store();}}
@@ -209,17 +240,19 @@
     listen(player.querySelector('.relay-exit'),'click',()=>{
       if(reviewingArena){
         stopArena?.();stopArena=null;reviewingArena=false;arena.hidden=true;
-        replay='';paused=false;load(journey.time);return;
+        resumeJourney();return;
       }
+      if(reviewingTune||reviewingSync){resumeJourney();return;}
       leave();options.onExit();
     });
     listen(ui,'click',e=>{
       const act=e.target.closest('button')?.dataset.relay;if(!act)return;
+      if(act==='exit-review'){resumeJourney();return;}
       if(act==='start'){
         screen='play';if(['arena','tune'].includes(journey.phase))journey.phase='gate';load(journey.time);
       }else if(act==='reload')load(journey.time);
       else if(act==='deploy')startArena(false);
-      else if(act==='tune'||act==='sos')calibrate(act==='sos');
+      else if(act==='tune'||act==='sos')calibrate(act==='sos',false);
       else if(act==='retry'){
         journey.path.pop();journey.id=journey.path.at(-1)||'arrival';journey.time=journey.seen[journey.id]||0;if(journey.id==='sync'){journey.phase='film';journey.time=0;journey.cueHits=[false,false,false];}else journey.phase='gate';store();load(journey.time);
       }else if(act==='restart'){journey=fresh();store();load();}

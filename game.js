@@ -41,16 +41,38 @@
   function setTransportRate(rate) { if(!ctx)return;const cycle=signalCycle();ctx.transportRate=rate;ctx.signalCycle=cycle;ctx.signalStarted=performance.now();if(signalPlaying()){stopTick();beginSignal();} }
   function setPaused(paused) { if(!ctx)return;ctx.signalCycle=signalCycle();ctx.signalStarted=0;ctx.paused=paused;ctx.frame.classList.toggle('hg-paused',paused);if(paused)stopTick();else beginSignal();if(ctx.transport)ctx.transport.update(); }
   function mountTransport() { if(!ctx||!ctx.root||!window.GameTransport)return;ctx.transport=GameTransport.mount(ctx.root,{canControl:()=>!!ctx&&ctx.screen==='play'&&!ctx.overlay,isPaused:()=>!!ctx?.paused,onClosePanel:()=>ctx?.rail?.closeTree(),onTapPause:()=>{setPaused(!ctx.paused);},onHoldStart:()=>{if(ctx?.paused)setPaused(false);},onRate:setTransportRate}); }
+  const harborGames = {
+    look: { after:'look', id:'hg-look', title:'港区调查 · 互动', tag:'场景探索', poster:media.scene },
+    power: { after:'power', id:'hg-power', title:'配电分配 · 互动', tag:'电力解谜', poster:media.scene },
+    signal: { after:'signal', id:'hg-signal', title:'引航发信 · QTE', tag:'时机 QTE', poster:media.scene }
+  };
   function railMount() {
     if(ctx?.rail || !ctx?.railHost || !window.CineRail)return;
-    ctx.rail=CineRail.mount(ctx.railHost,{chapters:path.map((id,i)=>({id,title:chapters[i],chapter:'第'+['一','二','三'][i]+'章',duration:1,poster:media.scene,choices:[]})),onReplay:id=>{const cp=ctx.book.checkpoints[id];if(!cp)return;ctx.data=clone(cp);ctx.revisit=true;ctx.overlay=null;ctx.paused=false;render();},onResume:()=>{if(ctx.book.current)ctx.data=clone(ctx.book.current);ctx.revisit=false;ctx.paused=false;render();},onHold:h=>{if(!ctx)return;if(h&&!ctx.paused)setPaused(true);else if(!h&&ctx.paused&&!ctx.overlay)requestAnimationFrame(()=>{if(ctx&&!ctx.overlay)setPaused(false);});}});
+    ctx.rail=CineRail.mount(ctx.railHost,{chapters:path.map((id,i)=>({id,title:chapters[i],chapter:'第'+['一','二','三'][i]+'章',duration:1,poster:media.scene,choices:[]})),
+      onPlayNode:nodeId=>{
+        const stage=nodeId.replace(/^hg-/,'');
+        const cp=ctx.book.checkpoints[stage]||ctx.data;
+        if(!cp)return;
+        ctx.data=clone(cp);ctx.data.stage=stage;
+        if(stage==='look'){ctx.data.clues=[];ctx.clue=null;}
+        if(stage==='signal'){ctx.data.route=null;ctx.data.shots=0;ctx.data.outcome=null;}
+        ctx.revisit=true;ctx.overlay=null;ctx.paused=false;render();
+      },
+      onReplay:id=>{const cp=ctx.book.checkpoints[id];if(!cp)return;ctx.data=clone(cp);ctx.revisit=true;ctx.overlay=null;ctx.paused=false;render();},
+      onResume:()=>{if(ctx.book.current)ctx.data=clone(ctx.book.current);ctx.revisit=false;ctx.paused=false;render();},
+      onHold:h=>{if(!ctx)return;if(h&&!ctx.paused)setPaused(true);else if(!h&&ctx.paused&&!ctx.overlay)requestAnimationFrame(()=>{if(ctx&&!ctx.overlay)setPaused(false);});}});
   }
   function railState() {
     if(!ctx?.rail || !ctx.data)return;
     const current=ctx.data.stage;
     const furthest=ctx.revisit&&ctx.book.current?.stage?ctx.book.current.stage:current;
-    const last=path.indexOf(furthest);const seen={};for(let i=0;i<last;i++)if(ctx.book.checkpoints[path[i]])seen[path[i]]=1;
-    ctx.rail.update({id:current,time:0,duration:1,seen,path:path.slice(0,Math.max(last,path.indexOf(current))+1),locked:current==='signal'&&!ctx.revisit,mode:'film',replay:!!ctx.revisit});
+    const last=furthest==='end'?path.length-1:path.indexOf(furthest);
+    const seen={};const playableNodes=[];
+    for(let i=0;i<=last;i++){
+      const st=path[i];
+      if(i<last||furthest==='end'){seen[st]=1;playableNodes.push(harborGames[st]);}
+    }
+    ctx.rail.update({id:current==='end'?'signal':current,time:0,duration:1,seen,path:path.slice(0,Math.max(0,last)+1),playableNodes,locked:current==='signal'&&!ctx.revisit,mode:'film',replay:!!ctx.revisit});
   }
   function close(){generation++;clearTimeout(timer);stopTick();if(cancelLoad)cancelLoad();cancelLoad=null;if(onVis)document.removeEventListener('visibilitychange',onVis);onVis=null;
     if(ctx){ctx.transport?.destroy();ctx.rail?.destroy();ctx.root.removeEventListener('click',onClick);ctx.root.removeEventListener('keydown',onKey);ctx.root.replaceChildren();ctx.root=null;}ctx=null; }

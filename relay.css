@@ -131,8 +131,6 @@ game-choice-side {display:none;}
 .relay-settings .relay-forget {grid-column:1/-1;color:#ffd4ce;}
 .relay-settings b {grid-column:1/-1;font-size:13px;}.relay-settings button {min-height:40px;border-radius:5px;color:#eee;background:#313235;}
 .relay-settings [aria-pressed=true]{color:#241e1d;background:#e9dad0;}
-.cine-rail .cr-playable {flex:0 0 auto;position:relative;z-index:1;align-self:center;height:48px;min-width:85px;display:grid;place-content:center;justify-items:center;gap:2px;color:#c7f4e2;background:#172825;border:1px solid #a9d1bf;border-radius:8px;}
-.cr-playable svg {width:21px;height:20px;}.cr-playable b {font-size:11px;font-weight:600;}
 @container (min-aspect-ratio: 1/1){
  .relay-game[data-phase=end] .relay-wash,
  .relay-game:has(.relay-story-choices) .relay-wash {

@@ -5,6 +5,7 @@
   const fmt = n => [Math.floor(n / 60), Math.floor(n % 60)]
     .map(value => String(value).padStart(2, '0')).join(':');
   const forkIcon = '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h3c3 0 3-4 6-4h3m-9 4c3 0 3 4 6 4h3m-2-10 2 2-2 2m0 4 2 2-2 2"/></svg>';
+  const gameIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6.5h9c2.5 0 3.7 1.8 4.4 5.2l.5 3.4c.3 2.5-1.3 3.4-3 1.8l-2.3-2.1H7.9l-2.3 2.1c-1.7 1.6-3.3.7-3-1.8l.5-3.4C3.8 8.3 5 6.5 7.5 6.5Z"/><path d="M6.3 11.2h4m-2-2v4M15.4 10.4h.01M17.8 12.2h.01"/></svg>';
 
   function mount(host, options = {}) {
     if (!host) return null;
@@ -15,7 +16,10 @@
     root.setAttribute('aria-label', '当前作品剧情轴');
     root.innerHTML = '<div class="cr-top"><button type="button" class="cr-return" hidden>返回当前进度</button></div>' +
       '<div class="cr-base" role="slider" tabindex="0" aria-label="剧情轴，横拖预览，点击展开剧情树或分支" aria-valuemin="0" aria-expanded="false"><canvas></canvas></div>' +
-      '<section class="cr-tree" aria-label="剧情树" hidden><div class="cr-cards" tabindex="0" aria-label="剧情节点，左右拖动预览，下滑收起"><div class="cr-track"></div></div><div class="cr-tray" hidden></div></section>' +
+      '<section class="cr-tree" aria-label="剧情树" hidden>' +
+        '<div class="cr-cards" tabindex="0" aria-label="剧情节点，左右拖动预览，下滑收起"><div class="cr-track"></div></div>' +
+        '<div class="cr-tray" hidden><span class="cr-tray-badge" aria-hidden="true"></span><div class="cr-tray-list"></div></div>' +
+      '</section>' +
       '<div class="cr-preview" hidden><img alt=""><div><strong></strong><p></p><time></time></div></div>';
     host.append(root);
 
@@ -27,11 +31,13 @@
     const cards = find('.cr-cards');
     const track = find('.cr-track');
     const tray = find('.cr-tray');
+    const trayBadge = find('.cr-tray-badge');
+    const trayList = find('.cr-tray-list');
     const preview = find('.cr-preview');
     const back = find('.cr-return');
     const player = host.parentElement;
-    let state = { seen: {}, path: [], id: '', time: 0 };
-    let drag = null, pending = null, trayId = '', treeKey = '', followedId = '';
+    let state = { seen: {}, path: [], id: '', time: 0, playableNodes: [] };
+    let drag = null, pending = null, selected = null, treeKey = '', followedId = '';
     let width = 1, frame = 0, wakeTimer = 0, awakeUntil = 0, ignoreClickUntil = 0;
 
     const video = options.video;
@@ -50,8 +56,8 @@
       if (!playbackFrame && video && !video.paused) playbackFrame = requestAnimationFrame(animatePlayback);
     }
     video?.addEventListener('playing', wakePlayback);
-    const stopEvents = ['pause','ended','waiting','seeking'];
-    for(const name of stopEvents) video?.addEventListener(name,drawBase);
+    const stopEvents = ['pause', 'ended', 'waiting', 'seeking'];
+    for (const name of stopEvents) video?.addEventListener(name, drawBase);
     const locked = () => state.locked || ['decision', 'interaction'].includes(state.mode);
     const duration = id => Math.max(.01, measured.get(id) || Number(clips.get(id)?.duration) || .01);
     const visited = id => id === state.id || Object.hasOwn(state.seen, id);
@@ -60,6 +66,9 @@
     const choices = id => clips.get(id)?.choices || [];
     const choiceId = choice => typeof choice === 'string' ? choice : choice.id;
     const hasFork = id => choices(id).length > 1 && cap(id) >= duration(id) - .12;
+    const gameNodes = () => Array.isArray(state.playableNodes) ? state.playableNodes : [];
+    const findGame = id => gameNodes().find(node => node.id === id);
+    const gamesAfter = id => gameNodes().filter(node => node.after === id);
     const route = () => {
       const known = [...new Set(state.path.filter(id => clips.has(id) && visited(id)))];
       if (clips.has(state.id) && !known.includes(state.id)) known.push(state.id);
@@ -73,7 +82,7 @@
       const gap = 3;
       let frontier = 0;
       const parts = route().map(id => {
-        const part = { id, start: frontier, end: frontier + cap(id), branch: hasFork(id) };
+        const part = { id, start: frontier, end: frontier + cap(id), branch: hasFork(id), games: gamesAfter(id) };
         frontier = part.end;
         return part;
       });
@@ -127,9 +136,25 @@
         ink.arc(x, y, radius, 0, Math.PI * 2);
         ink.fill();
       }
+      function diamond(x, radius, color) {
+        ink.fillStyle = color;
+        ink.beginPath();
+        ink.moveTo(x, y - radius);
+        ink.lineTo(x + radius, y);
+        ink.lineTo(x, y + radius);
+        ink.lineTo(x - radius, y);
+        ink.closePath();
+        ink.fill();
+      }
       for (const part of geo.segments) {
         bar(part.x, part.x2, '#ffffff40');
         bar(part.x, Math.min(part.x2, geo.head), awake ? '#ff2525' : '#fffffff2');
+        if (part.games.length && part.to >= part.end) {
+          const gx = part.branch ? Math.max(part.x + 4, part.x2 - 5) : part.x2 + 1.5;
+          const snapped = part.games.some(node => pending?.snapGame === node.id);
+          if (snapped) diamond(gx, 7.6, '#ffffffcc');
+          diamond(gx, awake ? 5.2 : 2.3, awake && gx <= geo.head + 2 ? '#ff4646' : '#fff');
+        }
         if (part.branch && part.to >= part.end) {
           const x = part.x2 + 1.5;
           if (pending?.snap === part.id) dot(x, 7, '#ffffffcc');
@@ -138,8 +163,8 @@
       }
       const advancing = video && !video.paused && !video.ended && !video.seeking && video.readyState >= 3;
       if (advancing && !locked() && !drag && tree.hidden && back.hidden &&
-          geo.frontier > 0 && Math.abs(geo.time-geo.frontier)<.025 && Math.abs(geo.head-geo.right)<.5) {
-        ['#ffffff3d','#ffffff29','#ffffff1f','#ffffff0f'].forEach((color,i)=>dot(geo.right+11+i*7,2,color));
+          geo.frontier > 0 && Math.abs(geo.time - geo.frontier) < .025 && Math.abs(geo.head - geo.right) < .5) {
+        ['#ffffff3d', '#ffffff29', '#ffffff1f', '#ffffff0f'].forEach((color, i) => dot(geo.right + 11 + i * 7, 2, color));
       }
       dot(geo.head, awake ? 4 : 2.6, '#fff');
       base.setAttribute('aria-valuemax', geo.frontier.toFixed(2));
@@ -171,10 +196,18 @@
       options.onReplay?.(id, time);
     }
 
+    function launchGame(node) {
+      if (locked() || !node) return;
+      showTree(false);
+      options.onPlayNode?.(node.id, node);
+    }
+
     function updateCards() {
       if (tree.hidden) return;
       const path = route();
-      const key = JSON.stringify([path, path.filter(hasFork), state.playableNodes, trayId]);
+      if (selected?.kind === 'fork' && !hasFork(selected.id)) selected = null;
+      if (selected?.kind === 'game' && !findGame(selected.id)) selected = null;
+      const key = JSON.stringify([path, path.filter(hasFork), gameNodes(), selected]);
       if (key !== treeKey) {
         treeKey = key;
         track.replaceChildren();
@@ -189,39 +222,46 @@
           needle.className = 'cr-needle';
           card.append(name, needle);
           track.append(card);
-          for (const node of state.playableNodes || []) {
-            if (node.after !== id) continue;
-            const game = button('cr-playable', '重玩 '+node.title, () => {
-              showTree(false);
-              options.onPlayNode?.(node.id);
+
+          for (const node of gamesAfter(id)) {
+            const isSelected = selected?.kind === 'game' && selected.id === node.id;
+            const game = button('cr-node cr-game', '游戏节点：' + node.title, () => {
+              if (selected?.kind === 'game' && selected.id === node.id) launchGame(node);
+              else openSelection('game', node.id);
             });
             game.dataset.playable = node.id;
-            game.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h8c3 0 4 2 4.8 6l.6 4c.4 3-1.5 4-3.5 2l-2.8-2.6H9L6.1 18c-2 2-3.9 1-3.5-2l.6-4C4 8 5 6 8 6Z"/><path d="M6 11h5m-2.5-2.5v5M15 10h.1m2.5 2h.1"/></svg>';
-            const label=document.createElement('b');
-            label.textContent=node.title;
-            game.append(label);
+            game.title = node.title;
+            game.setAttribute('aria-expanded', String(isSelected));
+            game.innerHTML = gameIcon;
             track.append(game);
           }
+
           if (!hasFork(id)) continue;
-          const fork = button('cr-fork', '查看' + clip.title + '的分支', () => {
-            if (trayId === id) openTray('');
-            else openTray(id);
+          const isSelected = selected?.kind === 'fork' && selected.id === id;
+          const fork = button('cr-node cr-fork', '查看' + clip.title + '的分支', () => {
+            if (selected?.kind === 'fork' && selected.id === id) openSelection('', '');
+            else openSelection('fork', id);
           });
           fork.dataset.fork = id;
-          fork.setAttribute('aria-expanded', String(trayId === id));
+          fork.setAttribute('aria-expanded', String(isSelected));
           fork.innerHTML = forkIcon;
           track.append(fork);
         }
-        tray.replaceChildren();
-        tray.hidden = !trayId;
-        if (trayId) {
-          const main = path[path.indexOf(trayId) + 1];
-          const routes = choices(trayId).slice().sort((a, b) => Number(choiceId(b) === main) - Number(choiceId(a) === main));
+
+        trayList.replaceChildren();
+        tray.hidden = !selected;
+        root.classList.toggle('cr-has-tray', !!selected);
+        if (selected?.kind === 'fork') {
+          tray.dataset.kind = 'fork';
+          trayBadge.innerHTML = forkIcon;
+          const main = path[path.indexOf(selected.id) + 1];
+          const routes = choices(selected.id).slice().sort((a, b) => Number(choiceId(b) === main) - Number(choiceId(a) === main));
           for (const choice of routes) {
             const id = choiceId(choice), clip = clips.get(id), known = visited(id);
             const title = known ? choice.label || clip?.title || id : '未探索分支';
             const row = button('cr-route', title, () => replay(id, 0));
             row.disabled = !known;
+            if (id === main) row.classList.add('cr-route-main');
             const cover = document.createElement('span');
             cover.className = 'cr-route-cover';
             artwork(cover, known ? clip?.poster : '');
@@ -229,9 +269,31 @@
             name.className = 'cr-route-name';
             name.textContent = title;
             const status = document.createElement('small');
-            status.textContent = id === main ? '← 目前主线' : known ? '' : '未解锁';
+            status.textContent = id === main ? '当前主线' : known ? '' : '未解锁';
             row.append(cover, name, status);
-            tray.append(row);
+            trayList.append(row);
+          }
+        } else if (selected?.kind === 'game') {
+          const node = findGame(selected.id);
+          if (node) {
+            tray.dataset.kind = 'game';
+            trayBadge.innerHTML = gameIcon;
+            const meta = document.createElement('div');
+            meta.className = 'cr-game-meta';
+            meta.innerHTML = '<strong></strong><small></small>';
+            meta.querySelector('strong').textContent = node.title;
+            meta.querySelector('small').textContent = node.tag || '游戏节点';
+            const row = button('cr-route cr-route-game', '重新体验 ' + node.title, () => launchGame(node));
+            const cover = document.createElement('span');
+            cover.className = 'cr-route-cover';
+            artwork(cover, node.poster || clips.get(node.after)?.poster || '');
+            const name = document.createElement('span');
+            name.className = 'cr-route-name';
+            name.textContent = '重新体验';
+            const status = document.createElement('small');
+            status.textContent = '进入玩法 ›';
+            row.append(cover, name, status);
+            trayList.append(meta, row);
           }
         }
       }
@@ -246,6 +308,9 @@
       }
       for (const fork of track.querySelectorAll('.cr-fork')) {
         fork.classList.toggle('cr-snapped', pending?.snap === fork.dataset.fork);
+      }
+      for (const game of track.querySelectorAll('.cr-game')) {
+        game.classList.toggle('cr-snapped', pending?.snapGame === game.dataset.playable);
       }
     }
 
@@ -266,7 +331,8 @@
       root.classList.toggle('cr-expanded', open);
       base.setAttribute('aria-expanded', String(open));
       if (!open) {
-        trayId = '';
+        selected = null;
+        root.classList.remove('cr-has-tray');
         followedId = '';
         syncHeight();
         drawBase();
@@ -287,25 +353,42 @@
       else player.style.setProperty('--cr-panel-height', tree.offsetHeight + 'px');
     }
 
-    function openTray(id) {
+    function openSelection(kind, id) {
       if (locked()) return;
-      const previousFocus = document.activeElement?.dataset.fork;
-      trayId = id;
+      const prevAttr = document.activeElement?.dataset.fork
+        ? ['data-fork', document.activeElement.dataset.fork]
+        : document.activeElement?.dataset.playable
+          ? ['data-playable', document.activeElement.dataset.playable]
+          : null;
+      selected = kind && id ? { kind, id } : null;
       showTree(true);
-      if (id) alignTo(id, 'data-fork');
-      if (previousFocus) track.querySelector('[data-fork="' + CSS.escape(previousFocus) + '"]')?.focus({ preventScroll: true });
+      if (selected) alignTo(selected.id, selected.kind === 'game' ? 'data-playable' : 'data-fork');
+      if (prevAttr) track.querySelector('[' + prevAttr[0] + '="' + CSS.escape(prevAttr[1]) + '"]')?.focus({ preventScroll: true });
     }
 
     function locateBase(x, snap = true) {
       const geo = geometry();
       let nearest = null, distance = Infinity;
       for (const part of geo.segments) {
-        const delta = Math.abs(part.x2 + 1.5 - x);
-        if (!snap || !part.branch || part.to < part.end || delta >= distance || delta > (pending?.snap === part.id ? 18 : 13)) continue;
-        nearest = part;
-        distance = delta;
+        if (!snap || part.to < part.end) continue;
+        if (part.games.length) {
+          const gx = part.branch ? Math.max(part.x + 4, part.x2 - 5) : part.x2 + 1.5;
+          const gDelta = Math.abs(gx - x);
+          const gameId = part.games[0].id;
+          if (gDelta < distance && gDelta <= (pending?.snapGame === gameId ? 18 : 13)) {
+            nearest = { id: part.id, time: cap(part.id), snapGame: gameId };
+            distance = gDelta;
+          }
+        }
+        if (part.branch) {
+          const delta = Math.abs(part.x2 + 1.5 - x);
+          if (delta < distance && delta <= (pending?.snap === part.id ? 18 : 13)) {
+            nearest = { id: part.id, time: cap(part.id), snap: part.id };
+            distance = delta;
+          }
+        }
       }
-      if (nearest) return { id: nearest.id, time: cap(nearest.id), snap: nearest.id };
+      if (nearest) return nearest;
       const part = geo.segments.find(segment => x <= segment.x2 + 1.5) || geo.segments.at(-1);
       if (!part) return { id: state.id, time: elapsed() };
       return { id: part.id, time: clamp(part.from - part.start + (x - part.x) / geo.scale, part.from - part.start, part.to - part.start) };
@@ -314,15 +397,24 @@
     function locateCard(clientX) {
       let best = null, distance = Infinity;
       for (const item of track.children) {
-        if (item.dataset.playable) continue;
         const rect = GameViewport.rect(item);
-        const gate = item.dataset.fork;
         const x = rect.left + rect.width / 2;
         const dx = Math.abs(x - clientX);
-        if (gate && dx <= (pending?.snap === gate ? 20 : 16)) {
-          return { id: gate, time: cap(gate), snap: gate };
+        const playable = item.dataset.playable;
+        if (playable) {
+          if (dx <= (pending?.snapGame === playable ? 20 : 16)) {
+            const node = findGame(playable);
+            if (node) return { id: node.after, time: cap(node.after), snapGame: playable };
+          }
+          continue;
         }
-        if (gate) continue;
+        const gate = item.dataset.fork;
+        if (gate) {
+          if (dx <= (pending?.snap === gate ? 20 : 16)) {
+            return { id: gate, time: cap(gate), snap: gate };
+          }
+          continue;
+        }
         const edge = Math.abs(clientX - clamp(clientX, rect.left, rect.right));
         if (edge >= distance) continue;
         const id = item.dataset.clip;
@@ -335,16 +427,18 @@
     function scrub() {
       pending = drag.type === 'base' ? locateBase(drag.x) : locateCard(drag.x);
       if (!pending) return;
-      const { id, time, snap } = pending;
+      const { id, time, snap, snapGame } = pending;
       const clip = clips.get(id);
       if (!clip) return;
+      const gameNode = snapGame ? findGame(snapGame) : null;
       preview.hidden = false;
       const img = preview.querySelector('img');
-      img.hidden = !clip.poster;
-      if (clip.poster && img.getAttribute('src') !== clip.poster) img.src = clip.poster;
-      preview.querySelector('strong').textContent = drag.cancel ? '松手取消' : clip.title;
-      preview.querySelector('p').textContent = drag.cancel ? '' : snap ? '分支节点' : clip.caption || '';
-      preview.querySelector('time').textContent = fmt(time) + ' / ' + fmt(duration(id));
+      const poster = gameNode?.poster || clip.poster;
+      img.hidden = !poster;
+      if (poster && img.getAttribute('src') !== poster) img.src = poster;
+      preview.querySelector('strong').textContent = drag.cancel ? '松手取消' : gameNode ? gameNode.title : clip.title;
+      preview.querySelector('p').textContent = drag.cancel ? '' : gameNode ? '游戏节点 · 松手选中' : snap ? '分支节点' : clip.caption || '';
+      preview.querySelector('time').textContent = gameNode ? (gameNode.tag || '可重新体验') : (fmt(time) + ' / ' + fmt(duration(id)));
       const bounds = GameViewport.rect(root), w = preview.offsetWidth;
       const x = drag.type === 'base' ? drag.x : drag.x - bounds.left;
       preview.style.left = clamp(x - w / 2, 4, Math.max(4, bounds.width - w - 4)) + 'px';
@@ -391,8 +485,8 @@
         ignoreClickUntil = 0;
         const left = GameViewport.rect(base).left;
         drag = {
-          id: event.pointerId, type, left, x: type === 'base' ? GameViewport.point(root,event).x - left : GameViewport.point(root,event).x,
-          originX: GameViewport.point(root,event).x, originY: GameViewport.point(root,event).y, start: geometry().start, moved: false, cancel: false
+          id: event.pointerId, type, left, x: type === 'base' ? GameViewport.point(root, event).x - left : GameViewport.point(root, event).x,
+          originX: GameViewport.point(root, event).x, originY: GameViewport.point(root, event).y, start: geometry().start, moved: false, cancel: false
         };
         if (type === 'base') surface.setPointerCapture(event.pointerId);
         wake();
@@ -400,7 +494,7 @@
       };
       surface.onpointermove = event => {
         if (drag?.id !== event.pointerId || drag.type !== type) return;
-        const dx = GameViewport.point(root,event).x - drag.originX, dy = GameViewport.point(root,event).y - drag.originY;
+        const dx = GameViewport.point(root, event).x - drag.originX, dy = GameViewport.point(root, event).y - drag.originY;
         if (type === 'tree' && !drag.moved && dy > 32 && dy > Math.abs(dx)) {
           ignoreClickUntil = performance.now() + 350;
           clearDrag();
@@ -414,7 +508,7 @@
           frame = requestAnimationFrame(moveAtEdge);
         }
         if (!drag.moved) return;
-        drag.x = type === 'base' ? GameViewport.point(root,event).x - drag.left : GameViewport.point(root,event).x;
+        drag.x = type === 'base' ? GameViewport.point(root, event).x - drag.left : GameViewport.point(root, event).x;
         drag.cancel = dy < -55;
         scrub();
       };
@@ -425,7 +519,8 @@
         clearDrag();
         if (gesture.moved || type === 'base') ignoreClickUntil = performance.now() + 350;
         if (!gesture.cancel && !locked()) {
-          if (hit?.snap) openTray(hit.snap);
+          if (hit?.snapGame) openSelection('game', hit.snapGame);
+          else if (hit?.snap) openSelection('fork', hit.snap);
           else if (gesture.moved && hit) replay(hit.id, hit.time);
           else if (type === 'base') showTree(true);
         }
@@ -492,7 +587,7 @@
     return {
       update(next) {
         if (next.id && Number.isFinite(next.duration) && next.duration > 0) measured.set(next.id, next.duration);
-        state = { ...next, seen: next.seen || {}, path: next.path || [] };
+        state = { ...next, seen: next.seen || {}, path: next.path || [], playableNodes: next.playableNodes || [] };
         root.hidden = !clips.has(state.id);
         root.classList.toggle('cr-locked', !!locked());
         base.setAttribute('aria-disabled', String(!!locked()));
@@ -505,7 +600,7 @@
         wakePlayback();
         drawBase();
         updateCards();
-        if (!tree.hidden && !drag && !trayId && followedId !== state.id) {
+        if (!tree.hidden && !drag && !selected && followedId !== state.id) {
           alignTo(state.id, 'data-clip');
           followedId = state.id;
         }
@@ -519,7 +614,7 @@
         clearDrag();
         clearTimeout(wakeTimer);
         video?.removeEventListener('playing', wakePlayback);
-        for(const name of stopEvents) video?.removeEventListener(name,drawBase);
+        for (const name of stopEvents) video?.removeEventListener(name, drawBase);
         cancelAnimationFrame(playbackFrame);
         resize.disconnect();
         player.removeEventListener('pointerup', closeFromPicture);

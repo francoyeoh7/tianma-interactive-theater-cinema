@@ -15,13 +15,33 @@ function fresh(){return {phase:'film',id:'intro',time:0,seen:{},path:[],clues:[]
 const phases={film:'正在放映',observe:'镜头调查',kit:'选择携带物',touch:'时机判定',end:'行程结束'};
 const endText={bond:['再一次相认','它看见你空着的手。你等到它靠近，再让解开的布带轻轻落在它身边。'],kin:['保留距离','它望了你一眼。你留在原地，让它带着属于自己的故事离开。'],flight:['消失的踪迹','它缩回了头。你的动作来得太急，山谷里只剩下回响。']};
 let G=null,runId=0,stamp=0,frame=0,loadTimer=0;
-function persist(){if(!G||!G.data||G.review)return;G.store.auto=copy(G.data);G.store.modified=Date.now();put(dbkey,G.store);}
-function checkpoint(k){if(G.review)return;G.store.ch[k]=copy(G.data);persist();}
+function persist(){if(!G||!G.data||G.review||G.nodeReview)return;G.store.auto=copy(G.data);G.store.modified=Date.now();put(dbkey,G.store);}
+function checkpoint(k){if(G.review||G.nodeReview)return;G.store.ch[k]=copy(G.data);persist();}
 function phaseName(d){return d?shots[d.id]?.[0]+' · '+(phases[d.phase]||'进行中'):'空存档';}
 function visit(id){if(!G.data.path.includes(id))G.data.path.push(id);}
-function railState(){if(!G?.data||!G.rail)return;let d=G.data, id=G.replay?.id||d.id, v=G.video;
- G.rail.update({id,time:Math.max(0,G.seek??v.currentTime??0),duration:G.lengths[id]||6,seen:d.seen,path:d.path,locked:!G.replay&&['observe','kit','touch'].includes(d.phase),mode:G.replay?'replay':d.phase==='film'?'film':d.phase==='kit'?'decision':d.phase==='end'?'film':'interaction',replay:!!G.replay});}
-function railMount(){if(G.rail||!window.CineRail)return;const branches={tracks:['shelter','approach'],shelter:['tracks','approach'],approach:['rescue','retreat']};G.rail=CineRail.mount(G.railHost,{video:G.video,chapters:Object.keys(shots).map(id=>({id,title:shots[id][0],chapter:chapter[shots[id][1]],poster:art(id),checkpoint:id,duration:G.lengths[id]||7,choices:(branches[id]||[]).map(k=>({id:k,label:shots[k][0]}))})),onReplay:(id,t)=>replayAt(id,t),onResume:()=>resumeLive(),onRestart:id=>requestRestart(id),onHold:h=>{if(!G)return;G.held=h;if(h)G.video.pause();else playCurrent();}});}
+function railNodes(d){
+ const nodes=[];
+ if(d.path.includes('tracks')&&(d.clues.includes('tracks')||d.path.includes('approach')||(d.seen.tracks||0)>=(G.lengths.tracks||6)-.2))nodes.push({after:'tracks',id:'snow-obs-tracks',title:'雪原调查 · 互动',tag:'镜头互动',poster:art('tracks')});
+ if(d.path.includes('shelter')&&(d.clues.includes('shelter')||d.path.includes('approach')||(d.seen.shelter||0)>=(G.lengths.shelter||6)-.2))nodes.push({after:'shelter',id:'snow-obs-shelter',title:'营帐调查 · 互动',tag:'镜头互动',poster:art('shelter')});
+ if(d.path.includes('approach')&&(d.tries>0||d.outcome||d.phase==='touch'||d.phase==='end'))nodes.push({after:'approach',id:'snow-touch-qte',title:'伸手时机 · QTE',tag:'呼吸 QTE',poster:art('approach')});
+ return nodes;
+}
+function playNode(nodeId){
+ if(!G?.data)return;
+ if(!G.nodeReview)G.liveSaved=copy(G.data);
+ G.nodeReview=nodeId;G.replay=null;G.paused=false;G.held=false;G.notice='';
+ G.data=copy(G.liveSaved);
+ if(nodeId==='snow-touch-qte'){
+  G.data.id='approach';G.data.phase='touch';G.data.time=Math.max(0,(G.lengths.approach||6)-.08);
+  G.tickStart=performance.now();source('approach',G.data.time);render();return;
+ }
+ const shot=nodeId==='snow-obs-shelter'?'shelter':'tracks';
+ G.data.id=shot;G.data.phase='observe';G.data.clues=G.data.clues.filter(c=>c!==shot);
+ G.data.time=Math.max(0,(G.lengths[shot]||6)-.08);source(shot,G.data.time);render();
+}
+function railState(){if(!G?.data||!G.rail)return;let d=G.data, src=G.liveSaved||d, id=G.replay?.id||d.id, v=G.video;
+ G.rail.update({id,time:Math.max(0,G.seek??v.currentTime??0),duration:G.lengths[id]||6,seen:src.seen,path:src.path,playableNodes:railNodes(src),locked:!G.replay&&!G.nodeReview&&['observe','kit','touch'].includes(d.phase),mode:G.replay||G.nodeReview?'replay':d.phase==='film'?'film':d.phase==='kit'?'decision':d.phase==='end'?'film':'interaction',replay:!!(G.replay||G.nodeReview)});}
+function railMount(){if(G.rail||!window.CineRail)return;const branches={tracks:['shelter','approach'],shelter:['tracks','approach'],approach:['rescue','retreat']};G.rail=CineRail.mount(G.railHost,{video:G.video,chapters:Object.keys(shots).map(id=>({id,title:shots[id][0],chapter:chapter[shots[id][1]],poster:art(id),checkpoint:id,duration:G.lengths[id]||7,choices:(branches[id]||[]).map(k=>({id:k,label:shots[k][0]}))})),onPlayNode:playNode,onReplay:(id,t)=>replayAt(id,t),onResume:()=>resumeLive(),onRestart:id=>requestRestart(id),onHold:h=>{if(!G)return;G.held=h;if(h)G.video.pause();else playCurrent();}});}
 function currentFilm(){return G.replay?.id||(G.screen==='home'||G.screen==='load'?'intro':G.data?.id||'intro');}
 function canPlay(){return G&&!G.modal&&!G.held&&!G.paused&&!document.hidden&&(G.replay||G.screen==='home'||G.screen==='play'&&G.data?.phase==='film');}
 function playCurrent(){if(canPlay()){G.video.playbackRate=G.transportRate||1;const p=G.video.play();if(p)p.catch(()=>{});}else G.video.pause();}
@@ -50,7 +70,7 @@ function replayAt(id,time){
  source(id,Math.min(time,d.seen[id]||0));
  render();
 }
-function resumeLive(){if(!G?.data)return;G.replay=null;G.held=false;G.paused=false;source(G.data.id,G.data.time||0);render();}
+function resumeLive(){if(!G?.data)return;if(G.liveSaved){G.data=copy(G.liveSaved);G.liveSaved=null;}G.nodeReview=null;G.replay=null;G.held=false;G.paused=false;source(G.data.id,G.data.time||0);render();}
 function requestRestart(id){if(!G?.store.ch[id])return;G.confirm={id,kind:'checkpoint'};modal('confirm');}
 function onTime(){if(!G||!G.data||G.screen!=='play'||G.seek!==null||G.loading)return;let v=G.video,d=G.data;if(G.replay){let limit=d.seen[G.replay.id]||0;if(v.currentTime>=limit-.05){v.pause();if(v.currentTime>limit+.07)v.currentTime=limit;}}else if(d.phase==='film'){d.time=v.currentTime;d.seen[d.id]=Math.max(d.seen[d.id]||0,d.time);if(performance.now()-stamp>900){persist();stamp=performance.now();}}railState();}
 function ended(){if(!G||G.replay||G.modal||G.screen!=='play'||G.data.phase!=='film')return;const d=G.data;d.time=G.video.duration;d.seen[d.id]=d.time;
@@ -58,7 +78,7 @@ function ended(){if(!G||G.replay||G.modal||G.screen!=='play'||G.data.phase!=='fi
  else if(d.id==='approach'){d.phase='touch';G.tickStart=performance.now();}else d.phase='end';checkpoint(d.id+'-choice');persist();render();}
 function examine(key){if(G.data.id!==key||G.data.phase!=='observe')return;let d=G.data;if(!d.clues.includes(key)){d.clues.push(key);d.trust++;}G.notice=observation[key].answer;persist();render();}
 function pickKit(k){const d=G.data;d.kit=k;d.tries=0;G.notice='';enterFilm('approach');}
-function pickResult(){const d=G.data;const phase=performance.now()-G.tickStart;const period=G.prefs.slow?3400:2400;const val=1-Math.abs((phase/period%1)*2-1);const tol=(d.kit==='cloth'?.16:.11)+(d.clues.includes('shelter')?.035:0);const ok=Math.abs(val-.65)<=tol;d.tries++;d.outcome=ok?(d.trust>=2&&d.kit==='cloth'?'bond':'kin'):'flight';if(!G.review)G.store.outcomes[d.outcome]=true;if(G.prefs.haptic)navigator.vibrate?.(ok?30:[30,40,30]);enterFilm(ok?'rescue':'retreat');}
+function pickResult(){const d=G.data;const phase=performance.now()-G.tickStart;const period=G.prefs.slow?3400:2400;const val=1-Math.abs((phase/period%1)*2-1);const tol=(d.kit==='cloth'?.16:.11)+(d.clues.includes('shelter')?.035:0);const ok=Math.abs(val-.65)<=tol;if(G.prefs.haptic)navigator.vibrate?.(ok?30:[30,40,30]);if(G.nodeReview){window.Theater?.toast?.(ok?'时机命中 · 已回到当前进度':'时机偏急 · 已回到当前进度');resumeLive();return;}d.tries++;d.outcome=ok?(d.trust>=2&&d.kit==='cloth'?'bond':'kin'):'flight';if(!G.review)G.store.outcomes[d.outcome]=true;enterFilm(ok?'rescue':'retreat');}
 function modal(m){G.modal=m;G.video.pause();render();}function closeModal(){G.modal=null;if(G.data?.phase==='touch')G.tickStart=performance.now();render();playCurrent();}
 function hidden(){if(!G)return;if(document.hidden){persist();G.video.pause();}else playCurrent();}
 function marker(){const o=observation[G.data.id];const found=G.data.clues.includes(G.data.id);return btn('scan-'+G.data.id,'<i>'+icon(found?'check':'eye')+'</i><span>'+o.object+'</span>','cg-hot','style="left:'+(o.x*100)+'%;top:'+(o.y*100)+'%" aria-label="观察'+o.object+'"');}
@@ -89,7 +109,7 @@ function action(e){let b=e.target.closest('[data-cg]');if(!b||b.disabled||!G)ret
  if(k.startsWith('write-')||k.startsWith('read-')){let [type,id]=k.split('-');if(type==='write'&&!G.store.slots[id]){G.store.slots[id]=copy(G.data);put(dbkey,G.store);render();return;}G.confirm={kind:type,id};modal('confirm');return;}
  if(k.startsWith('visit-')){let cp=G.store.ch[k.slice(6)];if(cp){G.review=true;continueState(cp);}return;}if(k==='resume-live'){resumeLive();return;}if(!G.data)return;
  if(k==='pause'){G.paused=!G.paused;playCurrent();render();return;}if(k.startsWith('scan-')){examine(k.slice(5));return;}if(k.startsWith('camera-')){let id=k.slice(7);G.notice='';if(G.data.seen[id]){G.data.id=id;G.data.phase='observe';seekAt(id,Math.max(0,(G.data.seen[id]||0)-.08));}else enterFilm(id);return;}
- if(k==='to-kit'){G.data.phase='kit';G.notice='';persist();render();return;}if(k.startsWith('kit-')){pickKit(k.slice(4));return;}if(k==='reach'){pickResult();return;}if(k==='retry'){requestRestart('approach-choice');return;}}
+ if(k==='to-kit'){if(G.nodeReview){resumeLive();return;}G.data.phase='kit';G.notice='';persist();render();return;}if(k.startsWith('kit-')){pickKit(k.slice(4));return;}if(k==='reach'){pickResult();return;}if(k==='retry'){requestRestart('approach-choice');return;}}
 function keydown(e){if(e.key!=='Escape'||!G)return;e.stopPropagation();if(G.modal)closeModal();else if(G.screen==='play')modal('menu');}
 function leave(){if(!G)return;const old=G;persist();G=null;runId++;clearTimeout(loadTimer);cancelAnimationFrame(frame);old.rail?.destroy();old.transport?.destroy();old.resize?.disconnect();document.removeEventListener('visibilitychange',hidden);old.root.removeEventListener('click',action);old.root.removeEventListener('keydown',keydown);old.video.pause();old.video.removeAttribute('src');old.video.load();old.root.replaceChildren();}
 function open(root,opt={}){leave();const seq=++runId;root.innerHTML='<section class="cg-game" aria-label="雪线寻踪"><div class="cg-media"><video disablepictureinpicture muted playsinline preload="auto"></video><div class="cg-still"></div><div class="cg-marks"></div></div><div class="cg-tint"></div><div class="cg-controls"></div><div class="cg-railhost"></div></section>';const frame=root.firstElementChild,video=frame.querySelector('video');

@@ -7,34 +7,66 @@ const action=(id,t)=>b(id,t,'an-primary'),p=t=>'<p class="an-copy">'+t+'</p>',h=
 let g=null,token=0,raf=0,timer=0,audio=null;
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f;}catch{return f;}};
 function store(){if(!g||g.review)return;try{localStorage.setItem(g.key,JSON.stringify(g.book));}catch{}}
-function persist(){if(!g?.d||g.replay||g.review)return;g.book.auto=copy(g.d);store();}
+function persist(){if(!g?.d||g.replay||g.review||g.nodeReview)return;g.book.auto=copy(g.d);store();}
 function initial(){return {phase:'film',clip:'intro',time:0,path:['intro'],seen:{},heard:[],order:[],angle:0,aligned:false,species:[],idguess:'',sample:'',flash:'',outcome:null};}
+const gameMeta={
+ echo:{first:['敲击岩层 · 解谜','声学解谜'],second:['道岔调度 · 解谜','轨道解谜']},
+ orbit:{first:['天线校准 · 互动','视角校准'],second:['光窗曝光 · QTE','时机 QTE']},
+ tide:{first:['潮池观察 · 互动','场景探索'],second:['标本封存 · 互动','采样判定']}
+};
 function tone(hz,duration){if(!g.prefs.sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.value=hz;v.gain.setValueAtTime(.0002,t);v.gain.exponentialRampToValueAtTime(.09,t+.012);v.gain.exponentialRampToValueAtTime(.0002,t+duration);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+duration+.02);}catch{}}
 function film(id,t=0){if(!g)return;const v=g.v;clearTimeout(timer);g.error=false;g.loading=true;g.seek=t;g.frame.style.setProperty('--scene','url("'+asset(g.id,id,'jpg')+'")');v.poster=asset(g.id,id,'jpg');v.muted=!g.prefs.sound||g.screen!=='play';v.loop=false;g.activeClip=id;if(v.getAttribute('src')!==asset(g.id,id,'mp4')){v.src=asset(g.id,id,'mp4');v.load();}else if(v.readyState>=2){meta();ready();return;}else v.load();timer=setTimeout(fail,18000);}
 function meta(){if(!g)return;let t=Math.max(0,Math.min(g.seek||0,Math.max(0,g.v.duration-.035)));if(Math.abs(g.v.currentTime-t)>.045)g.v.currentTime=t;if(Number.isFinite(g.v.duration))g.lens[g.activeClip]=g.v.duration;}
 function ready(){if(!g)return;clearTimeout(timer);g.error=false;g.loading=false;if(g.screen==='loading'){if(g.enterStory){g.enterStory=false;if(g.book.auto){restore(g.book.auto);return;}g.d=initial();g.screen='play';jump('intro');return;}g.screen='home';}render();play();}
 function fail(){if(!g)return;clearTimeout(timer);g.loading=false;g.error=true;g.v.pause();render();}
 function play(){if(!g)return;const allow=g.screen==='play'&&!g.sheet&&!g.hold&&!g.paused&&!g.error&&!document.hidden&&(g.replay||g.d.phase==='film');if(allow)g.v.play().catch(()=>{});else g.v.pause();}
-function mark(id){if(!g.d.path.includes(id))g.d.path.push(id);if(!g.review)g.book.points[id]=copy(g.d);persist();}
-function jump(id){g.d.phase='film';g.d.clip=id;g.d.time=0;g.d.flash='';g.replay=null;g.paused=false;g.hold=false;mark(id);film(id);render();}
-function finish(ok){g.d.outcome=ok?'good':'bad';jump(g.d.outcome);}
+function mark(id){if(!g.d.path.includes(id))g.d.path.push(id);if(!g.review&&!g.nodeReview)g.book.points[id]=copy(g.d);persist();}
+function jump(id){if(g.nodeReview){window.Theater?.toast?.('玩法完成 · 已回到当前进度');resumeLive();return;}g.d.phase='film';g.d.clip=id;g.d.time=0;g.d.flash='';g.replay=null;g.paused=false;g.hold=false;mark(id);film(id);render();}
+function finish(ok){if(g.nodeReview){window.Theater?.toast?.(ok?'操作成功 · 已回到当前进度':'操作结束 · 已回到当前进度');resumeLive();return;}g.d.outcome=ok?'good':'bad';jump(g.d.outcome);}
 function afterFilm(){if(!g||g.screen!=='play'||g.sheet||g.replay||g.d.phase!=='film')return;let d=g.d;d.time=g.v.duration;d.seen[d.clip]=d.time;d.phase=d.clip==='intro'?'first':d.clip==='mid'?'second':'end';if(d.phase==='second'){g.clock=performance.now();if(!g.review)g.book.points.puzzle=copy(d);}persist();render();}
 function tick(){if(!g||g.screen!=='play'||g.loading||!g.d)return;let d=g.d;if(g.replay){const cap=d.seen[g.replay]||0;if(g.v.currentTime>=cap-.025){g.v.pause();if(g.v.currentTime>cap+.05)g.v.currentTime=cap;}}else if(d.phase==='film'){d.time=g.v.currentTime;d.seen[d.clip]=Math.max(d.seen[d.clip]||0,d.time);if(Date.now()-g.wrote>900){g.wrote=Date.now();persist();}}updateRail();}
-function updateRail(){if(!g?.d||g.screen!=='play')return;if(!g.rail&&window.CineRail){g.rail=CineRail.mount(g.railHost,{video:g.v,chapters:ids.map((id,i)=>({id,title:g.spec.chapter[i],chapter:i<2?'第'+['一','二'][i]+'章':'结局',poster:asset(g.id,id,'jpg'),duration:5,checkpoint:id,choices:id==='intro'&&g.id==='echo'?[{id:'mid',label:g.spec.chapter[1]},{id:'bad',label:g.spec.chapter[3]}]:id==='mid'?[{id:'good',label:g.spec.chapter[2]},{id:'bad',label:g.spec.chapter[3]}]:[]})),onReplay:replayAt,onResume:resumeLive,onRestart:id=>confirmPoint(id),onHold:hold=>{g.hold=hold;play();}});}const d=g.d;g.rail?.update({id:g.replay||d.clip,time:g.loading?g.seek:g.v.currentTime,duration:g.lens[g.activeClip]||5,seen:d.seen,path:d.path,locked:!g.replay&&['first','second'].includes(d.phase),mode:g.replay?'replay':d.phase==='film'?'film':'interaction',replay:!!g.replay});}
+function railNodes(d){
+ const meta=gameMeta[g.id];if(!meta)return [];
+ const nodes=[];
+ if(d.path.includes('mid')||d.phase==='first'||d.phase==='second'||d.phase==='end'||(d.seen.intro||0)>=(g.lens.intro||5)-.2){
+  nodes.push({after:'intro',id:'an-first',title:meta.first[0],tag:meta.first[1],poster:asset(g.id,'intro','jpg')});
+ }
+ if(d.phase==='second'||d.phase==='end'||d.outcome){
+  nodes.push({after:'mid',id:'an-second',title:meta.second[0],tag:meta.second[1],poster:asset(g.id,'mid','jpg')});
+ }
+ return nodes;
+}
+function playNode(nodeId){
+ if(!g?.d)return;
+ if(!g.nodeReview)g.liveBackup=copy(g.d);
+ g.nodeReview=nodeId;g.replay=null;g.paused=false;g.hold=false;
+ g.d=copy(g.liveBackup);
+ if(nodeId==='an-first'){
+  g.d.clip='intro';g.d.phase='first';g.d.heard=[];g.d.angle=0;g.d.species=[];g.d.flash='';
+  film('intro',Math.max(0,(g.lens.intro||5)-.08));
+ }else{
+  g.d.clip='mid';g.d.phase='second';g.d.order=[];g.d.sample='';g.d.flash='';g.clock=performance.now();
+  film('mid',Math.max(0,(g.lens.mid||5)-.08));
+ }
+ render();
+}
+function updateRail(){if(!g?.d||g.screen!=='play')return;if(!g.rail&&window.CineRail){g.rail=CineRail.mount(g.railHost,{video:g.v,chapters:ids.map((id,i)=>({id,title:g.spec.chapter[i],chapter:i<2?'第'+['一','二'][i]+'章':'结局',poster:asset(g.id,id,'jpg'),duration:5,checkpoint:id,choices:id==='intro'&&g.id==='echo'?[{id:'mid',label:g.spec.chapter[1]},{id:'bad',label:g.spec.chapter[3]}]:id==='mid'?[{id:'good',label:g.spec.chapter[2]},{id:'bad',label:g.spec.chapter[3]}]:[]})),onPlayNode:playNode,onReplay:replayAt,onResume:resumeLive,onRestart:id=>confirmPoint(id),onHold:hold=>{g.hold=hold;play();}});}const d=g.d,src=g.liveBackup||d;g.rail?.update({id:g.replay||d.clip,time:g.loading?g.seek:g.v.currentTime,duration:g.lens[g.activeClip]||5,seen:src.seen,path:src.path,playableNodes:railNodes(src),locked:!g.replay&&!g.nodeReview&&['first','second'].includes(d.phase),mode:g.replay||g.nodeReview?'replay':(d.phase==='film'||d.phase==='end')?'film':'interaction',replay:!!(g.replay||g.nodeReview)});}
 function replayAt(id,time){
  const d=g.d;
- if(!g.replay&&d.phase==='film'&&g.activeClip===d.clip&&!g.loading){
+ if(!g.replay&&!g.nodeReview&&d.phase==='film'&&g.activeClip===d.clip&&!g.loading){
   d.time=g.v.currentTime;
   d.seen[d.clip]=Math.max(d.seen[d.clip]||0,d.time);
  }
- if(id!==d.clip&&!Object.hasOwn(d.seen,id))return;
+ if(g.liveBackup){g.d=copy(g.liveBackup);g.liveBackup=null;}
+ g.nodeReview=null;
+ if(id!==g.d.clip&&!Object.hasOwn(g.d.seen,id))return;
  persist();
  g.replay=id;
  g.paused=false;
- film(id,Math.min(time,d.seen[id]||0));
+ film(id,Math.min(time,g.d.seen[id]||0));
  render();
 }
-function resumeLive(){g.replay=null;g.hold=false;g.paused=false;film(g.d.clip,g.d.time);render();}
+function resumeLive(){if(g.liveBackup){g.d=copy(g.liveBackup);g.liveBackup=null;}g.nodeReview=null;g.replay=null;g.hold=false;g.paused=false;film(g.d.clip,g.d.time);render();}
 function restore(d,review=false){g.d=copy(d);g.screen='play';g.review=review;g.replay=null;g.sheet=null;g.hold=false;g.paused=false;g.clock=performance.now();film(g.d.clip,g.d.time);render();}
 function confirmPoint(id){if(!g.book.points[id])return;g.confirm=id;g.sheet='confirm';play();render();}
 function signalLevel(){const t=((performance.now()-g.clock)/(g.prefs.slow?3600:2500))%1;return 1-Math.abs(2*t-1);}
