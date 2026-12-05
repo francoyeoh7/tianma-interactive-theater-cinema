@@ -1,6 +1,6 @@
 #app { --dock:calc(58px + env(safe-area-inset-bottom)); }
 #app[data-mode=feed] #channelbar {
-  position:absolute; inset:auto 0 0; width:100%; height:var(--dock); display:grid; grid-template-columns:repeat(5,1fr);
+  position:absolute; inset:auto 0 0; width:100%; height:var(--dock); display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
   padding:0 max(8px,calc((100% - 540px)/2)) env(safe-area-inset-bottom); gap:0; align-items:center;
   background:#101015; border:0; border-top:1px solid #ffffff12; z-index:34;
 }
@@ -9,7 +9,7 @@
 #app #channelbar button::after,#app #channelbar #lobbyMore { display:none; }
 #channelbar svg,.poster-row svg,.shelf-empty svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round; }
 #channelbar [aria-current] svg { fill:#ffffff24;stroke-width:2.1; }
-#app[data-mode=feed] #gamePreview,#app[data-mode=feed] #rankStage { bottom:var(--dock);padding-top:calc(22px + var(--safet)); }
+#app[data-mode=feed] #gamePreview { bottom:var(--dock);padding-top:calc(22px + var(--safet)); }
 #dramaFeed :is(#feedFoot,[data-lobby-part=feedFoot]) { display:none!important; }
 #app[data-mode=feed] #dramaFeed :is(#feedInfo,[data-lobby-part=feedInfo]) {
   position:absolute;inset:auto 14px calc(var(--dock) + 12px);width:auto;max-width:520px;height:auto;margin:auto;

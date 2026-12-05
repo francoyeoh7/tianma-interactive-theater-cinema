@@ -1068,9 +1068,14 @@
   function classicMenu(initial){
     closeOverlay();video.pause();remember();save();
     set.choiceSide=choicePlacement.side;
-    const api={close:closeOverlay, prefs:set, setPref(key,value){if(key==='choiceSide')choicePlacement.set(value);set[key]=value;applyPrefs();persist(prefKey,set);vibrate(6);},chapters,replay,episodes(){closeOverlay();window.Theater?.episodes();},toast,
+    const api={close:closeOverlay, episode, prefs:set, setPref(key,value){if(key==='choiceSide')choicePlacement.set(value);set[key]=value;applyPrefs();persist(prefKey,set);vibrate(6);},chapters,replay,episodes(){closeOverlay();window.Theater?.episodes();},toast,
       slots(){return [mem.last,...(mem.saves||[mem.bookmark||null,null,null])];},store(i){mem.saves ||= [mem.bookmark||null,null,null];mem.saves[i]={node:main.node,t:main.t,ts:Date.now()};mem.bookmark=mem.saves[i];save();toast('已存入「存档 '+(i+1)+'」');},
-      load(s){if(!N[s.node])return;closeOverlay();goto(s.node,s.t||0,true);},cover(id){return Scenes.media(workId,N[id]).poster;},describe(s){return S.chap(s.node)+' · '+formatTime(s.t||0);},endings(){return S.endings.map(id=>({...N[id],unlocked:mem.ends.includes(id)}));},count(){return mem.ends.length+' / '+NEND;},reset(){closeOverlay();mem=emptyMem();goto('open',0,true);toast('已清除本集观看记录');}};
+      load(s){if(!N[s.node])return;closeOverlay();goto(s.node,s.t||0,true);},cover(id){return Scenes.media(workId,N[id]).poster;},describe(s){return S.chap(s.node)+' · '+formatTime(s.t||0);},endings(){return S.endings.map(id=>({...N[id],unlocked:mem.ends.includes(id)}));},count(){return mem.ends.length+' / '+NEND;},reset(){
+        closeOverlay();closePanel();loadSerial++;playRequest=false;picking=false;locked=false;endFast();hideHud();
+        previews.delete(slot());mem=emptyMem();
+        if(inLobbyPreview){persist(slot(),mem);previews.set(slot(),mem);}
+        goto('open',0,true);toast('已删除本集观看记忆');
+      }};
     overlay=window.ClassicMenu.create(initial,api);$('player').append(overlay);
   }
   function settings(){classicMenu('settings');}

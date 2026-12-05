@@ -25,28 +25,18 @@
     let reviewingArena=false;
     let stopArena=null, raf=0, loaded=false,lastWrite=0;
     const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal:abort.signal});
-    root.innerHTML='<section class="relay-game"><video muted playsinline preload="auto"></video><div class="relay-wash"></div><div class="relay-content"></div><div class="relay-track"></div><div class="relay-arena" hidden></div><button class="relay-rotate" aria-label="切换横竖屏" title="切换横竖屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="3" width="10" height="16" rx="2" transform="rotate(32 12 12)"/><path d="M3 10a9 9 0 0 1 5-7M2 6l1 4 4-1m14 5a9 9 0 0 1-5 7m6-3-1-4-4 1"/></svg></button><button class="relay-exit" aria-label="退出影游">‹</button></section>';
+    root.innerHTML='<section class="relay-game"><video muted playsinline preload="auto"></video><div class="relay-wash"></div><div class="relay-content"></div><div class="relay-track"></div><div class="relay-arena" hidden></div><button class="relay-exit" aria-label="退出影游">‹</button></section>';
     const player=root.firstElementChild,video=player.querySelector('video'),ui=player.querySelector('.relay-content');
     const railHost=player.querySelector('.relay-track'),arena=player.querySelector('.relay-arena');
     const button=(act,label)=>'<button data-relay="'+act+'">'+label+'</button>';
-    const rotate=player.querySelector('.relay-rotate');
-    const applySize=()=>{
-      const turned=player.classList.contains('relay-turned');
-      player.style.width=(turned?root.clientHeight:root.clientWidth)+'px';
-      player.style.height=(turned?root.clientWidth:root.clientHeight)+'px';
-    };
-    const viewport=new ResizeObserver(applySize);
-    viewport.observe(root);
-    const orientation=matchMedia('(orientation:landscape)');
-    listen(orientation,'change',()=>{player.classList.remove('relay-turned');applySize();});
-    listen(rotate,'click',()=>{player.classList.toggle('relay-turned');applySize();});
     const settings=document.createElement('details');
     settings.className='relay-settings';
-    settings.innerHTML='<summary aria-label="播放设置" title="播放设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></summary><div role="group" aria-label="横屏选项位置"><b>横屏选项位置</b><button data-side="left">左侧</button><button data-side="right">右侧</button></div>';
+    settings.innerHTML='<summary aria-label="播放设置" title="播放设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></summary><div role="group" aria-label="横屏选项位置"><b>横屏选项位置</b><button data-side="left">左侧</button><button data-side="right">右侧</button><button class="relay-forget" type="button">删除观看记忆-测试</button></div>';
     player.append(settings);
     const refreshSide=()=>{for(const item of settings.querySelectorAll('[data-side]'))item.setAttribute('aria-pressed',String(item.dataset.side===choicePlacement.side));};
     refreshSide();
     listen(settings,'click',event=>{
+      if(event.target.closest('.relay-forget')){options.onDeleteMemory(key);return;}
       const side=event.target.closest('[data-side]')?.dataset.side;
       if(side){choicePlacement.set(side);refreshSide();settings.open=false;}
     });
@@ -214,7 +204,7 @@
       }else if(act==='restart'){journey=fresh();store();load();}
       else if(shots[act])go(act);
     });
-    teardown=()=>{viewport.disconnect();if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
+    teardown=()=>{if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
     screen='play';if(['arena','tune'].includes(journey.phase))journey.phase='gate';load(journey.time);
   }
   function leave(){const fn=teardown;teardown=null;fn?.();}
