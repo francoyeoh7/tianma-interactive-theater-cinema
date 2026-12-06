@@ -22,7 +22,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: clip;
+  overflow: hidden;
   scroll-snap-align: start;
   scroll-snap-stop: always;
   isolation: isolate;
@@ -32,12 +32,16 @@
 #dramaFeed .slide-stage {
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: #080909 center / cover no-repeat;
   overflow: hidden;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 #dramaFeed .slide-video {
   position: absolute;
   inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -48,25 +52,30 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
   background:
     linear-gradient(180deg, rgba(4, 5, 6, 0.56) 0%, transparent 24%, transparent 46%, rgba(6, 7, 8, 0.42) 64%, rgba(6, 7, 8, 0.88) 86%, rgba(8, 8, 10, 0.96) 100%);
 }
 #dramaFeed .trailer-touch {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   touch-action: pan-y;
 }
 
-/* Live #feedUI and non-active .feed-passive-ui share 100% identical geometry inside their own .drama-page */
+/* Live #feedUI and non-active .feed-passive-ui share 100% identical geometry AND explicit GPU layer promotion above iOS AVPlayerLayer */
 #dramaFeed #feedUI,
 #dramaFeed .feed-passive-ui {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 10;
   pointer-events: none;
   display: block;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
 }
 #dramaFeed #feedUI :is(button, input) {
   pointer-events: auto;
@@ -83,12 +92,18 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 #dramaFeed .lobby-title {
   padding-inline: 12px;
   margin-bottom: 4px;
   display: flex;
   align-items: center;
+  position: relative;
+  z-index: 12;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 #dramaFeed :is(#workTitle, [data-lobby-part=workTitle]) {
   display: block;
@@ -101,6 +116,10 @@
 #dramaFeed :is(#feedSynopsis, [data-lobby-part=feedSynopsis]) {
   padding-inline: 12px;
   margin-bottom: 10px;
+  position: relative;
+  z-index: 12;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
   font: 400 15px/22px var(--ui-font);
   color: rgba(255, 255, 255, 0.76);
   white-space: nowrap;
@@ -135,10 +154,13 @@
   position: absolute;
   right: 14px;
   bottom: calc(var(--dock) + 148px);
+  z-index: 12;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 18px;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 #dramaFeed .short-action {
   width: 48px;
