@@ -21,8 +21,10 @@
   for(const [id,name,genre,short,eps] of serials)works[id]={name,genre,author:'天马剧场',short,desc:short,eps,poster:'media/serials/'+id+'-1.jpg'};
   for(const [id,name,genre,desc] of newGames){const poster='media/anthology/'+id+'-poster.jpg';works[id]={name,genre,author:'天马剧场',game:true,poster,banner:poster,pv:'media/anthology/'+id+'-pv.mp4',desc};}
   works.relay={name:'余烬中继',genre:'科幻 · 生存冒险',author:'天马剧场',game:true,poster:'media/relay/arrival.jpg',banner:'media/relay/arrival.jpg',pv:'media/relay/arrival.mp4',desc:'风暴封住河面。穿过屋顶中继阵列，或潜入机房取回密钥，为最后一班渡船打开通路。'};
+  works.mask={name:'假面破局',genre:'动作 · 实时 QTE',author:'天马剧场',game:true,poster:'media/mask/confront.jpg',banner:'media/mask/confront.jpg',pv:'media/mask/act1.mp4',desc:'冷光回廊里白面人挡住去路。化解旋身偷袭，在息间思索中定下破局之策，迎战六段实时双环贴合 QTE 死斗。'};
   const images='generated/figma-editable/assets/images/',videos='generated/figma-editable/assets/videos/';
   window.FeaturedMedia={
+    mask:{poster:'media/mask/confront.jpg',src:'media/mask/act1.mp4'},
     quarry:{poster:images+'1-690-画面-video-01-02e5e57e.jpg',src:videos+'hero-1.mp4'},
     detroit:{poster:images+'1-625-画面-detroit-b9eeac95.jpg',src:videos+'hero-2.mp4'},
     untildawn:{poster:images+'1-531-画面-untildawn-05d058b2.jpg',src:videos+'hero-5.mp4'},
@@ -43,8 +45,8 @@
     ['truecolors','奇异人生：本色','青春 · 超能力','1-436-画面-truecolorsCover-8909d25e.jpg','看见他人的情绪色彩，做出属于你的抉择。'],
     ['erica','艾丽卡','悬疑 · 惊悚','1-450-画面-ericaCover-04c42bc3.jpg','一场无法预知的追逐，真相就在你的指尖。']
   ])works[id]={name,genre,desc,poster:images+cover,eps:[],catalog:true};
-  const dramas=['deadcity','metro','woods',...serials.map(x=>x[0]),'quarry','wolf','walking','detroit','untildawn'],games=['relay','sintel','harbor',...newGames.map(x=>x[0])];
-  function gameEngine(id){return id==='relay'?window.RelayGame:id==='sintel'?window.CinemaGame:id==='harbor'?window.Game:window.AnthologyGame;}
+  const dramas=['deadcity','metro','woods',...serials.map(x=>x[0]),'quarry','wolf','walking','detroit','untildawn'],games=['mask','relay','sintel','harbor',...newGames.map(x=>x[0])];
+  function gameEngine(id){return id==='mask'?window.MaskGame:id==='relay'?window.RelayGame:id==='sintel'?window.CinemaGame:id==='harbor'?window.Game:window.AnthologyGame;}
   const paths={share:'<path d="M14 4l7 6-7 6v-4c-5.2 0-8.6 2-11 6 0-7.5 4.2-11 11-11z"/>',play:'<path d="M6.5 4.5 19 12 6.5 19.5z" fill="currentColor" stroke="none"/>',pause:'<path d="M8 5v14m8-14v14" stroke-width="3.3"/>',list:'<rect x="3" y="4" width="18" height="5" rx="1.4"/><path d="M3 13h18M3 18h13"/>',heart:'<path d="M20.5 5.5a5.4 5.4 0 0 0-7.5 0L12 6.6l-1-1.1a5.4 5.4 0 0 0-7.5 7.6L12 21l8.5-7.9a5.4 5.4 0 0 0 0-7.6Z"/>',comment:'<path d="M21 11.3c0 4.9-4 8.4-9 8.4-1.4 0-2.6-.2-3.8-.7l-5.2 2 1.4-4.7A8.2 8.2 0 0 1 3 11.3c0-4.7 4-8 9-8s9 3.3 9 8Z"/><path d="M8 10h8m-8 3h5"/>',save:'<path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z"/>',arrow:'<path d="m9 5 7 7-7 7"/>',back:'<path d="m14 5-7 7 7 7"/>',up:'<path d="m5 15 7-7 7 7"/>',volume:'<path d="M3 10h4l5-4v12l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',mute:'<path d="M3 10h4l5-4v12l-5-4H3zM16 9l6 6m0-6-6 6"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',replay:'<path d="M4 10a8.5 8.5 0 1 1 1.3 7M4 4v6h6"/>',dots:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'};
   function icon(name,fill=false){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>';}
   const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;if(text)n.textContent=text;return n;};
@@ -69,7 +71,7 @@
   function updateVisibleCard(){if(channel!=='library'||mode!=='feed'||document.hidden||!$('tmSheet').hidden){pausePreviews();return;}const sc=$('gamePreview').getBoundingClientRect(),nav=$('channelbar').getBoundingClientRect(),top=sc.top;let best=null,area=0;for(const [id,c] of videoCards){if(!c.card.isConnected)continue;const r=c.frame.getBoundingClientRect(),visible=Math.max(0,Math.min(nav.top,sc.bottom,r.bottom)-Math.max(top,r.top));if(visible>area){area=visible;best=id;}}if(best)activeCard=best;for(const [id,c] of videoCards)if(id!==best)c.video.pause();if(best&&area>42)playCard(best);}
   function requestCardUpdate(){if(cardFrame)return;cardFrame=requestAnimationFrame(()=>{cardFrame=0;updateVisibleCard();});}
   const collections={
-    all:games,film:['relay','sintel'],short:dramas,mini:['harbor','echo','orbit','tide']
+    all:games,film:['mask','relay','sintel'],short:dramas,mini:['harbor','echo','orbit','tide']
   };
   let libraryFrame=0,filter='all';
   function displayCollection(){
@@ -148,7 +150,7 @@
         toast('已删除《'+works[id].name+'》的观看记忆');
       }
     };
-    if(id==='sintel'||id==='harbor'||id==='relay')api.open($('gameStage'),opts);
+    if(id==='sintel'||id==='harbor'||id==='relay'||id==='mask')api.open($('gameStage'),opts);
     else api.open(id,$('gameStage'),opts);
   }
   function switchChannel(ch){
@@ -185,9 +187,9 @@
   function details(id){if(!works[id])return;closeSheet();if(mode!=='detail')detailReturn=mode==='viewer'?'viewer':'feed';detailId=id;mode='detail';sync();}
   function renderGameDetail(stage,id) {
     const w=works[id];
-    const stems=id==='relay'?['arrival','roof','vault','beacon']:id==='sintel'?['hero','tracks','shelter','approach']:['intro','mid','good','bad'];
+    const stems=id==='mask'?['confront','think','duel','finisher']:id==='relay'?['arrival','roof','vault','beacon']:id==='sintel'?['hero','tracks','shelter','approach']:['intro','mid','good','bad'];
     const stills=id==='harbor'?[w.poster,w.banner]:stems.map(stem=>
-      id==='relay'||id==='sintel'?'media/'+id+'/'+stem+'.jpg':'media/anthology/'+id+'-'+stem+'.jpg');
+      id==='mask'||id==='relay'||id==='sintel'?'media/'+id+'/'+stem+'.jpg':'media/anthology/'+id+'-'+stem+'.jpg');
     const hero=el('div','gd-hero'), image=el('img','gd-still'), strip=el('div','gd-strip');
     image.alt=w.name+'剧照';image.src=stills[0];
     const top=el('nav','gd-top');
@@ -277,7 +279,7 @@
   }
   function createFeaturedHome(){
     const host=$('featuredHome'),hero=el('section','feature-hero'),viewport=el('div','hero-window'),strip=el('div','hero-strip'),copy=el('div','feature-copy'),controls=el('div','feature-controls'),dots=el('div','hero-pages'),grid=el('div','feature-grid');
-    const ids=['quarry','detroit','wolf','walking','untildawn'];let index=0,active=false,onscreen=true,dragging=false,frame=0,epoch=0;
+    const ids=['mask','quarry','detroit','wolf','walking','untildawn'];let index=0,active=false,onscreen=true,dragging=false,frame=0,epoch=0;
     const badge=el('img','feature-badge');badge.alt='编辑精选';badge.src=images+'1-725-编辑精选标记-淡金麦穗-App原生静态样式-8a6a7477.png';
     const title=button('feature-title','查看作品',()=>details(ids[index]),'',''),desc=el('p'),tags=el('div','feature-tags');copy.append(badge,title,desc,tags);
     const fav=button('glass-action','收藏',()=>{Community.collect(ids[index]);paint();},'star',''),play=button('feature-play','播放正片',()=>openWork(ids[index]),'play','');controls.append(fav,play);
@@ -285,7 +287,7 @@
       const slide=el('div','hero-slide'),v=el('video','hero-clip');
       v.muted=v.defaultMuted=true;v.playsInline=true;v.preload='none';
       v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
-      v.setAttribute('aria-label',works[id].name+'预告');v.poster=i===0?'media/featured/quarry-hero.jpg':works[id].poster;
+      v.setAttribute('aria-label',works[id].name+'预告');v.poster=id==='quarry'?'media/featured/quarry-hero.jpg':works[id].poster;
       slide.append(v);strip.append(slide);
       v.onended=()=>{if(i===index&&running())advance();};
       v.onplaying=()=>{if(i!==index||!running()){v.pause();return;}clearTimeout(stallTimer);clearMotion();progress();prepareNext();};
@@ -336,7 +338,7 @@
     }
     function paint(){const id=ids[index],w=works[id];title.textContent=w.name+' ›';desc.textContent=w.desc;fav.setAttribute('aria-pressed',String(Community.stats(id).collected));tags.replaceChildren(...(id==='quarry'?['4.9 高分','科幻榜 Top3']:w.genre.split(' · ')).map(v=>el('span','',v)));indicators.forEach((d,i)=>{d.setAttribute('aria-pressed',String(i===index));if(i!==index)d.style.setProperty('--played',0);});}
     const history=button('feature-history','观看记录',showHistory,'list','');viewport.append(strip);hero.append(viewport,copy,controls,dots,history);
-    for(const id of ['wolf','twelve','truecolors','erica','relay','sintel','harbor','echo','orbit','tide']){
+    for(const id of ['mask','relay','sintel','harbor','echo','orbit','tide','wolf','twelve','truecolors','erica']){
       const w=works[id],tile=posterTile(id,()=>details(id));tile.dataset.work=id;const cover=el('span','catalog-cover');cover.append(tile.querySelector('img'));const chips=el('span','catalog-chips');for(const tag of [w.game?'影游':'短剧',...w.genre.split(' · ')])chips.append(el('small','',tag));cover.append(chips);tile.prepend(cover);grid.append(tile);
     }
     host.append(hero,grid);paint();place(0);

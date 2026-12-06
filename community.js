@@ -6,7 +6,8 @@
     metro: { title: '末班地铁', type: '互动剧', genre: '都市悬疑', likes: 2382, collections: 761, reservations: 1320, price: 18, samples: [['皎皎', '车窗里那一闪，回看才注意到。'], ['阿迢', '很想知道另一条路会遇见谁。']] },
     woods: { title: '林间来信', type: '互动剧', genre: '森林秘境', likes: 1607, collections: 549, reservations: 2365, price: 18, samples: [['芒草', '林子里的光很好看。'], ['晚星', '第一遍听声音，第二遍细看画面。']] },
     sintel: { title:'雪线寻踪', type:'互动影游', genre:'奇幻冒险', likes:2608, collections:819, reservations:1892, price:0, samples:[['初雪','停下来看一眼，才认出它。'],['十七','从剧情轴回看，两个选择的结果差得很远。']] },
-    harbor: { title: '雾港来电', type: '互动影游', genre: '探索解谜', likes: 1756, collections: 662, reservations: 1804, price: 0, samples: [['堤岸', '听到回音才发现线索之间有联系。'], ['蝉时', '想换种操作再试一次。']] }
+    harbor: { title: '雾港来电', type: '互动影游', genre: '探索解谜', likes: 1756, collections: 662, reservations: 1804, price: 0, samples: [['堤岸', '听到回音才发现线索之间有联系。'], ['蝉时', '想换种操作再试一次。']] },
+    mask: { title: '假面破局', type: '互动影游', genre: '动作 · 实时 QTE', likes: 3842, collections: 1690, reservations: 2410, price: 0, samples: [['寒锋', '白袖偷袭和六段死斗 QTE 双环贴合那一瞬间太爽了！'], ['夜航', '思考特写里的眼神微动配分支选择代入感拉满。']] }
   };
   for(const [id,title,type,genre,likes,collections,reservations] of [
     ['archive','失物来信','互动剧','生活 · 手艺',1532,462,708],['island','岛上来客','互动剧','海岛 · 悬疑',1750,530,1092],['dawn','黎明之前','互动剧','舞台 · 群像',956,278,566],

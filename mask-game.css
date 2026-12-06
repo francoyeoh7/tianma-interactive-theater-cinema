@@ -1,0 +1,524 @@
+.mask-game {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #05080d;
+  color: #f8f6f2;
+  container: game-viewport / size;
+  user-select: none;
+  font-family: var(--ui-font, "OPPO Sans 4.0", "Noto Sans SC", system-ui, sans-serif);
+}
+.mask-game [hidden] { display: none !important; }
+.mask-game video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #05080d;
+  transition: filter 0.25s ease;
+}
+.mask-game.mq-bullet video {
+  filter: contrast(1.08) saturate(1.12);
+}
+.mask-game.mq-punch video {
+  animation: mq-cam-punch 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mask-game.mq-miss-shake video {
+  animation: mq-cam-shake 0.32s ease-out;
+}
+@keyframes mq-cam-punch {
+  0%   { transform: scale(1.0); }
+  26%  { transform: scale(1.045) translate3d(0, -2px, 0); filter: brightness(1.22) contrast(1.14); }
+  100% { transform: scale(1.0); filter: none; }
+}
+@keyframes mq-cam-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-7px, 2px, 0); filter: saturate(1.4) brightness(0.86); }
+  45% { transform: translate3d(6px, -2px, 0); }
+  72% { transform: translate3d(-4px, 1px, 0); }
+}
+
+.mask-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(4, 8, 14, 0.44) 0%, transparent 24%, transparent 66%, rgba(4, 7, 12, 0.78) 100%),
+    radial-gradient(ellipse 80% 72% at 50% 48%, transparent 54%, rgba(3, 6, 11, 0.56) 100%);
+  transition: box-shadow 0.28s ease;
+}
+.mask-game.mq-miss-flash .mask-vignette {
+  box-shadow: inset 0 0 90px rgba(220, 26, 36, 0.65);
+}
+
+.mq-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 7;
+}
+
+/* Top bar HUD (exit, duel combo counter, settings) */
+.mask-exit {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 18, 26, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  z-index: 10;
+  cursor: pointer;
+}
+.mask-exit svg { width: 20px; height: 20px; }
+
+.mask-settings {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 10;
+}
+.mask-settings summary {
+  list-style: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 18, 26, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  cursor: pointer;
+}
+.mask-settings summary::-webkit-details-marker { display: none; }
+.mask-settings summary svg { width: 20px; height: 20px; }
+.mask-prefs {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  width: 210px;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(14, 16, 22, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+}
+.mask-prefs button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f6f4f0;
+  font: 500 13px/1 var(--ui-font);
+  cursor: pointer;
+}
+.mask-prefs .mask-forget { color: #ff9c9c; border-color: rgba(255, 110, 110, 0.28); }
+
+/* Sleek Wuxia/Thriller Combat Combo HUD during duel QTE */
+.mask-combo-hud {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+  animation: mq-hud-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes mq-hud-in { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.mask-combo-label {
+  font: 600 12px/1 var(--ui-font);
+  letter-spacing: 0.12em;
+  color: rgba(242, 246, 255, 0.85);
+}
+.mask-combo-pips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mask-combo-pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  transition: background 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+.mask-combo-pips i.hit {
+  background: #eef696;
+  border-color: #fff;
+  transform: scale(1.28);
+  box-shadow: 0 0 10px rgba(238, 246, 150, 0.9);
+}
+.mask-combo-pips i.miss {
+  background: rgba(210, 42, 52, 0.55);
+  border-color: rgba(255, 100, 108, 0.7);
+}
+
+/* =========================================================================
+ * Ink-Brush Contracting Ring QTE Component (Exact match to 3 reference frames)
+ * ========================================================================= */
+.mq-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+.mq-ring {
+  position: absolute;
+  left: var(--qx, 50%);
+  top: var(--qy, 50%);
+  width: 176px;
+  height: 176px;
+  margin: -88px 0 0 -88px;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: grid;
+  place-items: center;
+  animation: mq-spawn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes mq-spawn { from { opacity: 0; scale: 0.78; } to { opacity: 1; scale: 1; } }
+
+/* Crimson translucent radial aura between outer & inner rings */
+.mq-aura {
+  position: absolute;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  transform: scale(var(--outer-scale, 2.25));
+  background: radial-gradient(circle, rgba(168, 16, 22, 0.76) 0%, rgba(128, 10, 16, 0.48) 56%, rgba(88, 6, 12, 0.14) 84%, transparent 100%);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Outer hand-brushed calligraphy white ring contracting toward inner ring */
+.mq-outer {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  transform: scale(var(--outer-scale, 2.25)) rotate(var(--outer-rot, 0deg));
+  color: rgba(246, 250, 255, 0.94);
+  filter: drop-shadow(0 0 8px rgba(210, 232, 255, 0.5));
+  pointer-events: none;
+  will-change: transform, color, filter;
+  transition: color 0.08s ease, filter 0.08s ease;
+}
+
+/* Inner fixed white brush ring + deep crimson core + tilted 4-point blade star */
+.mq-inner {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.95);
+  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.72));
+  transition: transform 0.1s ease, color 0.08s ease, filter 0.08s ease;
+}
+.mq-core-bg {
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 46% 42%, rgba(164, 18, 24, 0.90) 0%, rgba(108, 8, 14, 0.92) 72%, rgba(56, 4, 8, 0.96) 100%);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+.mq-inner-brush {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mq-star {
+  position: relative;
+  z-index: 2;
+  width: 50px;
+  height: 50px;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+/* Aligned sweet-spot: outer ring kisses inner ring & IGNITES GOLDEN-JADE (Ref Image 3!) */
+.mq-ring.is-aligned .mq-outer {
+  color: #eef795;
+  filter: drop-shadow(0 0 14px rgba(238, 247, 149, 0.98)) drop-shadow(0 0 28px rgba(246, 224, 114, 0.72));
+}
+.mq-ring.is-aligned .mq-inner {
+  color: #f4faae;
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 14px rgba(238, 247, 149, 0.95));
+}
+.mq-ring.is-aligned .mq-core-bg {
+  background: radial-gradient(circle at 46% 42%, rgba(196, 22, 28, 0.95) 0%, rgba(124, 10, 16, 0.96) 76%, rgba(68, 5, 10, 0.98) 100%);
+}
+.mq-ring.is-aligned .mq-star {
+  transform: rotate(-14deg) scale(1.22);
+  filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 22px rgba(245, 232, 130, 0.95));
+}
+
+/* Early tap rejection micro-shake */
+.mq-ring.is-early .mq-inner {
+  animation: mq-early-nudge 0.24s ease;
+}
+@keyframes mq-early-nudge {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(0.92) translateX(-4px); }
+  65% { transform: scale(0.95) translateX(4px); }
+}
+
+/* Crisp action caption beneath ring */
+.mq-tag {
+  position: absolute;
+  top: calc(100% - 26px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(10, 12, 18, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font: 600 12px/16px var(--ui-font);
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+.mq-ring.is-aligned .mq-tag {
+  background: rgba(238, 247, 149, 0.92);
+  border-color: #ffffff;
+  color: #1c1508;
+  text-shadow: none;
+  transform: translateX(-50%) scale(1.06);
+  box-shadow: 0 0 16px rgba(238, 247, 149, 0.75);
+}
+
+/* Hit / Miss floating calligraphy stamp */
+.mq-stamp {
+  position: absolute;
+  left: var(--sx, 50%);
+  top: var(--sy, 50%);
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  pointer-events: none;
+  font: 700 22px/1 var(--ui-font);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92);
+  animation: mq-stamp-pop 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.mq-stamp.is-hit {
+  color: #f6fbab;
+  text-shadow: 0 0 20px rgba(240, 246, 138, 0.95), 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.mq-stamp.is-miss {
+  color: #ff6b72;
+  text-shadow: 0 0 16px rgba(230, 38, 46, 0.85), 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.mq-stamp.is-early {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 224, 180, 0.95);
+}
+@keyframes mq-stamp-pop {
+  0%   { opacity: 0; transform: translate(-50%, -40%) scale(0.72); }
+  22%  { opacity: 1; transform: translate(-50%, -54%) scale(1.1); }
+  72%  { opacity: 1; transform: translate(-50%, -62%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -76%) scale(0.95); }
+}
+
+/* Subtitles, Branch Choices & Endings (Matching Relay Section 4 & Uniform Width!) */
+.mask-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.mask-ui button { pointer-events: auto; }
+.mask-sub {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: calc(52px + env(safe-area-inset-bottom));
+  text-align: center;
+  font: 500 15px/1.5 var(--ui-font);
+  color: rgba(248, 250, 255, 0.94);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  margin: 0;
+}
+.mask-game:has(.cr-tree:not([hidden])) .mask-sub {
+  bottom: calc(var(--cr-panel-height, 84px) + 16px);
+}
+.mask-track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+}
+
+/* Portrait story choices & endings */
+.mask-choices {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(52px + env(safe-area-inset-bottom));
+  max-width: 440px;
+  margin: 0 auto;
+  display: grid;
+  gap: 9px;
+}
+.mask-choices h2 {
+  margin: 0 0 2px;
+  text-align: center;
+  font: 600 clamp(18px, 4.8cqw, 23px)/1.35 var(--ui-font);
+  letter-spacing: 0.04em;
+  color: #f7f4ee;
+  text-shadow: 0 2px 10px #000;
+}
+.mask-choice-list {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+}
+.mask-choices .choice,
+.mask-game .ending-choices .choice {
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  pointer-events: auto;
+}
+.mask-game .story-ending {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left));
+  right: max(18px, env(safe-area-inset-right));
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  max-width: 420px;
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.mask-game .story-ending h2 {
+  position: static;
+  transform: none;
+  margin: 0;
+  font: 600 clamp(22px, 5.5cqw, 28px)/1.3 var(--ui-font);
+  color: #fff8ee;
+  text-shadow: 0 2px 12px #000;
+}
+.mask-end-stat {
+  margin: -4px 0 4px;
+  font: 500 13px/1.4 var(--ui-font);
+  letter-spacing: 0.08em;
+  color: #eaf59e;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.mask-game .ending-choices {
+  position: static;
+  display: grid;
+  gap: 9px;
+  width: 100%;
+}
+
+/* Landscape: vertically-centered right-aligned (or left-hand) uniform-width silky choice drawer! */
+@container (min-aspect-ratio: 1/1) {
+  .mask-game :is(.mask-choices, .story-ending) {
+    --slide-in: 48px;
+    position: absolute;
+    top: 50%;
+    right: max(5%, env(safe-area-inset-right));
+    bottom: auto;
+    left: auto;
+    transform: translate3d(0, -50%, 0);
+    width: max-content;
+    max-width: min(58cqw, 24rem);
+    margin: 0;
+    display: grid;
+    justify-items: end;
+    gap: 10px;
+    text-align: right;
+    animation: mask-drawer-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  #gameStage[data-choice-side=left] .mask-game :is(.mask-choices, .story-ending) {
+    --slide-in: -48px;
+    right: auto;
+    left: max(5%, env(safe-area-inset-left));
+    justify-items: start;
+    text-align: left;
+  }
+  .mask-game :is(.mask-choices, .story-ending) h2 {
+    text-align: inherit;
+    font: 600 clamp(19px, 5cqh, 25px)/1.3 var(--ui-font);
+  }
+  .mask-game :is(.mask-choice-list, .ending-choices) {
+    display: grid;
+    grid-template-columns: minmax(10.5em, max-content);
+    justify-items: stretch;
+    gap: 9px;
+    width: max-content;
+    max-width: 100%;
+  }
+  .mask-game :is(.mask-choice-list, .ending-choices) .choice {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    padding: 10px 20px;
+    animation: mask-choice-in 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .mask-game :is(.mask-choice-list, .ending-choices) .choice:nth-of-type(1) { animation-delay: 0.04s; }
+  .mask-game :is(.mask-choice-list, .ending-choices) .choice:nth-of-type(2) { animation-delay: 0.10s; }
+  .mask-game :is(.mask-choice-list, .ending-choices) .choice:nth-of-type(3) { animation-delay: 0.16s; }
+  .mask-game :is(.mask-choice-list, .ending-choices) .choice .tx { justify-content: center; }
+
+  .mask-game:has(.cine-rail.cr-has-tray) .mask-sub {
+    right: clamp(202px, 25.5cqw, 250px);
+    text-align: left;
+  }
+  #gameStage[data-choice-side=left] .mask-game:has(.cine-rail.cr-has-tray) .mask-sub {
+    right: 6%;
+    left: clamp(202px, 25.5cqw, 250px);
+    text-align: right;
+  }
+}
+
+@keyframes mask-drawer-in {
+  from { opacity: 0; transform: translate3d(var(--slide-in), -50%, 0) scale(0.97); filter: blur(5px); }
+  to   { opacity: 1; transform: translate3d(0, -50%, 0) scale(1); filter: blur(0); }
+}
+@keyframes mask-choice-in {
+  from { opacity: 0; transform: translate3d(calc(var(--slide-in) * 0.55), 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}

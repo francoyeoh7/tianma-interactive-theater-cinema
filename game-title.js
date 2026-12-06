@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const titles={
+    mask:{en:'Mask Protocol',accent:'#eaf696',key:'tm:mask:journey:1',song:'寒廊断锋',credit:'原创武侠动作实时 QTE 互动影游 · 天马互动剧场',stills:[
+      ['confront','寒廊对峙','冷光尽头，白面人挡住唯一出口。'],['ambush','旋身偷袭','白袖骤起，双环贴合瞬间反制。'],['think','息间决断','呼吸之间，决定破局之策。'],['stalk','背影杀机','白影自暗处悄然逼近身后。'],['duel','白面死斗','六段进攻落点连环 QTE 激战。'],['finisher','倒立回旋杀','凌空一踢将白面人击飞。'],['victory','假面碎裂','面具坠地，寒廊重归沉寂。']]},
     relay:{en:'Ember Relay',accent:'#f2b878',key:'tm:relay:journey:1',song:'渡口频率',credit:'影片取自 Tears of Steel · Blender Foundation（CC BY 3.0），重新剪辑并加入互动。',stills:[
       ['arrival','封锁线','最后一班渡船仍然停在河心。'],['roof','天台阵列','浮空中继围绕天线排列。'],['vault','地下机房','监听器等待第二组载波。'],['beacon','广播台','同一条频段连接着两岸。'],['sync','密钥交接','终端上的提示随镜头亮起。'],['archive','城市记忆','档案已经穿过封锁线。'],['dawn','渡口的光','一长两短，是渡船靠岸的信号。'],['dark','静默地带','风暴淹没了最后一次应答。']]},
     sintel:{en:'Sintel',accent:'#eed9a3',key:'tm:snow:journey:3',song:'雪脊的风',credit:'影片取自 Sintel · Blender Foundation（CC BY 3.0），重新剪辑并加入互动。',stills:[
@@ -19,12 +21,12 @@
   function open(root,id,w,actions){
     close();const spec=titles[id],storeKey=spec.key||'tm:anthology:v1:'+id;
     const read=key=>{try{return JSON.parse(localStorage.getItem(key))||{};}catch{return {};}};
-    const save=read(storeKey),run=id==='relay'?(save.id?save:null):save.auto||save.current;
+    const save=read(storeKey),run=(id==='relay'||id==='mask')?(save.id?save:null):save.auto||save.current;
     const checkpoints=save.checkpoints||save.ch||save.points||{};
     const path=new Set([...(run?.path||[]),...Object.keys(run?.seen||{}),...Object.keys(checkpoints),run?.stage,run?.id,run?.clip]);
     const visited=spec.stills.filter(([key])=>path.has(key));
     const completed=id==='sintel'?Object.values(save.outcomes||{}).some(Boolean):!!(run?.outcome||run?.phase==='end'||run?.stage==='end');
-    const art=key=>id==='relay'||id==='sintel'?'media/'+id+'/'+key+'.jpg':id==='harbor'?(key==='look'?w.poster:w.banner):'media/anthology/'+id+'-'+key+'.jpg';
+    const art=key=>(id==='relay'||id==='sintel'||id==='mask')?'media/'+id+'/'+key+'.jpg':id==='harbor'?(key==='look'?w.poster:w.banner):'media/anthology/'+id+'-'+key+'.jpg';
     const stage=make('section','game-title');stage.dataset.game=id;stage.setAttribute('aria-label',w.name+'主界面');stage.style.setProperty('--title-accent',spec.accent);
     const film=make('video','title-film');film.poster=w.banner;film.muted=film.defaultMuted=true;film.loop=true;film.playsInline=true;film.preload='metadata';film.setAttribute('webkit-playsinline','');
     const heading=make('header','title-wordmark');heading.append(make('h1','',w.name),make('p','',spec.en));
