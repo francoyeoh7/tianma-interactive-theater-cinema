@@ -5,7 +5,7 @@
   /* Decoupled video-only (-an -bf 0 -g 12) stream + Web Audio soundtrack:
    * Physically eliminates iOS AVPlayer audio-clock flush / keyframe flashback during 1.0 -> 0.5 -> 1.0 QTE slow-mo!
    */
-  const STORY_SRC = 'media/mask/story-v.mp4?v=bf0a';
+  const STORY_SRC = 'media/mask/story-v.mp4?v=60fps';
   const AUDIO_SRC = 'media/mask/story-a.m4a?v=bf0a';
   const asset = (name, ext) => 'media/mask/' + name + '.' + ext;
 
