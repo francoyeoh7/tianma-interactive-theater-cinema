@@ -24,16 +24,19 @@
     end_seal:    { title: '孤廊封存',   kind: 'cg',    dur: 6.0,   poster: 'finisher', sub: '重型闸门轰然落下，你将密钥与白面一同封死在七号站。', ending: true }
   };
 
+  /* Pre-strike wind-up timestamps (measured directly from v1/v2 frame sheets):
+   * Slow-mo occurs RIGHT BEFORE the strike; the instant player presses, video snaps back to 1.0x as protagonist strikes!
+   */
   const STALK_QTE = [
-    { at: 18.60, x: 74, y: 46, label: '回身破袭', stamp: '背袭反杀', angle: 22, dur: 1120 }
+    { at: 18.05, x: 74, y: 46, label: '回身破袭', stamp: '背袭反杀', angle: 22, dur: 1220 }
   ];
   const DUEL_QTES = [
-    { at: 0.98,  x: 49, y: 48, label: '破防直拳',   stamp: '破防', angle: -18, dur: 1080 },
-    { at: 3.70,  x: 54, y: 34, label: '下腰避踢',   stamp: '闪避', angle: 16,  dur: 1080 },
-    { at: 8.98,  x: 64, y: 40, label: '近身反格',   stamp: '反制', angle: -32, dur: 1040 },
-    { at: 12.18, x: 45, y: 48, label: '连环重击',   stamp: '重击', angle: -12, dur: 1020 },
-    { at: 16.98, x: 56, y: 56, label: '锁颈顶膝',   stamp: '破骨', angle: 28,  dur: 1040 },
-    { at: 21.18, x: 46, y: 35, label: '倒立回旋杀', stamp: '绝杀', angle: -38, dur: 1120 }
+    { at: 0.35,  x: 49, y: 48, label: '破防直拳',   stamp: '破防', angle: -18, dur: 1220 },
+    { at: 3.05,  x: 54, y: 34, label: '下腰避踢',   stamp: '闪避', angle: 16,  dur: 1220 },
+    { at: 8.45,  x: 64, y: 40, label: '近身反格',   stamp: '反制', angle: -32, dur: 1180 },
+    { at: 11.65, x: 45, y: 48, label: '连环重击',   stamp: '重击', angle: -12, dur: 1180 },
+    { at: 15.45, x: 56, y: 56, label: '锁颈顶膝',   stamp: '破骨', angle: 28,  dur: 1180 },
+    { at: 20.15, x: 46, y: 35, label: '倒立回旋杀', stamp: '绝杀', angle: -38, dur: 1250 }
   ];
 
   const OUTER_BRUSH_SVG =
@@ -236,24 +239,64 @@
       cgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const w = r.width, h = r.height;
 
-      cgCtx.fillStyle = '#050911';
+      cgCtx.fillStyle = '#04080f';
       cgCtx.fillRect(0, 0, w, h);
 
-      /* Slow breathing Ken Burns parallax on matching still poster */
-      const imgKey = id === 'end_truth' ? 'victory' : id === 'end_seal' ? 'finisher' : 'confront';
-      const img = cgImgs[imgKey];
-      if (img && img.naturalWidth) {
-        const scale = 1.05 + Math.sin(nowSec * 0.42) * 0.025 + Math.min(0.06, cgTime * 0.008);
-        const dx = Math.sin(nowSec * 0.35) * 8;
-        const dy = Math.cos(nowSec * 0.28) * 5;
-        const vr = img.naturalWidth / img.naturalHeight, cr = w / h;
-        let dw = w * scale, dh = h * scale;
-        if (vr > cr) dw = dh * vr; else dh = dw / vr;
-        cgCtx.save();
-        cgCtx.globalAlpha = id === 'prologue' ? 0.52 : 0.68;
-        cgCtx.filter = id === 'end_seal' ? 'contrast(1.15) saturate(0.75)' : 'contrast(1.08) saturate(0.92)';
-        cgCtx.drawImage(img, (w - dw) / 2 + dx, (h - dh) / 2 + dy, dw, dh);
-        cgCtx.restore();
+      if (id === 'prologue') {
+        /* Original animated industrial corridor perspective + tactical 7-station radar (no repeated act1 image) */
+        const bgGrad = cgCtx.createRadialGradient(w * 0.42, h * 0.44, 18, w * 0.42, h * 0.44, Math.max(w, h) * 0.72);
+        bgGrad.addColorStop(0, '#0e2238');
+        bgGrad.addColorStop(0.55, '#07111e');
+        bgGrad.addColorStop(1, '#03060c');
+        cgCtx.fillStyle = bgGrad;
+        cgCtx.fillRect(0, 0, w, h);
+
+        // Perspective corridor frames slowly drifting forward
+        const cx = w * 0.38 + Math.sin(nowSec * 0.4) * 10;
+        const cy = h * 0.48 + Math.cos(nowSec * 0.35) * 6;
+        cgCtx.strokeStyle = 'rgba(130, 206, 255, 0.16)';
+        cgCtx.lineWidth = 1.2;
+        for (let k = 0; k < 6; k++) {
+          const z = ((k / 6 + nowSec * 0.08) % 1);
+          const rw = w * (0.14 + z * 0.95);
+          const rh = h * (0.16 + z * 0.92);
+          cgCtx.globalAlpha = Math.sin(z * Math.PI) * 0.42;
+          cgCtx.strokeRect(cx - rw / 2, cy - rh / 2, rw, rh);
+        }
+        cgCtx.globalAlpha = 1;
+
+        // Tactical station radar ping on left-center
+        const rx = w * 0.34, ry = h * 0.50;
+        for (let r = 1; r <= 3; r++) {
+          cgCtx.beginPath();
+          cgCtx.arc(rx, ry, r * 34, 0, Math.PI * 2);
+          cgCtx.strokeStyle = 'rgba(142, 214, 255, 0.16)';
+          cgCtx.lineWidth = 1;
+          cgCtx.stroke();
+        }
+        const ping = (nowSec * 0.7) % 1;
+        cgCtx.beginPath();
+        cgCtx.arc(rx, ry, 14 + ping * 102, 0, Math.PI * 2);
+        cgCtx.strokeStyle = `rgba(235, 76, 86, ${((1 - ping) * 0.55).toFixed(2)})`;
+        cgCtx.lineWidth = 2;
+        cgCtx.stroke();
+      } else {
+        /* Slow breathing Ken Burns parallax on matching epilogue still */
+        const imgKey = id === 'end_truth' ? 'victory' : 'finisher';
+        const img = cgImgs[imgKey];
+        if (img && img.naturalWidth) {
+          const scale = 1.05 + Math.sin(nowSec * 0.42) * 0.025 + Math.min(0.05, cgTime * 0.008);
+          const dx = Math.sin(nowSec * 0.35) * 8;
+          const dy = Math.cos(nowSec * 0.28) * 5;
+          const vr = img.naturalWidth / img.naturalHeight, cr = w / h;
+          let dw = w * scale, dh = h * scale;
+          if (vr > cr) dw = dh * vr; else dh = dw / vr;
+          cgCtx.save();
+          cgCtx.globalAlpha = 0.68;
+          cgCtx.filter = id === 'end_seal' ? 'contrast(1.15) saturate(0.75)' : 'contrast(1.08) saturate(0.92)';
+          cgCtx.drawImage(img, (w - dw) / 2 + dx, (h - dh) / 2 + dy, dw, dh);
+          cgCtx.restore();
+        }
       }
 
       /* Sweeping cold-blue (or crimson lockdown) volumetric searchlights */
@@ -419,13 +462,12 @@
       }
     }
 
-    /* ---------- Ink-Brush QTE Engine (Hardware-Safe 0.68x + Ducked Audio + Dual Haptics!) ---------- */
+    /* ---------- Ink-Brush QTE Engine (Muted 0.58x Pre-Strike Slow-Mo -> Instant 1.0x Strike!) ---------- */
     function restoreAudioRate() {
       for (const s of slots) {
-        if (s.el.dataset.liveHold !== '1') {
-          s.el.playbackRate = 1.0;
-          s.el.volume = 1.0;
-        }
+        s.el.playbackRate = 1.0;
+        s.el.volume = 1.0;
+        s.el.muted = false;
       }
     }
 
@@ -441,9 +483,9 @@
     function spawnQte(spec, index, setName, total) {
       if (activeQte) clearQte();
       const focusBonus = (!nodeReview && journey.branch === 'feint' && setName === 'duel') ? 0.08 : 0;
-      const alignStart = 0.66 - focusBonus;
-      const alignEnd = 1.06 + focusBonus * 0.5;
-      const dur = spec.dur || 1060;
+      const alignStart = 0.54 - focusBonus;
+      const alignEnd = 1.08 + focusBonus * 0.5;
+      const dur = spec.dur || 1180;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -462,11 +504,11 @@
         '<span class="mq-tag">' + spec.label + '</span>';
       mqLayer.append(btn);
 
-      /* Hardware-safe 0.68x slow-mo + ducked video volume = ZERO audio distortion, ZERO video freeze! */
+      /* Pre-strike smooth 0.58x slow-mo with muted video track -> ZERO distorted stretched audio! */
       const v = activeSlot().el;
       player.classList.add('mq-bullet');
-      v.volume = 0.06;
-      v.playbackRate = 0.68;
+      v.muted = true;
+      v.playbackRate = 0.58;
 
       activeQte = {
         spec, index, setName, total, dur, alignStart, alignEnd,
@@ -477,25 +519,18 @@
         ev?.stopPropagation?.();
         if (!activeQte || activeQte.done) return;
         const p = (performance.now() - activeQte.startMs) / activeQte.dur;
-        if (p < activeQte.alignStart) {
-          sfx('early');
-          haptic('early', true);
-          btn.classList.remove('is-early');
-          void btn.offsetWidth;
-          btn.classList.add('is-early');
-          showStamp('等双环贴合', spec.x, spec.y, 'is-early');
-          return;
-        }
-        resolveQte(true, true);
+        if (p < 0.14) return; // tiny 160ms accidental-touch debounce only
+        const perfect = p >= activeQte.alignStart;
+        resolveQte(true, true, perfect);
       };
 
       function tickQte(now) {
         if (!activeQte || activeQte.done) return;
         const p = (now - activeQte.startMs) / activeQte.dur;
         const clamped = Math.min(1.12, Math.max(0, p));
-        const scale = clamped <= 0.86
-          ? 2.35 - (clamped / 0.86) * 1.35
-          : 1.0 - ((clamped - 0.86) / 0.26) * 0.08;
+        const scale = clamped <= 0.84
+          ? 2.35 - (clamped / 0.84) * 1.35
+          : 1.0 - ((clamped - 0.84) / 0.28) * 0.08;
         const rot = -34 + clamped * 44;
         btn.style.setProperty('--outer-scale', scale.toFixed(3));
         btn.style.setProperty('--outer-rot', rot.toFixed(1) + 'deg');
@@ -510,7 +545,7 @@
           if (tag) tag.textContent = '贴合点击';
         }
         if (p > activeQte.alignEnd) {
-          resolveQte(false, false);
+          resolveQte(false, false, false);
           return;
         }
         qteRaf = requestAnimationFrame(tickQte);
@@ -518,7 +553,7 @@
       qteRaf = requestAnimationFrame(tickQte);
     }
 
-    function resolveQte(hit, fromGesture) {
+    function resolveQte(hit, fromGesture, perfect = true) {
       if (!activeQte || activeQte.done) return;
       const q = activeQte;
       q.done = true;
@@ -528,9 +563,12 @@
       activeQte = null;
       player.classList.remove('mq-bullet');
 
+      /* Immediately resume full normal speed & crisp clean audio as protagonist strikes! */
       const v = activeSlot().el;
       v.playbackRate = 1.0;
       v.volume = 1.0;
+      v.muted = false;
+      if (v.paused) v.play().catch(() => {});
 
       if (q.setName === 'stalk') {
         if (!nodeReview && !replay) { journey.comboPlayed = true; journey.stalkHit = hit; store(); }
@@ -549,8 +587,8 @@
       spawnBurst(q.spec.x, q.spec.y, q.spec.angle, hit);
       if (hit) {
         sfx('hit');
-        haptic('hit', fromGesture);
-        showStamp(q.spec.stamp || '破锋', q.spec.x, q.spec.y, 'is-hit');
+        haptic(perfect ? 'hit' : 'tap', fromGesture);
+        showStamp(perfect ? (q.spec.stamp || '破锋') : '出击', q.spec.x, q.spec.y, 'is-hit');
         player.classList.remove('mq-punch');
         void player.offsetWidth;
         player.classList.add('mq-punch');
@@ -641,11 +679,12 @@
         if (!activeQte) v.pause();
         return;
       }
-      if (!replay && !nodeReview && journey.phase === 'gate' && currentId() === 'aftermath') {
-        if (v.readyState >= 2) window.LiveHold?.engage(v, player);
+      if (!replay && !nodeReview && journey.phase === 'gate') {
+        v.pause();
+        v.classList.add('lh-breathing');
         return;
       }
-      window.LiveHold?.release(v);
+      v.classList.remove('lh-breathing');
       if (!replay && !nodeReview && journey.phase === 'end') {
         v.pause();
         return;
@@ -878,13 +917,14 @@
         return;
       }
       if (id === 'confront') {
-        activeSlot().el.currentTime = 6.45;
+        journey.phase = 'gate';
+        store();
         if (!choiceShown) renderChoiceGroup('白影未退，如何破局？', [
           ['stalk', '诱敌背后偷袭'],
           ['strike', '正面先发强攻'],
           ['feint', '凝神洞察破绽']
         ]);
-        activeSlot().el.play().catch(() => {});
+        syncVideo();
         return;
       }
       if (id === 'stalk') {
@@ -900,8 +940,12 @@
       if (id === 'aftermath') {
         journey.phase = 'gate';
         store();
-        renderUI();
-        syncVideo(); // Engages LiveHold breathing micro-motion during final choice!
+        if (!choiceShown) renderChoiceGroup('倒计时已启动，下一步怎么办？', [
+          ['end-reunion', '接应林岚突围'],
+          ['end-truth', '摘下面具追查'],
+          ['end-seal', '封锁闸门断后']
+        ]);
+        syncVideo();
         return;
       }
       journey.phase = 'end';
@@ -963,7 +1007,8 @@
       }
 
       const v = activeSlot().el;
-      if (!v || v.readyState < 2 || v.dataset.liveHold === '1') return;
+      if (!v || v.readyState < 2) return;
+      if (!replay && !nodeReview && journey.phase === 'gate') return;
       const t = v.currentTime;
       const loc = Math.max(0, t - ch.start);
 
@@ -980,6 +1025,13 @@
           const sub = ui.querySelector('.mask-sub');
           if (sub && sub.textContent !== '白袖旋身退入暗影，呼吸未定。') sub.textContent = '白袖旋身退入暗影，呼吸未定。';
         }
+      }
+      if (!replay && !nodeReview && id === 'aftermath' && !choiceShown && t >= 28.2) {
+        renderChoiceGroup('倒计时已启动，下一步怎么办？', [
+          ['end-reunion', '接应林岚突围'],
+          ['end-truth', '摘下面具追查'],
+          ['end-seal', '封锁闸门断后']
+        ]);
       }
 
       if (!activeQte && !paused && !held) {
