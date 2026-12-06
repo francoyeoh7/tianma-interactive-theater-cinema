@@ -83,7 +83,8 @@
       const activeIdx = ids.indexOf(activeId);
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i], c = cards.get(id), dist = Math.abs(i - activeIdx);
-        const wantSrc = 'media/lobby-trailers/' + id + '.mp4';
+        const rawSrc = 'media/lobby-trailers/' + id + '.mp4';
+        const wantSrc = window.MediaVault ? window.MediaVault.url(rawSrc) : rawSrc;
         if (dist <= 1) {
           c.video.preload = 'auto';
           if (!c.srcLoaded || c.video.getAttribute('src') !== wantSrc) {
@@ -212,6 +213,14 @@
         });
       }
     }
+
+    window.addEventListener('mediavaultready', () => {
+      if (visible && selected) {
+        syncVideoPool(selected);
+        const card = cards.get(selected);
+        if (card) trailer.attach(card.video, card.touch, selected, selectedEpisode(selected));
+      }
+    });
 
     window.addEventListener('communitychange', () => {
       if (!visible) return;

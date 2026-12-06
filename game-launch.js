@@ -39,10 +39,11 @@
     const el = document.createElement('section');
     el.className = 'game-launch';
     el.setAttribute('aria-label', '正在启动 ' + title);
+    const vUrl = s => window.MediaVault ? window.MediaVault.url(s) : s;
     el.innerHTML =
       '<div class="gl-backdrop">' +
-        '<img class="gl-art gl-art-port" src="media/launch/room-portrait.webp" alt="">' +
-        '<img class="gl-art gl-art-land" src="media/launch/room-landscape.webp" alt="">' +
+        '<img class="gl-art gl-art-port" src="' + vUrl('media/launch/room-portrait.webp') + '" alt="">' +
+        '<img class="gl-art gl-art-land" src="' + vUrl('media/launch/room-landscape.webp') + '" alt="">' +
         '<div class="gl-tv-bloom" aria-hidden="true"></div>' +
         '<div class="gl-vignette" aria-hidden="true"></div>' +
       '</div>' +

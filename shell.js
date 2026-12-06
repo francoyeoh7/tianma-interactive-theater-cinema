@@ -21,7 +21,7 @@
   for(const [id,name,genre,short,eps] of serials)works[id]={name,genre,author:'天马剧场',short,desc:short,eps,poster:'media/serials/'+id+'-1.jpg'};
   for(const [id,name,genre,desc] of newGames){const poster='media/anthology/'+id+'-poster.jpg';works[id]={name,genre,author:'天马剧场',game:true,poster,banner:poster,pv:'media/anthology/'+id+'-pv.mp4',desc};}
   works.relay={name:'余烬中继',genre:'科幻 · 生存冒险',author:'天马剧场',game:true,poster:'media/relay/arrival.jpg',banner:'media/relay/arrival.jpg',pv:'media/relay/arrival.mp4',desc:'风暴封住河面。穿过屋顶中继阵列，或潜入机房取回密钥，为最后一班渡船打开通路。'};
-  works.mask={name:'假面破局',genre:'动作 · 实时 QTE',author:'天马剧场',game:true,poster:'media/mask/confront.jpg',banner:'media/mask/confront.jpg',pv:'media/mask/act1.mp4',desc:'冷光回廊里白面人挡住去路。化解旋身偷袭，在息间思索中定下破局之策，迎战六段实时双环贴合 QTE 死斗。'};
+  works.mask={name:'假面破局',genre:'动作 · 实时 QTE',author:'天马剧场',game:true,poster:'media/mask/confront.jpg',banner:'media/mask/confront.jpg',pv:'media/mask/act1.mp4',desc:'七号站断讯，两卷录像同时开始覆盖。留住一份证据，赶在封锁前与林岚汇合。'};
   const images='generated/figma-editable/assets/images/',videos='generated/figma-editable/assets/videos/';
   window.FeaturedMedia={
     mask:{poster:'media/mask/confront.jpg',src:'media/banners/b-mask.mp4'},
@@ -58,7 +58,8 @@
   let work=read('work','deadcity');if(!dramas.includes(work))work='deadcity';const selectedEpisodes=read('eps',{});
   const episode=(id=work)=>selectedEpisodes[id]===2&&Community.isOwned(id)?2:1;
   const params=new URLSearchParams(location.search);
-  let channel=['drama','game','profile','library','rank'].includes(params.get('channel'))?params.get('channel'):'game',mode='feed',gameId='sintel',detailId=null,detailReturn='feed',backFromViewer='feed',fromGame='feed',viewerOrigin=channel,gameOrigin=channel,toastTimer,guideTimer,closeHook=null;
+  const requestedChannel=params.get('channel')==='rank'?'recommend':params.get('channel');
+  let channel=['drama','game','profile','library','recommend'].includes(requestedChannel)?requestedChannel:'game',mode='feed',gameId='sintel',detailId=null,detailReturn='feed',backFromViewer='feed',fromGame='feed',viewerOrigin=channel,gameOrigin=channel,toastTimer,closeHook=null;
   const videoCards=new Map();let muted=true,activeCard='sintel',cardFrame=0,suppressPV=false;
   function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),1700);}
   function sheet(title,content='',opts={}){if($('tmSheet').hidden){featured.sync(false);if(mode==='viewer'||(mode==='feed'&&channel==='drama'))setPlaybackActive(false);pausePreviews();}closeHook=opts.onClose||null;$('sheetTitle').textContent=title;const body=$('sheetBody');if(typeof content==='string')body.innerHTML=content;else body.replaceChildren(content);body.scrollTop=0;$('tmMask').hidden=$('tmSheet').hidden=false;return body;}
@@ -128,16 +129,18 @@
   }
   function showGameTitle(id){
     GameTitle.open($('gameStage'),id,works[id],{
-      play:()=>mountGame(id),
+      play:(restart=false)=>mountGame(id,restart),
       exit:()=>{mode=fromGame;channel=gameOrigin;sync();}
     });
   }
-  function mountGame(id){
+  function mountGame(id,restart=false){
     const api=gameEngine(id);
+    const visits=read('gameVisits',{});
+    save('gameVisits',{...visits,[id]:Date.now()});
     const opts={
       onExit:()=>showGameTitle(id),
       onHome:()=>{api.leave();showGameTitle(id);},
-      enterStory:true,
+      enterStory:true, restart,
       onCredits:credits,
       onDeleteMemory(key){
         if(!window.confirm('删除《'+works[id].name+'》的观看记忆？本作进度、分支记录和存档会被清除。'))return;
@@ -153,11 +156,10 @@
   }
   function switchChannel(ch){
     if(channel===ch&&mode==='feed')return;
-    closeSheet();stopGame();mode='feed';channel=ch;$('tmGuide').hidden=true;sync();
+    closeSheet();stopGame();mode='feed';channel=ch;sync();
   }
-  function guide(){if(read('guide',false))return;save('guide',true);const g=$('tmGuide');g.textContent='横拖底轴预览，轻点展开剧情树。';g.hidden=false;clearTimeout(guideTimer);guideTimer=setTimeout(()=>g.hidden=true,3700);}
-  function openWork(id){if(!works[id])return;if(works[id].catalog){details(id);return;}closeSheet();if(works[id].game){startGame(id);return;}if(mode!=='viewer'){viewerOrigin=channel;backFromViewer=mode==='detail'?'detail':'feed';}stopGame();work=id;save('work',id);channel='drama';mode='viewer';sync();guide();}
-  function exitPlayer(){closeSheet();$('tmGuide').hidden=true;mode=backFromViewer==='detail'&&detailId?'detail':'feed';channel=viewerOrigin;sync();}
+  function openWork(id){if(!works[id])return;if(works[id].catalog){details(id);return;}closeSheet();if(works[id].game){startGame(id);return;}if(mode!=='viewer'){viewerOrigin=channel;backFromViewer=mode==='detail'?'detail':'feed';}stopGame();work=id;save('work',id);channel='drama';mode='viewer';sync();}
+  function exitPlayer(){closeSheet();mode=backFromViewer==='detail'&&detailId?'detail':'feed';channel=viewerOrigin;sync();}
   function chooseEpisode(id,n,resumeSaved=false){if(n===2&&!Community.isOwned(id)){lockedEpisode(id);return;}if(mode!=='viewer'){viewerOrigin=channel;backFromViewer=mode==='detail'?'detail':'feed';}closeSheet();selectedEpisodes[id]=n;save('eps',selectedEpisodes);work=id;save('work',id);channel='drama';mode='viewer';sync(resumeSaved);}
   function episodes(){
     const list=el('div','episode-list');
@@ -183,24 +185,26 @@
   function share(id){const u=new URL('./',location.href);u.searchParams.set('work',id);if(navigator.share){navigator.share({title:works[id].name+' · 天马互动剧场',url:u.href}).catch(()=>{});return;}if(navigator.clipboard){navigator.clipboard.writeText(u.href).then(()=>toast('作品链接已复制')).catch(()=>shareField(u));}else shareField(u);}
   function shareField(u){const b=sheet('分享作品链接');const input=el('input','share-field');input.readOnly=true;input.value=u.href;b.append(input);input.select();}
   function details(id){if(!works[id])return;closeSheet();if(mode!=='detail')detailReturn=mode==='viewer'?'viewer':'feed';detailId=id;mode='detail';sync();}
+  const vaultUrl=s=>window.MediaVault?window.MediaVault.url(s):s;
   function gameClips(id){
     const w=works[id];
-    if(id==='mask')return [
+    const pack=arr=>arr.map(x=>({poster:x.poster,src:vaultUrl(x.src)}));
+    if(id==='mask')return pack([
       {poster:'media/mask/ally.jpg',src:'media/banners/b-mask.mp4'},
       {poster:'media/mask/confront.jpg',src:'media/mask/act1.mp4'},
       {poster:'media/mask/duel.jpg',src:'media/mask/act2.mp4'},
       {poster:'media/mask/ally-end.jpg',src:'media/mask/ally.mp4'}
-    ];
-    if(id==='relay')return ['arrival','roof','vault','beacon'].map(s=>({poster:'media/relay/'+s+'.jpg',src:'media/relay/'+s+'.mp4'}));
-    if(id==='sintel')return ['hero','tracks','shelter','approach'].map(s=>({poster:'media/sintel/'+s+'.jpg',src:'media/sintel/'+s+'.mp4'}));
-    if(['echo','orbit','tide'].includes(id))return ['intro','mid','good','bad'].map(s=>({poster:'media/anthology/'+id+'-'+s+'.jpg',src:'media/anthology/'+id+'-'+s+'.mp4'}));
+    ]);
+    if(id==='relay')return pack(['arrival','roof','vault','beacon'].map(s=>({poster:'media/relay/'+s+'.jpg',src:'media/relay/'+s+'.mp4'})));
+    if(id==='sintel')return pack(['hero','tracks','shelter','approach'].map(s=>({poster:'media/sintel/'+s+'.jpg',src:'media/sintel/'+s+'.mp4'})));
+    if(['echo','orbit','tide'].includes(id))return pack(['intro','mid','good','bad'].map(s=>({poster:'media/anthology/'+id+'-'+s+'.jpg',src:'media/anthology/'+id+'-'+s+'.mp4'})));
     const baseSrc=window.FeaturedMedia?.[id]?.src||w.pv||'media/cg-drama/cg-9.mp4';
-    return [
+    return pack([
       {poster:w.poster,src:baseSrc},
       {poster:'media/cg-drama/cg-9.jpg',src:'media/cg-drama/cg-9.mp4'},
       {poster:'media/cg-drama/cg-12.jpg',src:'media/cg-drama/cg-12.mp4'},
       {poster:'media/cg-drama/cg-10.jpg',src:'media/cg-drama/cg-10.mp4'}
-    ];
+    ]);
   }
   function renderGameDetail(stage,id) {
     const w=works[id], clips=gameClips(id);
@@ -307,7 +311,7 @@
     const laurel=el('img','gd-laurel');laurel.alt='编辑精选';laurel.src=images+'1-725-编辑精选标记-淡金麦穗-App原生静态样式-8a6a7477.png';
     const scoreVal=id==='mask'?'4.9':id==='relay'?'4.8':'4.7';
     const rankTxt=id==='mask'?'动作榜 Top1':id==='relay'?'科幻榜 Top2':'悬疑榜 Top3';
-    const branchTxt=id==='mask'?'7段 QTE 激斗':id==='relay'?'10+ 结局分支':'多结局分支';
+    const branchTxt=id==='mask'?'11 次连击 QTE':id==='relay'?'10+ 结局分支':'多结局分支';
     meta.append(laurel);
     meta.insertAdjacentHTML('beforeend',
       '<span class="gd-pill-score"><b>'+scoreVal+'</b> 高分</span>'+
@@ -412,11 +416,21 @@
       v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
       v.setAttribute('aria-label',works[id].name+'预告');
       v.poster=id==='quarry'?'media/featured/quarry-hero.jpg':works[id].poster;
-      v.src=FeaturedMedia[id].src;
+      v.src=vaultUrl(FeaturedMedia[id].src);
       slide.append(v);strip.append(slide);
       v.onended=()=>{if(i===index&&running())advance();};
       v.onplaying=()=>{if(i!==index||!running()){v.pause();return;}progress();warmAllBanners();};
       return v;
+    });
+    window.addEventListener('mediavaultready',()=>{
+      players.forEach((v,i)=>{
+        const cached=vaultUrl(FeaturedMedia[ids[i]].src);
+        if(cached!==v.getAttribute('src')){
+          const wasPlaying=i===index&&!v.paused;
+          v.src=cached;v.load();
+          if(wasPlaying||i===index)start();
+        }
+      });
     });
     let bannersWarmed=false;
     function warmAllBanners(){
@@ -478,7 +492,29 @@
     host.classList.add('coming-soon-page');
     host.replaceChildren(el('p','coming-soon-text','敬请期待'));
   }
-  function renderDiscover(){renderComingSoon($('discoverHome'));}
+  function getHistory(){
+    const latest=new Map();
+    for(const entry of Drama.watchHistory()){
+      const {id,ep,node,ts}=entry;
+      if(!works[id]||latest.has(id))continue;
+      const note='第 '+ep+' 集 · '+node+(entry.time>=1?' · '+fmt(entry.time):'');
+      latest.set(id,{id,ts,note,resume:()=>chooseEpisode(id,ep,true)});
+    }
+    const visits=read('gameVisits',{})||{};
+    for(const id of games){
+      const saved=GameTitle.savedJourney(id);
+      if(saved?.run)latest.set(id,{id,ts:Math.max(saved.ts,Number(visits[id])||0),note:saved.note,resume:()=>openWork(id)});
+    }
+    return [...latest.values()].sort((a,b)=>b.ts-a.ts);
+  }
+  function isReserved(id){return (read('reservations',{})||{})[id]===true;}
+  function toggleReserve(id){
+    if(!works[id]?.catalog)return false;
+    const reservations=read('reservations',{})||{};
+    if(reservations[id])delete reservations[id];else reservations[id]=true;
+    save('reservations',reservations);
+    return !!reservations[id];
+  }
   function createHistoryDrawer(){
     const dialog=el('dialog','history-drawer');dialog.setAttribute('aria-label','观看记录');const panel=el('section','history-page');dialog.append(panel);app.append(dialog);
     let tab='继续看',origin=null,closing=false,timer=0,drag=null,suppressClick=false;
@@ -521,14 +557,21 @@
   }
   const describeDrama=id=>id==='metro'?'陌生短信说，别在下一站下车。':id==='woods'?'失联多年的母亲，寄来一封没有邮戳的信。':works[id].short;
   const trailer=window.createLobbyPreview({enter:id=>openWork(id),swap});
+  const lobbyComments=window.createLobbyComments(app,trailer);
   function setPlaybackActive(on){
     const lobby=mode==='feed'&&channel==='drama';
     trailer.setActive(on&&lobby);
     Drama.setActive(on&&mode==='viewer');
   }
+  const shortActionShapes = {
+    save: 'M11.08 2.9c.38-.83 1.46-.83 1.84 0l2.46 5.19 5.67.75c.9.12 1.25 1.2.59 1.82l-4.14 3.96 1.04 5.64c.16.88-.76 1.55-1.55 1.12L12 18.62l-4.99 2.76c-.79.43-1.71-.24-1.55-1.12l1.04-5.64-4.14-3.96c-.66-.62-.31-1.7.59-1.82l5.67-.75z',
+    heart: 'M12 21.35c-.29 0-.58-.1-.81-.29C7.72 18.44 2 14.05 2 9.04 2 5.78 4.42 3.43 7.49 3.43c1.91 0 3.55.92 4.51 2.32.96-1.4 2.6-2.32 4.51-2.32 3.07 0 5.49 2.35 5.49 5.61 0 5.01-5.72 9.4-9.19 12.02-.23.19-.52.29-.81.29Z',
+    comment: 'M12.25 2.65c-5.86 0-10.36 3.98-10.36 9 0 2.25.88 4.28 2.44 5.84l-1.06 3.42c-.15.49.28.94.78.79l4.55-1.46c1.1.32 2.32.49 3.65.49 5.78 0 10.03-4.02 10.03-9.08 0-5.01-4.29-9-10.03-9Zm-5.37 9.11a1.18 1.18 0 1 0 2.36 0 1.18 1.18 0 1 0-2.36 0Zm4.09 0a1.18 1.18 0 1 0 2.36 0 1.18 1.18 0 1 0-2.36 0Zm4.09 0a1.18 1.18 0 1 0 2.36 0 1.18 1.18 0 1 0-2.36 0Z',
+    share: 'M13.42 3.27c0-.75.86-1.14 1.43-.66l7.05 6.15c.57.49.58 1.36.03 1.86l-7.07 6.52c-.56.52-1.44.12-1.44-.64v-3.65c-4.84.16-7.99 1.91-10.52 5.5-.34.49-1.11.24-1.07-.37.41-6.85 4.61-10.73 11.59-11.41Z'
+  };
   const nativeFeed=createDramaFeed({works,ids:dramas,selectedEpisode:episode,paintFeed,trailer,setPlaybackActive,activate(id){
     if(id===work)return;
-    setPlaybackActive(false);work=id;save('work',id);renderFeed();
+    lobbyComments.close(true);setPlaybackActive(false);work=id;save('work',id);renderFeed();
   }});
   function paintFeed(ui,id,live){
     const part = name => live ? $(name) : ui.querySelector('[data-lobby-part="'+name+'"]');
@@ -536,7 +579,7 @@
     const buttons = [
       ['save','收藏',()=>{Community.collect(id);refresh();}],
       ['heart','点赞',()=>{Community.like(id);refresh();}],
-      ['comment','评论',()=>Community.comments(id)],
+      ['comment','评论',event=>lobbyComments.open(id,event.currentTarget,refresh)],
       ['share','分享',()=>share(id)]
     ];
     function refresh(){
@@ -549,8 +592,9 @@
       }
     }
     actions.replaceChildren(...buttons.map(([key,label,fn])=>{
-      const b=button('short-action',label,fn,key,'');b.dataset.action=key;
-      if(key==='save')b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2.3 3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.2-6.7-4.9-4.7 6.7-1z"/></svg>';
+      const b=button('short-action',label,fn,'','');
+      b.dataset.action=key;
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="'+shortActionShapes[key]+'"/></svg>';
       b.append(el('small'));return b;
     }));
     refresh();
@@ -574,30 +618,27 @@
     paintFeed($('feedUI'),work,true);
     app.dataset.work=work;
   }
-  let shelf = '收藏';
   function posterRow(id,action,note){
     const w=works[id], item=button('poster-row',w.name,action,'','');
     const image=el('img'),copy=el('span');image.src=w.poster;image.alt='';
     copy.append(el('b','',w.name),el('small','',note));
     item.append(image,copy);item.insertAdjacentHTML('beforeend',icon('arrow'));return item;
   }
-  function renderAudience(){
-    const profile=$('profileStage');
-    profile.hidden=mode!=='feed';
-    if(profile.hidden)return;
-    renderComingSoon(profile);
-  }
   const dock=$('channelbar');
-  const channels=['game','drama','library','rank','profile'];
+  const channels=['game','drama','library','recommend','profile'];
   let homeTab='game';
   const homeSwitch=app.querySelector('.home-switch');
   for(const tab of homeSwitch.children)tab.onclick=()=>switchChannel(tab.dataset.home);
-  const navItems=[['home','精选','star'],['library','剧集','film'],['rank','排行','chart'],['profile','我的','user']];
+  paths.compass='<circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.2-2.5 5.1-5.1 2.5 2.5-5.1z" fill="currentColor" stroke-width="1.1"/>';
+  const navItems=[['home','精选','star'],['library','剧集','film'],['recommend','推荐','compass'],['profile','我的','user']];
   Object.assign(paths,{chart:'<path d="M5 12v8m7-16v16m7-11v11" fill="none" stroke-width="3.4" stroke-linecap="round"/>',star:'<path fill="currentColor" d="m12 2.7 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9z"/>',film:'<path d="M3 9 2 5l18-3 1 4zM3 11h18v9H3z" fill="currentColor"/><path d="m6 14 2 2m4-2 2 2" stroke="#222"/>',search:'<circle cx="10.6" cy="10.6" r="7.2"/><path d="m16 16 5 5"/>',user:'<circle cx="12" cy="7.7" r="4" fill="currentColor"/><path d="M4 21c.3-5 3.2-7.5 8-7.5s7.7 2.5 8 7.5z" fill="currentColor"/>'});
   const channelTabs=navItems.map(([key,label,glyph])=>{const tab=button('',label,()=>switchChannel(key==='home'?homeTab:key),glyph,'');tab.dataset.channel=key;tab.append(el('small','',label));dock.append(tab);return tab;});
   const historyDrawer=createHistoryDrawer();
   const featured=createFeaturedHome();
   const discover=$('discoverHome');
+  const profile=$('profileStage');
+  const pageActions={works,dramas,games,details,openWork,stats:Community.stats,isReserved};
+  let recommendationPage,profilePage;
   const track=el('div','lobby-track');
   const dramaStage=el('div','drama-stage');
   dramaStage.append($('dramaFeed'),app.querySelector('.drama-lobby-tools'));
@@ -614,6 +655,7 @@
     homeSwitch.style.setProperty('--home-position',bounds(index,0,1));
   }
   function sync(resumeSaved=false){
+    if (lobbyComments.work && (mode!=='feed' || channel!=='drama' || work!==lobbyComments.work)) lobbyComments.close(true);
     const feed=mode==='feed',viewer=mode==='viewer',playDrama=viewer||feed&&channel==='drama';
     app.dataset.mode=mode;app.dataset.channel=channel;app.dataset.screen=playDrama?'player':'hub';
     track.hidden=!feed;
@@ -629,7 +671,7 @@
       if(current)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
     }
     $('gamePreview').hidden=!feed;
-    renderAudience();
+    profile.hidden=!feed;
     $('gameStage').hidden=mode!=='playgame';
     $('workDetail').hidden=mode!=='detail';
     $('channelbar').hidden=!feed;
@@ -645,7 +687,14 @@
     if(mode==='detail')renderDetail();
     if(feed)openLibrary();else pausePreviews();
     featured.sync(feed&&channel==='game');
-    if(feed&&channel==='rank'&&!discover.childElementCount)renderDiscover();
+    if(feed&&channel==='recommend'){
+      if(!recommendationPage)recommendationPage=createRecommendations(discover,{...pageActions,collect:Community.collect,toggleReserve});
+      else recommendationPage.refresh();
+    }
+    if(feed&&channel==='profile'){
+      if(!profilePage)profilePage=createAudienceProfile(profile,{...pageActions,getHistory,goRecommend:()=>switchChannel('recommend')});
+      else profilePage.refresh();
+    }
     tick();
   }
   function swap(dir){if(mode!=='feed'||channel!=='drama')return;const i=Math.max(0,Math.min(dramas.length-1,dramas.indexOf(work)+dir));nativeFeed.scrollToWork(dramas[i]);}
@@ -659,6 +708,6 @@
   bindPager(app,track,{accept:el=>track.contains(el)&&!el.closest('.feature-hero,.library-filters,.drama-lobby-tools,.preview-watch,.preview-rate,.preview-lock,input'),
     enabled:()=>mode==='feed'&&$('tmSheet').hidden&&!app.classList.contains('lping'),current:()=>channels.indexOf(channel),count:channels.length,
     place:placeTrack,settle:i=>{switchChannel(channels[i]);placeTrack(channels.indexOf(channel));},onDrag:v=>{dock.classList.toggle('dragging',v);homeSwitch.classList.toggle('dragging',v);}});
-  $('gamePreview').addEventListener('scroll',requestCardUpdate,{passive:true});window.addEventListener('resize',requestCardUpdate);document.addEventListener('visibilitychange',()=>{if(document.hidden){featured.sync(false);pausePreviews();if(channel==='drama')setPlaybackActive(false);}else resumeCurrent();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmSheet').hidden)closeSheet();else if(e.key==='Escape'&&mode==='detail'){mode=detailReturn;sync();}else if(mode==='feed'&&channel==='drama'&&$('tmSheet').hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();swap(e.key==='ArrowDown'?1:-1);}});
+  $('gamePreview').addEventListener('scroll',requestCardUpdate,{passive:true});window.addEventListener('resize',requestCardUpdate);document.addEventListener('visibilitychange',()=>{if(document.hidden){featured.sync(false);pausePreviews();if(channel==='drama')setPlaybackActive(false);}else resumeCurrent();});document.addEventListener('keydown',e=>{if(lobbyComments.work)return;if(e.key==='Escape'&&!$('tmSheet').hidden)closeSheet();else if(e.key==='Escape'&&mode==='detail'){mode=detailReturn;sync();}else if(mode==='feed'&&channel==='drama'&&$('tmSheet').hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();swap(e.key==='ArrowDown'?1:-1);}});
   window.Theater={sheet,closeSheet,toast,openWork,episodes,exitPlayer,nextEpisode:()=>chooseEpisode(work,2),recommend,details,credits,workInfo:id=>works[id],refreshFeed:renderFeed,openComments:id=>{const body=sheet('剧评');Community.comments(id,body,()=>renderFeed());}};if(works[params.get('work')]){detailId=params.get('work');channel=works[detailId].game?'game':'drama';mode='detail';}sync();const titleId=params.get('game');if(games.includes(titleId)){detailId=titleId;mode='detail';detailReturn='feed';startGame(titleId);}app.removeAttribute('data-starting');setInterval(tick,180);
 })();

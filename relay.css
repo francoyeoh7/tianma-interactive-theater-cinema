@@ -117,10 +117,6 @@
 #gameStage :is(.relay-game,.mask-game,.cg-game,.an-game,.hg):has(.cr-tree:not([hidden])) .story-ending {visibility:hidden;}
 @media (max-height:480px) {#gameStage .story-ending h2 {top:23%;font-size:25px;}#gameStage .ending-choices {bottom:42px;gap:5px;}}
 
-.relay-settings {position:absolute;z-index:11;top:calc(12px + env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));color:#f5f2ee;}
-.relay-settings summary {width:40px;height:40px;border-radius:50%;border:1px solid #fff4;background:#091215bb;display:grid;place-items:center;cursor:pointer;list-style:none;}
-.relay-settings summary::-webkit-details-marker {display:none;}.relay-settings svg {width:20px;height:20px;}
-.relay-settings div {position:absolute;right:0;top:48px;width:180px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#17191df5;border:1px solid #fff3;border-radius:10px;}
 #gameStage :is(.relay-game,.cg-game,.an-game,.hg) {container-name:game-viewport;}
 game-choice-side {display:none;}
 @container game-viewport (orientation: landscape) {
@@ -129,9 +125,6 @@ game-choice-side {display:none;}
  game-choice-side legend {padding:0 0 6px;font:550 13px/1.4 var(--ui-font);}
  game-choice-side button {min-height:40px;border-radius:8px;color:inherit;}
 }
-.relay-settings .relay-forget {grid-column:1/-1;color:#ffd4ce;}
-.relay-settings b {grid-column:1/-1;font-size:13px;}.relay-settings button {min-height:40px;border-radius:5px;color:#eee;background:#313235;}
-.relay-settings [aria-pressed=true]{color:#241e1d;background:#e9dad0;}
 @container (min-aspect-ratio: 1/1){
  .relay-game[data-phase=end] .relay-wash,
  .relay-game:has(.relay-story-choices) .relay-wash {

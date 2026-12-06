@@ -28,3 +28,56 @@
 @media(prefers-reduced-motion:reduce){.gt-host *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .cg-media video,.an-game>video,.an-img,.an-shade,.hg:has(~.gt-host:not([hidden])){touch-action:none}
+
+.game-settings-toggle {
+  position: absolute;
+  z-index: 14;
+  top: calc(12px + env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff40;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(14,18,26,.48);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.game-settings-toggle svg { width: 20px; height: 20px; }
+.game-settings-drawer { color: #f5f4f3; }
+.game-settings-drawer .sheet { max-width: 480px; max-height: 92%; margin-inline: auto; }
+.game-settings-drawer .sh { align-items: center; }
+.game-settings-drawer .game-sheet-close {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  background: #ffffff0e;
+  border-radius: 50%;
+  color: #eee;
+  font: 300 24px/1 Arial,sans-serif;
+}
+.game-settings-drawer game-choice-side { margin-top: 16px; }
+.game-settings-drawer game-choice-side fieldset { gap: 4px; }
+.game-settings-drawer game-choice-side legend { color: #c8c6c6; font-size: 12px; }
+.game-settings-drawer game-choice-side button { min-height: 33px; background: #ffffff0c; }
+.game-settings-drawer game-choice-side button[aria-pressed=true] { background: #ffffff25; }
+.game-settings-drawer.leaving .sheet { animation: game-sheet-leave 175ms ease-in both; }
+.game-settings-drawer.leaving .mask { opacity: 0; transition: opacity 175ms ease; }
+[data-game-subs=off] :is(.mask-sub,.relay-sub) { visibility: hidden; }
+#gameStage [data-game-subs=large] :is(.mask-sub,.relay-sub) { font-size: 18px; }
+@keyframes game-sheet-leave { to { transform: translateY(100%); } }
+@media (max-height:480px) {
+  .game-settings-drawer .sheet { padding-block: 6px max(9px,env(safe-area-inset-bottom)); }
+  .game-settings-drawer .sheet :is(.grab,.sh) { margin-bottom: 6px; }
+  .game-settings-drawer .sset { gap: 7px; }
+  .game-settings-drawer .lred { height: 38px; margin-top: 10px; }
+  .game-settings-drawer game-choice-side { margin-top: 8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .game-settings-drawer :is(.sheet,.mask,.srow) { animation: none !important; }
+}
+

@@ -5,30 +5,43 @@
   /* Decoupled video-only (-an -bf 0 -g 12) stream + Web Audio soundtrack:
    * Physically eliminates iOS AVPlayer audio-clock flush / keyframe flashback during 1.0 -> 0.5 -> 1.0 QTE slow-mo!
    */
-  const STORY_SRC = 'media/mask/story-v.mp4?v=60fps';
-  const AUDIO_SRC = 'media/mask/story-a.m4a?v=bf0a';
+  const STORY_SRC = 'media/mask/case-film.mp4?v=case7';
+  const AUDIO_SRC = 'media/mask/case-mix.m4a?v=case7';
   const asset = (name, ext) => 'media/mask/' + name + '.' + ext;
 
   const CHAPTERS = [
     { id: 'warehouse', title: '西仓突围', start: 0.00,  end: 13.35, poster: 'ally',     sub: '西侧仓库火拼骤起，搭档林岚正在替你撕开防线。' },
     { id: 'corridor',  title: '寒廊决断', start: 13.35, end: 30.15, poster: 'confront', sub: '冷光尽头，白面首领挡住了七号中继站唯一出口。' },
     { id: 'combat',    title: '白面激斗', start: 30.15, end: 59.60, poster: 'duel',     sub: '紧盯出招起手点，慢放时按下墨环发起连击！' },
-    { id: 'aftermath', title: '假面坠地', start: 59.60, end: 62.42, poster: 'victory',  sub: '白面首领倒地，面具碎裂，撤离倒计时启动。' },
-    { id: 'finale',    title: '双刃破晓', start: 62.42, end: 78.42, poster: 'ally-end', sub: '林岚突破重围凌空跃起，你们在蓝光深处汇合破局。' }
+    { id: 'finale',    title: '终局破晓', start: 59.60, end: 78.42, poster: 'ally-end', sub: '假面碎裂落地，林岚突破重围赶来汇合。' }
   ];
+  // The original action reel occupies the first 4,708 frames of the master.
+  // Archive footage is stored after it so existing saves and QTE timestamps stay valid.
+  const archiveReels = [["blackout","失联前夜",33,[[0,"昨夜两点十七分，七号站的钟慢了一分钟。"],[8,"林岚发来一段屋顶录像。画面右下角，时间还在走。"],[16,"“主机删了昨晚的记录。这两台机器，还各留着一卷。”"],[24,"两卷同时开始覆盖。你只来得及留下一卷。"]]],["lookout","桥头目击",39,[[0,"北桥哨位的镜头对着街口，已经一整夜。"],[9,"林岚把准星从画面里圈掉。“看他身后。”"],[18,"有人走过三次。第三次，他把西仓的钥匙留在地上。"],[30,"耳机里响起一声轻叩。“钥匙在我手里。西仓见。”"]]],["negative","底片残像",39,[[0,"实验室的备份比主机慢了四秒，恰好躲过清除。"],[10,"投影里的人影动了，站在屏幕前的人却没有动。"],[19,"同一个人有两份记录。一份写着失踪，一份仍在打卡。"],[30,"林岚念出最后一次打卡的位置。“西仓。我先去。”"]]],["escape","过桥之后",31,[[0,"西仓的门一开，站顶的灯便一盏接一盏亮起来。"],[9,"另一端的人看见了你们。他把本该落下的闸留了三秒。"],[20,"林岚数到二。第三秒，她连你一起拉过了线。"]]],["names","名单之外",31,[[0,"芯片里没有首领的姓名，只有一段被反复擦写的街头录像。"],[10,"林岚停在其中一帧。档案里已经失踪的人，就站在桥上。"],[21,"你按下导出。次日清晨，第一位家属收到了这段影像。"]]],["silence","末班讯号",31,[[0,"你从七号站内合上闸门，把唯一的通路留给了站外的人。"],[11,"监控逐台熄灭，最后一个亮点仍停在城西。"],[21,"耳机里传来林岚的声音。“到家了。你听得到吗？”"]]]];
+  let reelStart = 4708 / 60;
+  for (const [id, title, seconds, cues] of archiveReels) {
+    CHAPTERS.push({id, title, start: reelStart, end: reelStart + seconds, poster: id, sub: cues[0][1], cues});
+    reelStart += seconds;
+  }
+  const leads = [['lookout', '调取桥头监控'], ['negative', '恢复实验底片']];
+  const epilogues = {reunion: 'escape', truth: 'names', seal: 'silence'};
   const BY_ID = Object.fromEntries(CHAPTERS.map(c => [c.id, c]));
 
-  /* Frame-accurate QTE points calibrated to strike-verify.jpg:
-   * Each spawns at T_strike - 0.45s at 0.5x slow-mo so golden alignment (p = 0.80, 0.90s elapsed -> +0.45s video)
-   * hits the EXACT frame the protagonist executes the corresponding move!
+  /* Frame-accurate QTE points calibrated to strike-verify.jpg & flurry-frames.jpg:
+   * Includes a 5-hit rapid punch flurry directly on the white mask's torso/ribs (44.75s -> 47.20s)!
    */
   const COMBO_QTES = [
     { at: 31.70, x: 72, y: 48, label: '回身破袭',   stamp: '背袭反杀', angle: 22,  dur: 1120 },
     { at: 33.60, x: 50, y: 50, label: '破防直拳',   stamp: '破防',     angle: -18, dur: 1120 },
     { at: 36.35, x: 56, y: 34, label: '下腰避踢',   stamp: '闪避',     angle: 16,  dur: 1120 },
     { at: 41.50, x: 62, y: 42, label: '近身反格',   stamp: '反制',     angle: -32, dur: 1120 },
-    { at: 44.35, x: 36, y: 48, label: '连环重击',   stamp: '重击',     angle: -12, dur: 1120 },
-    { at: 48.40, x: 48, y: 64, label: '锁颈顶膝',   stamp: '破骨',     angle: 28,  dur: 1120 },
+    // 5-Hit Rapid Punch Flurry on enemy torso/chest/ribs!
+    { at: 44.75, x: 34, y: 48, label: '连击',       stamp: '连打 ×1',  angle: -14, dur: 680, rapid: true, pitch: 1.00 },
+    { at: 45.35, x: 32, y: 40, label: '连击',       stamp: '连打 ×2',  angle: 18,  dur: 640, rapid: true, pitch: 1.12 },
+    { at: 45.88, x: 30, y: 52, label: '连击',       stamp: '连打 ×3',  angle: -24, dur: 640, rapid: true, pitch: 1.24 },
+    { at: 46.58, x: 35, y: 56, label: '连击',       stamp: '连打 ×4',  angle: 14,  dur: 640, rapid: true, pitch: 1.38 },
+    { at: 47.20, x: 33, y: 44, label: '重破',       stamp: '连打暴击', angle: -30, dur: 680, rapid: true, pitch: 1.54 },
+    { at: 48.45, x: 48, y: 64, label: '锁颈顶膝',   stamp: '破骨',     angle: 28,  dur: 1120 },
     { at: 53.05, x: 38, y: 38, label: '倒立回旋杀', stamp: '绝杀',     angle: -38, dur: 1150 }
   ];
 
@@ -61,10 +74,10 @@
     '</svg>';
 
   const EXIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
-  const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>';
+
 
   let audioCtx = null;
-  function sfx(kind) {
+  function sfx(kind, pitch = 1) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -73,18 +86,18 @@
       const now = audioCtx.currentTime;
       if (kind === 'align') {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(1180, now); o.frequency.exponentialRampToValueAtTime(1680, now + 0.08);
+        o.type = 'sine'; o.frequency.setValueAtTime(1180 * pitch, now); o.frequency.exponentialRampToValueAtTime(1680 * pitch, now + 0.08);
         g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.055, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
         o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.15);
       } else if (kind === 'hit') {
         const o1 = audioCtx.createOscillator(), g1 = audioCtx.createGain();
-        o1.type = 'triangle'; o1.frequency.setValueAtTime(165, now); o1.frequency.exponentialRampToValueAtTime(40, now + 0.24);
-        g1.gain.setValueAtTime(0.28, now); g1.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
-        o1.connect(g1); g1.connect(audioCtx.destination); o1.start(now); o1.stop(now + 0.28);
+        o1.type = 'triangle'; o1.frequency.setValueAtTime(165 * Math.sqrt(pitch), now); o1.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+        g1.gain.setValueAtTime(0.28, now); g1.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        o1.connect(g1); g1.connect(audioCtx.destination); o1.start(now); o1.stop(now + 0.26);
         const o2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
-        o2.type = 'sawtooth'; o2.frequency.setValueAtTime(1920, now); o2.frequency.exponentialRampToValueAtTime(540, now + 0.16);
-        g2.gain.setValueAtTime(0.065, now); g2.gain.exponentialRampToValueAtTime(0.0005, now + 0.18);
-        o2.connect(g2); g2.connect(audioCtx.destination); o2.start(now); o2.stop(now + 0.19);
+        o2.type = 'sawtooth'; o2.frequency.setValueAtTime(1920 * pitch, now); o2.frequency.exponentialRampToValueAtTime(540 * pitch, now + 0.15);
+        g2.gain.setValueAtTime(0.068, now); g2.gain.exponentialRampToValueAtTime(0.0005, now + 0.17);
+        o2.connect(g2); g2.connect(audioCtx.destination); o2.start(now); o2.stop(now + 0.18);
       } else if (kind === 'miss') {
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
         o.type = 'sine'; o.frequency.setValueAtTime(125, now); o.frequency.exponentialRampToValueAtTime(52, now + 0.26);
@@ -96,7 +109,7 @@
 
   function chapterAt(t) {
     for (let i = CHAPTERS.length - 1; i >= 0; i--) {
-      if (t >= CHAPTERS[i].start - 0.05) return CHAPTERS[i];
+      if (t >= CHAPTERS[i].start - 0.001) return CHAPTERS[i];
     }
     return CHAPTERS[0];
   }
@@ -107,11 +120,13 @@
   function open(root, options = {}) {
     leave();
     const fresh = () => ({
-      time: 0,
-      id: 'warehouse',
+      time: BY_ID.blackout.start,
+      id: 'blackout',
+      edition: 7,
+      lead: '',
       phase: 'film',    // 'film' | 'end'
-      path: ['warehouse'],
-      seen: { warehouse: 0 },
+      path: ['blackout'],
+      seen: { blackout: 0 },
       stance: '',       // 'stalk' | 'strike' | 'feint'
       endingChoice: '', // 'reunion' | 'truth' | 'seal'
       comboPlayed: false,
@@ -121,19 +136,26 @@
     const loadSave = () => {
       try {
         const raw = JSON.parse(localStorage.getItem(KEY));
-        return raw && typeof raw.time === 'number' ? Object.assign(fresh(), raw) : null;
+        if (!raw || typeof raw.time !== 'number' || !BY_ID[raw.id]) return null;
+        const saved = Object.assign(fresh(), raw);
+        if (!raw.edition && raw.phase === 'end') {
+          saved.id = epilogues[raw.endingChoice] || 'escape';
+          saved.time = BY_ID[saved.id].start;
+          saved.phase = 'film';
+        }
+        return saved;
       } catch {
         return null;
       }
     };
 
-    let journey = loadSave() || fresh();
+    let journey = options.restart ? fresh() : loadSave() || fresh();
     const store = () => { try { localStorage.setItem(KEY, JSON.stringify(journey)); } catch {} };
 
     const abort = new AbortController();
     const listen = (el, ev, fn, opts) => el.addEventListener(ev, fn, { ...(opts || {}), signal: abort.signal });
 
-    /* SINGLE <video> element playing media/mask/story.mp4 monotonically from 0s -> 79.1s */
+    // A single decoder keeps the action and its eleven timed prompts on the same clock.
     const player = document.createElement('section');
     player.className = 'mask-game';
     player.innerHTML =
@@ -145,22 +167,24 @@
       '<label class="mq-haptic" aria-hidden="true"><input type="checkbox" switch></label>' +
       '<button type="button" class="mask-exit" aria-label="退出影游">' + EXIT_SVG + '</button>' +
       '<div class="mask-combo-hud" hidden><span class="mask-combo-label">破局连击</span><div class="mask-combo-pips"></div></div>' +
-      '<details class="mask-settings"><summary aria-label="设置">' + GEAR_SVG + '</summary>' +
-        '<div class="mask-prefs">' +
-          '<game-choice-side></game-choice-side>' +
-          '<button type="button" class="mask-forget">清除观看记忆-测试</button>' +
-        '</div>' +
-      '</details>' +
       '<div class="mask-ui"></div>' +
       '<div class="mq-layer"></div>' +
-      '<div class="mask-track"></div>';
+      '<div class="mask-track"></div>' +
+      '<div class="mask-curtain" aria-hidden="true"></div>';
     root.replaceChildren(player);
+
+    const curtain = player.querySelector('.mask-curtain');
+    function triggerFadeIn() {
+      curtain.classList.remove('is-revealed');
+      void curtain.offsetWidth;
+      requestAnimationFrame(() => curtain.classList.add('is-revealed'));
+    }
 
     const video = player.querySelector('video');
     video.muted = video.defaultMuted = true;
     video.setAttribute('muted', '');
-    video.poster = asset('ally', 'jpg');
-    video.src = STORY_SRC;
+    video.poster = asset(BY_ID[journey.id].poster, 'jpg');
+    video.src = window.MediaVault ? window.MediaVault.url(STORY_SRC) : STORY_SRC;
     video.load();
 
     /* Decoupled Web Audio soundtrack synced to video.currentTime:
@@ -175,7 +199,9 @@
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         return audioCtx;
       }
-      fetch(AUDIO_SRC).then(r => r.arrayBuffer()).then(ab => {
+      const cachedAb = window.MediaVault?.arrayBuffer(AUDIO_SRC);
+      const abPromise = cachedAb ? Promise.resolve(cachedAb) : fetch(AUDIO_SRC).then(r => r.arrayBuffer());
+      abPromise.then(ab => {
         if (disposed) return;
         const c = ensureCtx();
         if (!c) return;
@@ -234,9 +260,13 @@
     const railHost = player.querySelector('.mask-track');
     const comboHud = player.querySelector('.mask-combo-hud');
     const comboPips = player.querySelector('.mask-combo-pips');
-    const settingsEl = player.querySelector('.mask-settings');
+    const settings = GameTransport.mountSettings(player, {
+      onChange() { transport.update(); syncVideo(); },
+      reset() { journey = fresh(); cutTo('blackout'); triggerFadeIn(); }
+    });
 
     function haptic(kind, fromGesture = false) {
+      if (!settings.preferences.haptic) return;
       try {
         if (navigator.vibrate) {
           if (kind === 'hit') navigator.vibrate([30, 18, 60]);
@@ -251,7 +281,7 @@
       } catch {}
     }
 
-    let pendingSeek = journey.phase === 'end' ? BY_ID.finale.end - 0.08 : journey.time;
+    let pendingSeek = journey.time;
     let replayId = '';
     let nodeReview = false;
     let held = false, paused = false, gateMode = ''; // '' | 'stance' | 'ending'
@@ -379,7 +409,7 @@
 
     /* ---------- Ink-Brush QTE Engine (Zero-Flush 0.74x Slow-Mo, Zero Mute Toggle, Full Pause Support!) ---------- */
     function isFrozen() {
-      return document.hidden || held || paused || settingsEl.open || gatePausedVideo;
+      return document.hidden || held || paused || settings.open || gatePausedVideo;
     }
 
     function clearQte() {
@@ -402,7 +432,7 @@
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'mq-ring';
+      btn.className = 'mq-ring' + (spec.rapid ? ' is-rapid' : '');
       btn.style.setProperty('--qx', spec.x + '%');
       btn.style.setProperty('--qy', spec.y + '%');
       btn.setAttribute('aria-label', spec.label);
@@ -417,13 +447,14 @@
         '<span class="mq-tag">' + spec.label + '</span>';
       mqLayer.append(btn);
 
-      /* Pure video-only 0.5x slow-mo + decoupled Web Audio slow-mo low-pass sweep -> ZERO flashback on iOS & Android! */
+      /* Pure video-only slow-mo (0.5x dramatic blow / 0.62x rapid punch flurry) + decoupled Web Audio */
+      const slowRate = spec.rapid ? 0.62 : 0.5;
       player.classList.add('mq-bullet');
-      video.playbackRate = 0.5;
-      filmAudio.setRate(0.5);
+      video.playbackRate = slowRate;
+      filmAudio.setRate(slowRate);
 
       activeQte = {
-        spec, index, dur, alignStart, alignEnd,
+        spec, index, dur, alignStart, alignEnd, slowRate,
         startMs: performance.now(), pausedAt: 0, alignedChimed: false, el: btn, done: false
       };
 
@@ -432,8 +463,8 @@
         ev?.stopPropagation?.();
         if (!activeQte || activeQte.done || isFrozen()) return;
         const p = (performance.now() - activeQte.startMs) / activeQte.dur;
-        if (p < 0.10) return;
-        resolveQte(true, true, p >= activeQte.alignStart);
+        if (p < (spec.rapid ? 0.05 : 0.10)) return;
+        resolveQte(true, true, spec.rapid ? true : p >= activeQte.alignStart);
       };
 
       function tickQte(now) {
@@ -456,14 +487,14 @@
         btn.style.setProperty('--outer-scale', scale.toFixed(3));
         btn.style.setProperty('--outer-rot', rot.toFixed(1) + 'deg');
 
-        const aligned = p >= activeQte.alignStart && p <= activeQte.alignEnd;
+        const aligned = spec.rapid ? p >= 0.42 : (p >= activeQte.alignStart && p <= activeQte.alignEnd);
         btn.classList.toggle('is-aligned', aligned);
         if (aligned && !activeQte.alignedChimed) {
           activeQte.alignedChimed = true;
-          sfx('align');
+          sfx('align', spec.pitch || 1);
           haptic('align', false);
           const tag = btn.querySelector('.mq-tag');
-          if (tag) tag.textContent = '贴合出击';
+          if (tag && !spec.rapid) tag.textContent = '贴合出击';
         }
         if (p > activeQte.alignEnd) {
           resolveQte(false, false, false);
@@ -484,7 +515,7 @@
       activeQte = null;
       player.classList.remove('mq-bullet');
 
-      /* Instant 0.5x -> 1.0x resume on video-only stream + Web Audio -> 0.000ms flashback! */
+      /* Instant 0.5x/0.62x -> 1.0x resume on video-only stream + Web Audio -> 0.000ms flashback! */
       video.playbackRate = 1.0;
       filmAudio.setRate(1.0);
       if (video.paused && !isFrozen()) {
@@ -504,7 +535,7 @@
 
       spawnBurst(q.spec.x, q.spec.y, q.spec.angle, hit);
       if (hit) {
-        sfx('hit');
+        sfx('hit', q.spec.pitch || 1);
         haptic(perfect ? 'hit' : 'tap', fromGesture);
         showStamp(perfect ? (q.spec.stamp || '破锋') : '出击', q.spec.x, q.spec.y, 'is-hit');
         player.classList.remove('mq-punch');
@@ -593,24 +624,112 @@
       }
     }
 
-    /* ONE merged Hexagon Game Node in CineRail for all 7 combo QTEs */
+    function cutTo(id) {
+      const chapter = BY_ID[id];
+      clearQte();
+      filmAudio.stop();
+      gateMode = '';
+      gatePausedVideo = paused = held = false;
+      replayId = '';
+      nodeReview = false;
+      triggeredQte.clear();
+      journey.id = id;
+      journey.phase = 'film';
+      journey.time = chapter.start;
+      if (!journey.path.includes(id)) journey.path.push(id);
+      journey.seen[id] ??= 0;
+      store();
+      lastSubKey = '';
+      video.currentTime = chapter.start;
+      showSub(chapter.sub);
+      syncVideo();
+      updateRail();
+    }
+
+    function followLead(id) {
+      journey.lead = id;
+      journey.seen.blackout = chapterDur(BY_ID.blackout);
+      journey.path = ['blackout'];
+      journey.stance = journey.endingChoice = '';
+      journey.comboPlayed = false;
+      journey.results = [];
+      cutTo(id);
+    }
+
+    /* Pure narrative story cards on CineRail (all >= 13.4s, zero 2s micro-chapters!);
+     * ALL fighting/QTE footage (30.15s -> 59.60s) lives strictly inside the Hexagon Game Icon!
+     */
+    const RAIL_CHAPTERS = [
+      ...archiveReels.map(([id, title]) => ({
+        id, title, duration: chapterDur(BY_ID[id]), poster: asset(id, 'jpg'),
+        choices: id === 'blackout' ? leads.map(([id, label]) => ({id,label,available:true,poster:asset(id,'jpg')})) : []
+      })),
+      {
+        id: 'warehouse', title: '西仓突围', duration: chapterDur(BY_ID.warehouse), poster: asset('ally', 'jpg'),
+        choices: []
+      },
+      {
+        id: 'corridor', title: '寒廊决断', duration: chapterDur(BY_ID.corridor), poster: asset('confront', 'jpg'),
+        choices: [
+          { id: 'stalk',  label: '诱敌背后偷袭', available: true, poster: asset('stalk', 'jpg') },
+          { id: 'strike', label: '正面先发强攻', available: true, poster: asset('duel', 'jpg') },
+          { id: 'feint',  label: '凝神洞察破绽', available: true, poster: asset('think', 'jpg') }
+        ]
+      },
+      {
+        id: 'finale', title: '终局破晓', duration: chapterDur(BY_ID.finale), poster: asset('ally-end', 'jpg'),
+        choices: [
+          { id: 'reunion', label: '接应林岚突围', available: true, poster: asset('ally-end', 'jpg') },
+          { id: 'truth',   label: '追查假面真相', available: true, poster: asset('victory', 'jpg') },
+          { id: 'seal',    label: '封锁七号闸门', available: true, poster: asset('finisher', 'jpg') }
+        ]
+      }
+    ];
+
+    /* ONE merged Hexagon Game Node encapsulating the entire 30.15s -> 59.60s combat QTE sequence */
     function buildPlayableNodes() {
       if (!journey.comboPlayed && !journey.path.includes('combat')) return [];
-      return [{ after: 'combat', id: 'mask-combo-qte', title: '白面激斗', tag: '组合 QTE', poster: asset('finisher', 'jpg') }];
+      return [{ after: 'corridor', id: 'mask-combo-qte', title: '白面激斗', tag: '动作 QTE', poster: asset('duel', 'jpg') }];
     }
 
     const rail = CineRail.mount(railHost, {
       video,
-      chapters: CHAPTERS.map(c => ({
-        id: c.id, title: c.title, duration: chapterDur(c), poster: asset(c.poster, 'jpg'),
-        choices: c.id === 'corridor'
-          ? [{ id: 'combat', label: '进入白面激斗' }]
-          : c.id === 'aftermath'
-            ? [{ id: 'finale', label: '双刃破晓' }]
-            : []
-      })),
+      chapters: RAIL_CHAPTERS,
+      chapterTime: () => Math.max(0, video.currentTime - chapterAt(video.currentTime).start),
       onHold: v => { held = v; syncVideo(); },
       onPlayNode: () => startComboReview(),
+      onSelectChoice: (forkId, choiceKey) => {
+        clearQte();
+        filmAudio.stop();
+        nodeReview = false;
+        replayId = '';
+        gateMode = '';
+        gatePausedVideo = false;
+        paused = false;
+        triggeredQte.clear();
+        if (forkId === 'blackout') { followLead(choiceKey); return; }
+        journey.phase = 'film';
+        if (forkId === 'corridor') {
+          journey.path = journey.path.slice(0, journey.path.indexOf('corridor') + 1);
+          journey.endingChoice = ''; journey.results = [];
+          journey.stance = choiceKey;
+          store();
+          if (choiceKey === 'feint') window.Theater?.toast?.('已切换为洞察破绽，墨环贴合窗扩大');
+          else window.Theater?.toast?.('已切换分支：' + (choiceKey === 'stalk' ? '诱敌背后偷袭' : '正面先发强攻'));
+          cutTo('combat');
+          showSub(choiceKey === 'stalk' ? '屏息诱敌，静候背后破绽。' : choiceKey === 'strike' ? '蓄力迎敌，正面破局。' : '凝神锁定敌招起手轨迹。');
+        } else if (forkId === 'finale') {
+          journey.endingChoice = choiceKey;
+          journey.phase = 'film';
+          store();
+          window.Theater?.toast?.('已切换终局：' + (ENDING_META[choiceKey]?.title || '双刃破晓'));
+          journey.path = journey.path.slice(0, journey.path.indexOf('finale') + 1);
+          cutTo('finale');
+          showSub((ENDING_META[choiceKey] || ENDING_META.reunion).line);
+        }
+        syncVideo();
+        updateRail();
+      },
       onReplay: (id, offset) => {
         clearQte();
         filmAudio.stop();
@@ -629,31 +748,42 @@
       onResume: resumeJourney
     });
 
+    /* Strictly forbid pause AND speed changes during QTE / gameplay! */
+    const inGameplay = () => {
+      const t = video.currentTime || 0;
+      return !!activeQte || nodeReview || (t >= BY_ID.combat.start - 0.05 && t < BY_ID.combat.end);
+    };
+
     const transport = GameTransport.mount(player, {
-      canControl: () => !gateMode && (!!replayId || nodeReview || journey.phase === 'film'),
-      canHold: () => !activeQte,
+      canControl: () => !gateMode && !inGameplay() && (!!replayId || journey.phase === 'film'),
+      suspended: () => settings.open,
+      preferences: () => settings.preferences,
+      canHold: () => !inGameplay(),
       isPaused: () => paused,
       onClosePanel: () => rail.closeTree(),
-      onTapPause: () => { paused = !paused; syncVideo(); transport.update(); },
-      onHoldStart: () => { if (activeQte) return; paused = false; syncVideo(); },
-      onRate: rate => { if (!activeQte) { video.playbackRate = rate; filmAudio.setRate(rate); } }
+      onTapPause: () => { if (inGameplay()) return; paused = !paused; syncVideo(); transport.update(); },
+      onHoldStart: () => { if (inGameplay()) return; paused = false; syncVideo(); },
+      onRate: rate => { if (inGameplay()) return; video.playbackRate = rate; filmAudio.setRate(rate); }
     });
 
     function updateRail() {
       const t = video.currentTime || 0;
       const ch = chapterAt(t);
-      const locked = !!gateMode || !!activeQte;
+      const railCh = ch.id === 'combat' ? BY_ID.corridor : ch;
+      const railTime = ch.id === 'combat' ? chapterDur(BY_ID.corridor) : Math.max(0, Math.min(chapterDur(ch), t - ch.start));
+      const locked = !!gateMode || inGameplay();
       railHost.hidden = false;
       rail.update({
-        id: ch.id,
-        duration: chapterDur(ch),
-        time: Math.max(0, Math.min(chapterDur(ch), t - ch.start)),
-        path: journey.path,
+        id: railCh.id,
+        duration: chapterDur(railCh),
+        time: railTime,
+        path: journey.path.filter(k => k !== 'combat' && k !== 'aftermath'),
         seen: journey.seen,
+        activeChoices: { blackout: journey.lead, corridor: journey.stance || 'stalk', finale: journey.endingChoice || 'reunion' },
         playableNodes: buildPlayableNodes(),
         quiet: locked || (!replayId && !nodeReview && journey.phase === 'end'),
         locked,
-        mode: (replayId || nodeReview) ? 'replay' : gateMode ? 'decision' : 'film',
+        mode: (replayId || nodeReview) ? 'replay' : gateMode ? 'decision' : inGameplay() ? 'interaction' : 'film',
         replay: !!(replayId || nodeReview)
       });
     }
@@ -684,7 +814,7 @@
       gatePausedVideo = false;
       paused = false;
       triggeredQte.clear();
-      video.currentTime = journey.phase === 'end' ? BY_ID.finale.end - 0.08 : journey.time;
+      video.currentTime = journey.time;
       if (journey.phase === 'end') renderEnding();
       else showSub(chapterAt(journey.time).sub);
       syncVideo();
@@ -694,7 +824,7 @@
     /* 60fps monotonic playhead observer on the SINGLE video */
     function frameTick() {
       loopRaf = requestAnimationFrame(frameTick);
-      if (document.hidden || video.readyState < 2) return;
+      if (settings.open || document.hidden || video.seeking || pendingSeek != null || video.readyState < 2) return;
       const t = video.currentTime;
       const ch = chapterAt(t);
 
@@ -735,12 +865,40 @@
 
       if (journey.phase === 'end') return;
 
+      // Route using the active chapter even if a slow animation frame lands past the edit.
+      const last = BY_ID[journey.id];
+      if (last && t >= last.end - 0.10) {
+        if (last.id === 'blackout') {
+          if (!gateMode) renderChoices('lead', '保留哪一卷录像？', leads);
+          if (!gatePausedVideo) { gatePausedVideo = true; syncVideo(); }
+          return;
+        }
+        if (last.id === 'lookout' || last.id === 'negative') {
+          journey.seen[last.id] = chapterDur(last);
+          cutTo('warehouse');
+          return;
+        }
+        if (last.id === 'finale' && journey.endingChoice) {
+          journey.seen.finale = chapterDur(last);
+          cutTo(epilogues[journey.endingChoice]);
+          return;
+        }
+        if (Object.values(epilogues).includes(last.id)) {
+          finishCase(last);
+          return;
+        }
+        journey.seen[last.id] = chapterDur(last);
+      }
+
       // Record monotonic chapter progress
       if (!journey.path.includes(ch.id)) journey.path.push(ch.id);
       journey.id = ch.id;
       journey.time = t;
       journey.seen[ch.id] = Math.max(journey.seen[ch.id] || 0, Math.min(chapterDur(ch), t - ch.start));
       if (Date.now() - lastWrite > 700) { lastWrite = Date.now(); store(); }
+
+      if (ch.id === 'blackout' && !gateMode && t >= ch.end - 3.5)
+        renderChoices('lead', '保留哪一卷录像？', leads);
 
       // Branch 1: during protagonist real breathing close-up (20.4s -> 30.05s)
       if (!journey.stance && !gateMode && t >= 20.4 && t < 30.15) {
@@ -756,7 +914,10 @@
         syncVideo();
       }
 
-      // Overlay 7 QTEs directly on the continuous single stream!
+      // Ensure no leftover pause/speed state leaks into gameplay segment
+      if (inCombat && paused) { paused = false; syncVideo(); transport.update(); }
+
+      // Overlay 11 QTEs directly on the continuous single stream!
       if (!activeQte && !isFrozen() && inCombat) {
         for (let i = 0; i < COMBO_QTES.length; i++) {
           if (triggeredQte.has(i)) continue;
@@ -768,8 +929,8 @@
         }
       }
 
-      // Branch 2: right as mask shatters and protagonist rises (60.1s -> 62.35s)
-      if (!journey.endingChoice && !gateMode && t >= 60.1 && t < 62.42) {
+      // Branch 2: inside the 18.8s finale chapter right as mask shatters and protagonist rises (60.2s -> 63.0s)
+      if (!journey.endingChoice && !gateMode && t >= 60.2 && t < 63.5) {
         journey.comboPlayed = true;
         renderChoices('ending', '警报响起，下一步怎么办？', [
           ['reunion', '接应林岚突围'],
@@ -777,14 +938,21 @@
           ['seal',    '封锁七号闸门']
         ]);
       }
-      if (gateMode === 'ending' && !gatePausedVideo && t >= 62.32) {
+      if (gateMode === 'ending' && !gatePausedVideo && t >= 63.2) {
         gatePausedVideo = true;
         syncVideo();
       }
 
       // Contextual subtitle along the unbroken film
       if (!gateMode) {
-        if (ch.id === 'finale') {
+        if (ch.cues) {
+          const local = t - ch.start;
+          let line = ch.sub;
+          for (const [at, text] of ch.cues) { if (at > local) break; line = text; }
+          showSub(line);
+        } else if (ch.id === 'warehouse' && journey.lead && t < 5) {
+          showSub(journey.lead === 'lookout' ? '西仓的锁开着。林岚已经用上了那把钥匙。' : '打卡机响了一声。白面的名字，又出现在屏幕上。');
+        } else if (ch.id === 'finale') {
           showSub((ENDING_META[journey.endingChoice] || ENDING_META.reunion).line);
         } else if (ch.id === 'corridor' && t >= 18.8) {
           showSub('白袖旋身隐入暗处，屏息凝神等待破绽。');
@@ -793,17 +961,17 @@
         }
       }
 
-      // Reach end of continuous 79.1s story
-      if (t >= BY_ID.finale.end - 0.08) {
-        journey.phase = 'end';
-        journey.seen.finale = chapterDur(BY_ID.finale);
-        store();
-        video.pause();
-        renderEnding();
-        return;
-      }
-
       updateRail();
+    }
+
+    function finishCase(ch) {
+      journey.phase = 'end';
+      journey.time = ch.end - 0.14;
+      journey.seen[ch.id] = chapterDur(ch);
+      store();
+      video.pause();
+      filmAudio.stop();
+      renderEnding();
     }
 
     listen(video, 'loadedmetadata', () => {
@@ -812,21 +980,29 @@
         pendingSeek = null;
       }
     });
-    listen(video, 'canplay', () => { bufSpinner.hidden = true; syncVideo(); });
-    listen(video, 'playing', () => { bufSpinner.hidden = true; if (!isFrozen() && !filmAudio.isPlaying()) filmAudio.start(video.currentTime, activeQte ? 0.5 : (video.playbackRate || 1)); });
+    let curtainDone = false;
+    listen(video, 'canplay', () => {
+      bufSpinner.hidden = true;
+      syncVideo();
+      if (!curtainDone) { curtainDone = true; triggerFadeIn(); }
+    });
+    listen(video, 'playing', () => {
+      bufSpinner.hidden = true;
+      if (!curtainDone) { curtainDone = true; triggerFadeIn(); }
+      if (!isFrozen() && !filmAudio.isPlaying()) filmAudio.start(video.currentTime, activeQte ? (activeQte.slowRate || 0.5) : (video.playbackRate || 1));
+    });
     listen(video, 'waiting', () => { bufSpinner.hidden = false; filmAudio.stop(); });
     listen(video, 'ended', () => {
       filmAudio.stop();
-      if (!replayId && !nodeReview && journey.phase !== 'end') {
-        journey.phase = 'end';
-        store();
-        renderEnding();
-      }
+      if (replayId || nodeReview) resumeJourney();
+      else if (journey.phase !== 'end' && Object.values(epilogues).includes(journey.id)) finishCase(BY_ID[journey.id]);
     });
+    listen(video, 'seeking', () => filmAudio.stop());
+    listen(video, 'seeked', () => { filmAudio.stop(); syncVideo(); });
 
     listen(document, 'visibilitychange', () => { syncVideo(); store(); });
     listen(window, 'keydown', e => {
-      if (activeQte && (e.code === 'Space' || e.key === 'Enter')) {
+      if (!settings.open && activeQte && (e.code === 'Space' || e.key === 'Enter')) {
         e.preventDefault();
         activeQte.el.onpointerdown?.(e);
       }
@@ -838,30 +1014,12 @@
       options.onExit?.();
     });
 
-    listen(settingsEl, 'toggle', () => syncVideo());
-    listen(player.querySelector('.mask-forget'), 'click', () => {
-      localStorage.removeItem(KEY);
-      settingsEl.open = false;
-      clearQte();
-      filmAudio.stop();
-      journey = fresh();
-      replayId = '';
-      nodeReview = false;
-      gateMode = '';
-      gatePausedVideo = false;
-      triggeredQte.clear();
-      store();
-      video.currentTime = 0;
-      showSub(CHAPTERS[0].sub);
-      syncVideo();
-      updateRail();
-      window.Theater?.toast?.('已重置《假面破局》进度');
-    });
 
     listen(ui, 'click', e => {
       const act = e.target.closest('button')?.dataset.maskAct || e.target.closest('button')?.dataset.mask;
       if (!act) return;
       haptic('tap', true);
+      if (act === 'lookout' || act === 'negative') { followLead(act); return; }
       if (act === 'stalk' || act === 'strike' || act === 'feint') {
         journey.stance = act;
         gateMode = '';
@@ -892,8 +1050,8 @@
         gatePausedVideo = false;
         triggeredQte.clear();
         store();
-        video.currentTime = 0;
-        showSub(CHAPTERS[0].sub);
+        cutTo('blackout');
+        triggerFadeIn();
         syncVideo();
         updateRail();
       }
@@ -906,6 +1064,7 @@
       cancelAnimationFrame(fxRaf);
       cancelAnimationFrame(loopRaf);
       abort.abort();
+      settings.destroy();
       transport.destroy();
       rail.destroy();
       video.pause();

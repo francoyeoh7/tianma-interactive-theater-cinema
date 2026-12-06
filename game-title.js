@@ -1,8 +1,14 @@
 (() => {
   'use strict';
   const titles={
-    mask:{en:'Mask Protocol',accent:'#eaf696',key:'tm:mask:journey:4',song:'寒廊断锋',credit:'原创动作实时 QTE 互动影游 · 天马互动剧场',stills:[
-      ['ally','西仓突围','搭档林岚在蓝光仓库以一敌多，为你撕开防线。'],['confront','寒廊决断','冷光尽头，白面首领挡住出口，息间决定破局之策。'],['duel','白面激斗','七段实时墨环贴合连击 QTE，一镜到底激战白面。'],['victory','假面坠地','面具碎裂落地，警报响起迎来终局抉择。'],['ally-end','双刃破晓','林岚突破重围凌空跃起，蓝光中与你并肩突围。']]},
+    mask:{en:'Mask Protocol',accent:'#e6b19b',key:'tm:mask:journey:4',song:'寒廊断锋',
+      credit:'城市与档案影像改编自《Tears of Steel》，导演 Ian Hubert，© Blender Foundation，CC BY 3.0。画面与声音经剪辑、调色，配以原创互动剧情。',
+      stills:[
+        ['blackout','失联前夜','七号站断讯，两份录像正被覆盖。'],['lookout','桥头目击','哨位镜头里，有人第三次经过街口。'],
+        ['negative','底片残像','四秒钟的时差保住了最后一份备份。'],['ally','西仓突围','林岚已经抵达七号站西仓。','warehouse'],
+        ['confront','寒廊决断','白面首领挡住了唯一的出口。','corridor'],['duel','白面激斗','一场连续的近身交锋，十一次出手机会。','combat'],
+        ['ally-end','终局破晓','警报响起，只够下达一道指令。','finale'],['escape','过桥之后','西仓外侧的最后一道闸。'],
+        ['names','名单之外','失踪人员留下的最后一帧影像。'],['silence','末班讯号','关闸之后，耳机里仍有一个声音。']]},
     relay:{en:'Ember Relay',accent:'#f2b878',key:'tm:relay:journey:1',song:'渡口频率',credit:'影片取自 Tears of Steel · Blender Foundation（CC BY 3.0），重新剪辑并加入互动。',stills:[
       ['arrival','封锁线','最后一班渡船仍然停在河心。'],['roof','天台阵列','浮空中继围绕天线排列。'],['vault','地下机房','监听器等待第二组载波。'],['beacon','广播台','同一条频段连接着两岸。'],['sync','密钥交接','终端上的提示随镜头亮起。'],['archive','城市记忆','档案已经穿过封锁线。'],['dawn','渡口的光','一长两短，是渡船靠岸的信号。'],['dark','静默地带','风暴淹没了最后一次应答。']]},
     sintel:{en:'Sintel',accent:'#eed9a3',key:'tm:snow:journey:3',song:'雪脊的风',credit:'影片取自 Sintel · Blender Foundation（CC BY 3.0），重新剪辑并加入互动。',stills:[
@@ -18,24 +24,41 @@
   const make=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label)e.textContent=label;return e;};
   let dispose=null;
   function close(){dispose?.();dispose=null;}
+  function savedJourney(id){
+    const spec=titles[id];
+    if(!spec)return null;
+    let save;
+    try { save=JSON.parse(localStorage.getItem(spec.key||'tm:anthology:v1:'+id)); } catch { return null; }
+    if(!save)return null;
+    const run=id==='relay'||id==='mask'?(save.id?save:null):save.auto||save.current;
+    const chapter=run?.id||run?.stage||run?.clip;
+    const still=spec.stills.find(([key,,,alias])=>(alias||key)===chapter);
+    return {save,run,note:still?.[1]||'已保存进度',ts:Number(save.modified)||0};
+  }
   function open(root,id,w,actions){
-    close();const spec=titles[id],storeKey=spec.key||'tm:anthology:v1:'+id;
+    close();const spec=titles[id];
     const read=key=>{try{return JSON.parse(localStorage.getItem(key))||{};}catch{return {};}};
-    const save=read(storeKey),run=(id==='relay'||id==='mask')?(save.id?save:null):save.auto||save.current;
+    const {save={},run}=savedJourney(id)||{};
     const checkpoints=save.checkpoints||save.ch||save.points||{};
     const path=new Set([...(run?.path||[]),...Object.keys(run?.seen||{}),...Object.keys(checkpoints),run?.stage,run?.id,run?.clip]);
-    const visited=spec.stills.filter(([key])=>path.has(key));
+    const visited=spec.stills.filter(([key,,,chapter])=>path.has(chapter || key));
     const completed=id==='sintel'?Object.values(save.outcomes||{}).some(Boolean):!!(run?.outcome||run?.phase==='end'||run?.stage==='end');
     const art=key=>(id==='relay'||id==='sintel'||id==='mask')?'media/'+id+'/'+key+'.jpg':id==='harbor'?(key==='look'?w.poster:w.banner):'media/anthology/'+id+'-'+key+'.jpg';
     const stage=make('section','game-title');stage.dataset.game=id;stage.setAttribute('aria-label',w.name+'主界面');stage.style.setProperty('--title-accent',spec.accent);
-    const film=make('video','title-film');film.poster=w.banner;film.muted=film.defaultMuted=true;film.loop=true;film.playsInline=true;film.preload='metadata';film.setAttribute('webkit-playsinline','');
+    const film=make('video','title-film');film.poster=id==='mask'?'media/mask/title-standoff.jpg':w.banner;film.muted=film.defaultMuted=true;film.loop=true;film.playsInline=true;film.preload='metadata';film.setAttribute('webkit-playsinline','');
     const heading=make('header','title-wordmark');heading.append(make('h1','',w.name),make('p','',spec.en));
+    if(id==='mask'){
+      const wordmark=make('img');
+      wordmark.src='media/mask/case-wordmark.webp';
+      wordmark.alt=w.name;
+      heading.querySelector('h1').replaceChildren(wordmark);
+    }
     const utilities=make('nav','title-utilities'),menu=make('nav','title-menu'),panel=make('section','title-panel');panel.hidden=true;
     const soundtrack=make('audio');soundtrack.preload='none';soundtrack.loop=true;soundtrack.src='media/title-music/'+id+'.m4a';
     const ctrl=new AbortController();let origin=null;
-    const createButton=(key,label,fn)=>{const b=make('button');b.type='button';b.dataset.titleAction=key;b.innerHTML=glyph(key);b.append(make('span','',label));b.onclick=fn;return b;};
-    function background(){if(document.hidden||!panel.hidden||read('tm:title:'+id).still){film.pause();return;}if(!film.hasAttribute('src'))film.src=w.pv;film.play().catch(()=>{});}
-    function dismiss(){panel.hidden=true;menu.inert=false;utilities.inert=false;launch.inert=false;soundtrack.pause();background();origin?.focus({preventScroll:true});}
+    const createButton=(key,label,fn)=>{const b=make('button');b.type='button';b.dataset.titleAction=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=glyph(key);b.append(make('span','',label));b.onclick=fn;return b;};
+    function background(){if(document.hidden||!panel.hidden||read('tm:title:'+id).still){film.pause();return;}if(!film.hasAttribute('src'))film.src=id==='mask'?'media/mask/title-standoff.mp4':w.pv;film.play().catch(()=>{});}
+    function dismiss(){panel.querySelector('video')?.pause();panel.hidden=true;menu.inert=false;utilities.inert=false;launch.inert=false;soundtrack.pause();background();origin?.focus({preventScroll:true});}
     function show(title,fn){
       origin=document.activeElement;panel.replaceChildren();panel.hidden=false;menu.inert=utilities.inert=launch.inert=true;film.pause();
       const head=make('header');const back=createButton('back','返回',dismiss);head.append(make('h2','',title),back);panel.append(head);fn();back.focus({preventScroll:true});
@@ -45,20 +68,45 @@
     }
     function play(){close();actions.play();}
     function section(key,label,fn){return createButton(key,label,()=>show(label,fn));}
-    menu.append(createButton('story','故事线',play),
+    const storyMenu=id!=='mask' ? createButton('story','故事线',play) : section('story','故事线',()=>{
+      gallery(run?spec.stills.filter(([key,,,chapter])=>run.path?.includes(chapter||key)):spec.stills.slice(0,1));
+      if(run){
+        const restart=make('button','title-setting','从序章重新开始');
+        restart.onclick=()=>{if(!window.confirm('从《失联前夜》重新开始本次故事？'))return;close();actions.play(true);};
+        panel.append(restart);
+      } else panel.append(createButton('play','进入序章',play));
+    });
+    menu.append(storyMenu,
       section('music','原声',()=>{panel.append(make('h3','',spec.song),make('p','','标题主题曲'));soundtrack.controls=true;panel.append(soundtrack);soundtrack.play().catch(()=>{});}),
       section('archive','档案库',()=>gallery(spec.stills.slice(0,3))),
       section('memory','回忆',()=>{if(visited.length)gallery(visited);else panel.append(make('p','','开始故事后，走过的章节会留在这里。'));}),
       section('award','成就',()=>{for(const [text,yes] of [['初次启程',!!run],['深入故事',visited.length>=2],['抵达结局',completed]]){const row=make('p','title-award');row.append(make('b','',text),make('span','',yes?'已达成':'未达成'));panel.append(row);}})
     );
-    utilities.append(section('people','制作人员',()=>{panel.append(make('h3','',w.name),make('p','','互动改编与标题音乐 · 天马剧场 Demo'));if(spec.credit)panel.append(make('p','',spec.credit));}),
+    utilities.append(section('people','制作人员',()=>{panel.append(make('h3','',w.name),make('p','','互动改编与标题音乐 · 天马剧场 Demo'));if(spec.credit)panel.append(make('p','',spec.credit));
+        if(id==='mask'){
+          const credits=make('video','case-credits');
+          credits.controls=true;credits.playsInline=true;credits.preload='none';credits.src='media/mask/source-credits.mp4';
+          credits.setAttribute('aria-label','原片片尾演职员表');
+          const source=make('a','','原片与授权');source.href='https://mango.blender.org/about/';source.target='_blank';source.rel='noopener';
+          panel.append(credits,source);
+        }}),
       section('settings','设置',()=>{const pref=read('tm:title:'+id);const b=make('button','title-setting');const paint=()=>{b.textContent='动态背景　'+(pref.still?'已关闭':'已开启');b.setAttribute('aria-pressed',String(!pref.still));};paint();b.onclick=()=>{pref.still=!pref.still;try{localStorage.setItem('tm:title:'+id,JSON.stringify(pref));}catch{}paint();};panel.append(b,make('game-choice-side'));}),
       createButton('exit','退出',()=>{close();actions.exit();}));
     const launch=createButton('play',run?'继续游戏':'开始游戏',play);launch.className='title-launch';
-    stage.append(film,heading,menu,utilities,launch,panel);root.replaceChildren(stage);
+    if(id==='mask') {
+      menu.setAttribute('aria-label','游戏菜单');
+      const current=spec.stills.find(([key,,,chapter])=>(chapter||key)===run?.id);
+      launch.append(make('small','case-bookmark',current?.[1]||'失联前夜'));
+    }
+    if(id==='mask'){
+      const stack=make('div','case-sections');
+      stack.append(heading,menu);
+      stage.append(film,stack,utilities,launch,panel);
+    }else stage.append(film,heading,menu,utilities,launch,panel);
+    root.replaceChildren(stage);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)soundtrack.pause();background();},{signal:ctrl.signal});
     stage.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();if(!panel.hidden)dismiss();else{close();actions.exit();}}});
     dispose=()=>{ctrl.abort();soundtrack.pause();film.pause();film.removeAttribute('src');film.load();stage.remove();};background();
   }
-  window.GameTitle={open,close};
+  window.GameTitle={open,close,savedJourney};
 })();

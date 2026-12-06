@@ -1,0 +1,51 @@
+/* Paired motion keeps the playing shot attached to the top edge of the conversation. */
+#app.lc-mounted {
+  --lc-ease: cubic-bezier(.22,.78,.18,1);
+}
+#app.lc-mounted #dramaFeed { overflow: hidden; }
+#app.lc-mounted #dramaFeed .drama-page[data-active=true] { background: #000; }
+#app.lc-mounted .drama-page[data-active=true] .slide-stage {
+  left: 50%; right:auto; width:100%;
+  transform-origin: center top;
+  transform: translate3d(-50%,0,0);
+  transition: transform 300ms var(--lc-ease), width 300ms var(--lc-ease);
+}
+#app.lc-open .drama-page[data-active=true] .slide-stage {
+  width:var(--lc-video-width);
+  transform: translate3d(-50%,0,0) scale(calc(var(--lc-scale,.4) + var(--lc-drag-scale,0)));
+}
+#app.lc-mounted :is(.feed-preview-shade,#feedUI,.home-switch,.drama-lobby-tools,#channelbar) {
+  transition: opacity 210ms ease;
+}
+#app.lc-open :is(.feed-preview-shade,#feedUI,.home-switch,.drama-lobby-tools,#channelbar) {
+  opacity: 0 !important;
+}
+.lc-layer { position:absolute; inset:0; z-index:60; isolation:isolate; }
+.lc-curtain { position:absolute; inset:0; background:transparent; touch-action:none; }
+.lc-sheet {
+  position:absolute;
+  inset:auto 0 0;
+  height:60%; max-width:var(--home-width,480px); margin-inline:auto;
+  display:grid;
+  grid-template-rows:44px minmax(0,1fr) auto;
+  background:#1e1e1e;
+  color:#f2f2f2;
+  border-radius:14px 14px 0 0;
+  overflow:hidden;
+  transform:translateY(100%);
+  transition:transform 300ms var(--lc-ease);
+  font-family:var(--ui-font);
+}
+#app.lc-open .lc-sheet { transform: translateY(var(--lc-drag-y,0px)); }
+#app.lc-mounted .drama-page[data-active=true] .slide-stage { background-color: #000; }
+#app.lc-dragging .lc-sheet,
+#app.lc-dragging .drama-page[data-active=true] .slide-stage { transition:none; }
+.lc-header { position:relative; display:grid; place-items:center; touch-action:none; }
+.lc-header h2 { font:500 13px/1.4 var(--ui-font); color:#f2f0ef; }
+.lc-header button { position:absolute; inset:0 auto 0 4px; width:42px; display:grid; place-items:center; color:#eee; border:0; background:transparent; }
+.lc-header svg { width:19px; height:19px; }
+.lc-scroll { overflow-y:auto; min-height:0; overscroll-behavior:contain; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+.lc-input-area { max-height:68%; padding-bottom:env(safe-area-inset-bottom,0px); }
+@media (prefers-reduced-motion:reduce) {
+  #app.lc-mounted :is(.lc-sheet,.slide-stage,.feed-preview-shade,#feedUI,.home-switch,.drama-lobby-tools,#channelbar) { transition:none; }
+}

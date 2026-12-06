@@ -25,10 +25,10 @@
     resume.type = 'button';
     resume.className = 'preview-resume';
     resume.setAttribute('aria-label', '继续预览');
-    resume.textContent = '▶';
+    resume.innerHTML = '<svg aria-hidden="true" viewBox="0 0 32 34" fill="currentColor"><path d="M6 4.5c0-2 2-3 3.7-2l21 12.6c1.6 1 1.6 3 0 4L9.7 31.6c-1.7 1-3.7-.1-3.7-2z"/></svg>';
     feed.append(resume);
 
-    let media = null, touchEl = null, work = '', ep = 0, on = false;
+    let media = null, touchEl = null, work = '', ep = 0, on = false, commentsOpen = false;
     let paused = false, locked = false, hold = null, drag = null, watch = null, range = null;
     let frame = 0, countText = '', session = 0, request = 0, blocked = false, entering = false, viewTime = 0, transitionTimer = 0, pendingSeek = null;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -61,7 +61,7 @@
       }
       const inDetail = app.classList.contains('drama-detail-open');
       const rem = Math.ceil(dur - time);
-      const msg = inDetail || dur - time > 4 || drag?.moved || entering ? '' : rem <= 1 ? '即将进入剧集' : rem + ' 秒后进入剧集';
+      const msg = commentsOpen || inDetail || dur - time > 4 || drag?.moved || entering ? '' : rem <= 1 ? '即将进入剧集' : rem + ' 秒后进入剧集';
       if (msg !== countText) { countText = msg; count.textContent = msg; }
       count.classList.toggle('visible', !!msg);
     }
@@ -91,6 +91,7 @@
     }
 
     function stopGesture() {
+      if (hold?.scroller) hold.scroller.style.removeProperty('scroll-snap-type');
       if (hold) clearTimeout(hold.timer);
       hold = null; drag = null; locked = false;
       app.classList.remove('lping');
@@ -99,7 +100,7 @@
 
     function onMediaEnded() {
       if (!valid() || drag?.moved || entering) return;
-      if (app.classList.contains('drama-detail-open')) { seek(0); play(); return; }
+      if (commentsOpen || app.classList.contains('drama-detail-open')) { seek(0); play(); return; }
       enter();
     }
     function onMediaMeta() {
@@ -137,6 +138,11 @@
         if (!valid() || entering || hold || !e.isPrimary || e.button !== 0) return;
         const edge = e.target.classList.contains('trailer-edge');
         hold = { id: e.pointerId, x: e.clientX, y: e.clientY, edge, live: false, armed: false, moved: false };
+        if (edge && e.pointerType === 'touch') {
+          hold.scroller = surface.closest('#dramaFeed');
+          hold.origin = hold.scroller.scrollTop;
+          hold.started = e.timeStamp;
+        }
         if (edge) {
           try { e.target.setPointerCapture(e.pointerId); } catch {}
           if (!locked) {
@@ -157,11 +163,28 @@
           return;
         }
         if (Math.hypot(dx, dy) > 8) { hold.moved = true; clearTimeout(hold.timer); }
+        // Edge pans belong to the speed gesture once a hold starts. Before
+        // the hold delay, follow the finger and settle onto the adjacent show.
+        if (hold.scroller && hold.moved && !hold.axis) {
+          hold.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+          if (hold.axis === 'y') hold.scroller.style.scrollSnapType = 'none';
+        }
+        if (hold.axis === 'y') hold.scroller.scrollTop = hold.origin - dy;
       };
       function release(e, cancel) {
         if (!hold || e.pointerId !== hold.id) return;
         const g = hold; hold = null; clearTimeout(g.timer); app.classList.remove('lping');
         if (g.live) { locked = !cancel && g.armed; state(); return; }
+        if (g.axis === 'y') {
+          const height = g.scroller.clientHeight;
+          const dy = g.y - e.clientY;
+          const flick = Math.abs(dy) > 28 && Math.abs(dy) / Math.max(1, e.timeStamp - g.started) > 0.35;
+          const step = !cancel && (flick || Math.abs(dy) > height * 0.16) ? Math.sign(dy) : 0;
+          const top = (Math.round(g.origin / height) + step) * height;
+          g.scroller.style.removeProperty('scroll-snap-type');
+          g.scroller.scrollTo({top, behavior:reduce.matches ? 'instant' : 'smooth'});
+          return;
+        }
         if (cancel) return;
         if (!g.moved) toggle();
       }
@@ -216,8 +239,18 @@
       app.classList.remove('trailer-paused');
     }
 
+    function setCommentsOpen(value) {
+      commentsOpen = value;
+      if (value && entering) {
+        ++session; ++request;
+        clearTimeout(transitionTimer);
+        entering = false;
+        state(); play();
+      }
+      paint();
+    }
     function enter() {
-      if (!valid() || entering) return;
+      if (!valid() || entering || commentsOpen) return;
       const owner = work, serial = ++session, srcVideo = media;
       entering = true; ++request;
       if (srcVideo) srcVideo.pause();
@@ -264,6 +297,11 @@
         needle.setAttribute('aria-hidden', 'true');
         button.append(needle);
       }
+      const quiet = document.createElement('span');
+      quiet.className = 'preview-quiet-rail';
+      quiet.setAttribute('aria-hidden','true');
+      quiet.innerHTML = '<i></i>';
+      button.after(quiet);
       const el = document.createElement('input');
       el.type = 'range'; el.min = '0'; el.max = '30'; el.step = '0.1';
       el.value = String(media ? media.currentTime || 0 : 0);
@@ -328,6 +366,6 @@
     resume.onclick = toggle;
     hint.onclick = rateBadge.onclick = () => { if (locked) toggle(); };
 
-    return { attach, bind, select, setActive, enter, leave };
+    return { attach, bind, select, setActive, setCommentsOpen, enter, leave };
   };
 })();

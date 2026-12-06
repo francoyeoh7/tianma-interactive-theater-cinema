@@ -435,7 +435,8 @@
         ? pool[(Math.max(1, raw) - 1) % pool.length]
         : ((Math.max(1, raw) - 1) % 20) + 1;
     const stem = 'media/cg-drama/cg-' + idx;
-    return { k: idx, src: stem + '.mp4', poster: stem + '.jpg' };
+    const rawMp4 = stem + '.mp4';
+    return { k: idx, src: window.MediaVault ? window.MediaVault.url(rawMp4) : rawMp4, poster: stem + '.jpg' };
   }
   function cgOf(node,workId){const {k,poster}=media(workId,node);let im=cgPool.get(poster);if(!im){im=new Image();im.decoding='async';im.src=poster;cgPool.set(poster,im);}return {im,k};}
   function artReady(node,workId){const im=cgOf(node,workId).im;return im.complete&&im.naturalWidth>0;}

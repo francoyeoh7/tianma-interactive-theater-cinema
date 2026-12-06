@@ -1,5 +1,5 @@
 /* Rooftop relay: first-person traversal and pulse tagging in world coordinates. */
-window.playRelayArena = function (host, finish) {
+window.playRelayArena = function (host, finish, suspended=()=>false, haptics=()=>true) {
   host.innerHTML = '<canvas aria-label="屋顶中继站"></canvas><div class="ar-status"><b>恢复空中中继</b><span></span></div><div class="ar-bearing" aria-hidden="true"></div><i class="ar-reticle"></i><div class="ar-stick" aria-label="移动摇杆"><i></i></div><button class="ar-fire" aria-label="发射脉冲">脉冲</button><button class="ar-focus" aria-pressed="false">聚焦</button><output class="ar-feedback"></output><small class="ar-help">左侧移动 · 右侧滑动瞄准 · 脉冲标记</small>';
   const canvas = host.querySelector('canvas'), ctx = canvas.getContext('2d');
   const status = host.querySelector('.ar-status span'), stick = host.querySelector('.ar-stick');
@@ -34,13 +34,13 @@ window.playRelayArena = function (host, finish) {
     return project(t.x+Math.sin(time*.9+i)*.65,t.z,t.h+.22*Math.sin(time*1.6+i));
   }
   function pulse(){
-    if(done || shot>.15)return;
+    if(done || suspended() || shot>.15)return;
     try{audio=audio||new AudioContext();const osc=audio.createOscillator(),gain=audio.createGain();osc.connect(gain);gain.connect(audio.destination);osc.frequency.setValueAtTime(530,audio.currentTime);osc.frequency.exponentialRampToValueAtTime(130,audio.currentTime+.11);gain.gain.setValueAtTime(.035,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.13);osc.start();osc.stop(audio.currentTime+.14);}catch{}
     flash=.15;shot=.36;hit=false;
     for(const [i,t] of targets.entries()){
       const p=drone(t,i);
       if(!t.tagged && p && Math.hypot(p.x-width/2,p.y-height/2)<Math.max(19,p.scale*.88)){
-        t.tagged=true;hit=true;remaining+=2;feedback.textContent='链路已恢复　+2 秒';feedbackUntil=time+1.2;navigator.vibrate?.(18);break;
+        t.tagged=true;hit=true;remaining+=2;feedback.textContent='链路已恢复　+2 秒';feedbackUntil=time+1.2;if(haptics())navigator.vibrate?.(18);break;
       }
     }
   }
@@ -49,7 +49,7 @@ window.playRelayArena = function (host, finish) {
   }
   function update(now){
     if(done)return;
-    const dt=document.hidden?0:Math.min(.045,(now-(last||now))/1000); last=now;
+    const dt=document.hidden||suspended()?0:Math.min(.045,(now-(last||now))/1000); last=now;
     const forward=moveY+Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
     const strafe=moveX+Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
     yaw+=(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))*dt*1.8;
@@ -151,7 +151,7 @@ window.playRelayArena = function (host, finish) {
   });
   on(canvas,'lostpointercapture',()=>{look=null;});
   on(fireButton,'pointerdown',pulse);
-  on(window,'keydown',e=>{if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='Space')pulse();});
+  on(window,'keydown',e=>{if(suspended())return;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();keys.add(e.code);if(e.code==='Space')pulse();});
   on(window,'keyup',e=>keys.delete(e.code));on(window,'blur',()=>keys.clear());
   frame=requestAnimationFrame(update);return stop;
 };

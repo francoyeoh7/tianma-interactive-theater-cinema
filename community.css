@@ -69,3 +69,53 @@
   .cm-comment-list { max-height: 24dvh; }
   .cm-ranking { padding-top: 4px; }
 }
+/* Short-drama lobby discussion */
+.lc-list, .lc-composer { color: #f5f5f5; font-family: inherit; text-align: left; }
+.lc-list { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
+.lc-thread { padding: 8px 15px 9px; }
+.lc-post { display: grid; grid-template-columns: 29px minmax(0,1fr); column-gap: 8px; align-items: start; }
+.lc-avatar { width: 29px; height: 29px; border-radius: 50%; object-fit: cover; background: #37383a; }
+.lc-own { display: grid; place-items: center; background: linear-gradient(145deg,#dcad90,#81594e); color: #291d19; font-size: 12px; }
+.lc-content { min-width: 0; }
+.lc-author, .lc-text { margin: 0; overflow-wrap: anywhere; }
+.lc-author { font-size: 12px; line-height: 18px; color: #aaa9ac; }
+.lc-text { font-size: 14px; font-weight: 400; line-height: 1.52; padding-top: 4px; white-space: pre-wrap; color: #f5f5f6; }
+.lc-text:empty { display: none; }
+.lc-mention { color: #a7a7ab; }
+.lc-actions { display: flex; align-items: center; gap: 5px; color: #99999c; font-size: 12px; min-height: 29px; }
+.lc-list button, .lc-composer button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lc-actions .lc-reply, .lc-actions .lc-like { min-height: 30px; padding: 0 2px; }
+.lc-actions .lc-like { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; font-variant-numeric: tabular-nums; min-width: 35px; color: #b9b9bb; }
+.lc-icon { width: 17px; height: 17px; flex: none; display: inline-flex; }
+.lc-icon svg { display: block; height: 100%; width: 100%; }
+.lc-like[aria-pressed=true] { color: #ff717d; }
+.lc-like[aria-pressed=true] svg { fill: currentColor; }
+.lc-post-image { display: block; max-width: min(164px,100%); max-height: 150px; margin: 5px 0 3px; border-radius: 5px; object-fit: contain; }
+.lc-replies { display: grid; grid-template-rows: 0fr; margin-left: 37px; opacity: 0; transition: grid-template-rows .22s ease, opacity .16s ease; }
+.lc-replies.is-open { grid-template-rows: 1fr; opacity: 1; }
+.lc-reply-list { min-height: 0; overflow: hidden; }
+.lc-replies .lc-post { grid-template-columns: 22px minmax(0,1fr); gap: 7px; margin-top: 7px; }
+.lc-replies .lc-avatar { width: 22px; height: 22px; }
+.lc-thread > .lc-more { display: inline-flex; align-items: center; gap: 4px; min-height: 27px; margin-left: 37px; font-size: 12px; color: #b7b7ba; }
+.lc-more::before { content: ''; width: 20px; height: 1px; margin-right: 3px; background: #57575a; }
+.lc-more .lc-icon { width: 12px; height: 12px; transition: transform .18s ease; }
+.lc-more[aria-expanded=true] .lc-icon { transform: rotate(180deg); }
+.lc-empty { text-align: center; margin: 34px 12px; color: #a7a7ab; font-size: 13px; }
+.lc-composer { flex: none; }
+.lc-form { margin: 0; padding: 5px 12px 7px; }
+.lc-input-bar { display: flex; align-items: center; gap: 4px; }
+.lc-input { display: block; width: 0; min-width: 0; flex: 1; box-sizing: border-box; height: 36px; font: inherit; font-size: 16px; line-height: 20px; resize: none; padding: 8px 10px; border-radius: 7px; background: #303032; border: none; color: #f5f5f5; scrollbar-width: none; user-select: text; -webkit-user-select: text; }
+.lc-input::placeholder { font-size: 13px; color: #a2a2a4; }
+.lc-input-bar .lc-tool { width: 31px; height: 36px; flex: none; display: grid; place-items: center; }
+.lc-tool .lc-icon { width: 21px; height: 21px; }
+.lc-input-bar .lc-send { padding: 0 10px; height: 32px; border-radius: 7px; font-size: 13px; font-weight: 600; background: #e8e8ea; color: #211f24; }
+.lc-palette { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 2px; padding: 7px 0 0; }
+.lc-palette .lc-emoji { height: 36px; font-size: 20px; line-height: 1; }
+.lc-context { display: flex; align-items: center; gap: 4px; padding: 3px 0 5px; color: #bcbcc0; font-size: 12px; }
+.lc-context .lc-remove { height: 26px; width: 24px; font-size: 17px; }
+.lc-attached-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; }
+.lc-feedback { color: #e9ccaa; font-size: 12px; padding: 4px 0; }
+.lc-context:empty, .lc-feedback:empty, .lc-list [hidden], .lc-form [hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lc-replies, .lc-more .lc-icon { transition: none; }
+}

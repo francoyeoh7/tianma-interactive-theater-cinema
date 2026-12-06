@@ -47,7 +47,8 @@
       playbackFrame = 0;
       if (!video || video.paused || video.ended || document.hidden || root.hidden || locked()) return;
       if (!video.seeking && video.readyState >= 2 && !drag) {
-        state.time = state.replay ? Math.min(video.currentTime, state.seen[state.id] || 0) : video.currentTime;
+        const elapsed = options.chapterTime ? options.chapterTime() : video.currentTime;
+        state.time = state.replay ? Math.min(elapsed, state.seen[state.id] || 0) : elapsed;
         drawBase();
         if (!tree.hidden) updateCards();
       }
@@ -229,7 +230,7 @@
         hideTrayAnimated(false);
         return;
       }
-      const nextTrayKey = JSON.stringify([selected, selected.kind === 'fork' ? choices(selected.id).map(c => [choiceId(c), visited(choiceId(c)), path[path.indexOf(selected.id) + 1] === choiceId(c)]) : findGame(selected.id)]);
+      const nextTrayKey = JSON.stringify([selected, selected.kind === 'fork' ? [state.activeChoices?.[selected.id], choices(selected.id).map(c => [choiceId(c), c.available || visited(choiceId(c)), path[path.indexOf(selected.id) + 1] === choiceId(c)])] : findGame(selected.id)]);
       if (nextTrayKey === trayKey && !tray.hidden && tray.classList.contains('cr-tray-open')) return;
       trayKey = nextTrayKey;
       clearTimeout(trayHideTimer);
@@ -239,23 +240,31 @@
       if (selected.kind === 'fork') {
         tray.dataset.kind = 'fork';
         trayBadge.innerHTML = forkIcon;
-        const main = path[path.indexOf(selected.id) + 1];
+        const main = state.activeChoices?.[selected.id] || path[path.indexOf(selected.id) + 1];
         const routes = choices(selected.id).slice().sort((a, b) => Number(choiceId(b) === main) - Number(choiceId(a) === main));
         routes.forEach((choice, idx) => {
-          const id = choiceId(choice), clip = clips.get(id), known = visited(id);
+          const id = choiceId(choice), clip = clips.get(id), known = choice.available || visited(id);
           const title = known ? choice.label || clip?.title || id : '未探索分支';
-          const row = button('cr-route', title, () => replay(id, 0));
+          const row = button('cr-route', title, () => {
+            if (options.onSelectChoice) {
+              const forkId = selected.id;
+              showTree(false);
+              options.onSelectChoice(forkId, id);
+            } else {
+              replay(id, 0);
+            }
+          });
           row.style.setProperty('--i', String(idx));
           row.disabled = !known;
           if (id === main) row.classList.add('cr-route-main');
           const cover = document.createElement('span');
           cover.className = 'cr-route-cover';
-          artwork(cover, known ? clip?.poster : '');
+          artwork(cover, known ? (choice.poster || clip?.poster || '') : '');
           const name = document.createElement('span');
           name.className = 'cr-route-name';
           name.textContent = title;
           const status = document.createElement('small');
-          status.textContent = id === main ? '当前主线' : known ? '' : '未解锁';
+          status.textContent = id === main ? '已选' : known ? '' : '未解锁';
           row.append(cover, name, status);
           trayList.append(row);
         });
@@ -264,24 +273,18 @@
         if (!node) { hideTrayAnimated(true); return; }
         tray.dataset.kind = 'game';
         trayBadge.innerHTML = hexFrame + gameIcon;
-        const meta = document.createElement('div');
-        meta.className = 'cr-game-meta';
-        meta.style.setProperty('--i', '0');
-        meta.innerHTML = '<strong></strong><small></small>';
-        meta.querySelector('strong').textContent = node.title;
-        meta.querySelector('small').textContent = node.tag || '游戏节点';
-        const row = button('cr-route cr-route-game', '重新体验 ' + node.title, () => launchGame(node));
-        row.style.setProperty('--i', '1');
-        const cover = document.createElement('span');
-        cover.className = 'cr-route-cover';
-        artwork(cover, node.poster || clips.get(node.after)?.poster || '');
-        const name = document.createElement('span');
-        name.className = 'cr-route-name';
-        name.textContent = '重新体验';
-        const status = document.createElement('small');
-        status.textContent = '进入玩法 ›';
-        row.append(cover, name, status);
-        trayList.append(meta, row);
+        /* Match Figma Section 4 right panel: large scene thumbnail card + crimson "重新体验" CTA button */
+        const card = document.createElement('div');
+        card.className = 'cr-game-card';
+        card.style.setProperty('--i', '0');
+        artwork(card, node.poster || clips.get(node.after)?.poster || '');
+        const label = document.createElement('span');
+        label.textContent = node.title;
+        card.append(label);
+        const cta = button('cr-game-replay', '重新体验 ' + node.title, () => launchGame(node));
+        cta.style.setProperty('--i', '1');
+        cta.textContent = '重新体验';
+        trayList.append(card, cta);
       }
 
       tray.hidden = false;
@@ -311,10 +314,22 @@
           card.append(name, needle);
           track.append(card);
 
+          if (hasFork(id)) {
+            const isSelected = selected?.kind === 'fork' && selected.id === id;
+            const fork = button('cr-node cr-fork', '查看' + clip.title + '的分支', () => {
+              if (selected?.kind === 'fork' && selected.id === id) openSelection('', '');
+              else openSelection('fork', id);
+            });
+            fork.dataset.fork = id;
+            fork.setAttribute('aria-expanded', String(isSelected));
+            fork.innerHTML = forkIcon;
+            track.append(fork);
+          }
+
           for (const node of gamesAfter(id)) {
             const isSelected = selected?.kind === 'game' && selected.id === node.id;
             const game = button('cr-node cr-game', '游戏节点：' + node.title, () => {
-              if (selected?.kind === 'game' && selected.id === node.id) launchGame(node);
+              if (selected?.kind === 'game' && selected.id === node.id) openSelection('', '');
               else openSelection('game', node.id);
             });
             game.dataset.playable = node.id;
@@ -323,17 +338,6 @@
             game.innerHTML = hexFrame + gameIcon;
             track.append(game);
           }
-
-          if (!hasFork(id)) continue;
-          const isSelected = selected?.kind === 'fork' && selected.id === id;
-          const fork = button('cr-node cr-fork', '查看' + clip.title + '的分支', () => {
-            if (selected?.kind === 'fork' && selected.id === id) openSelection('', '');
-            else openSelection('fork', id);
-          });
-          fork.dataset.fork = id;
-          fork.setAttribute('aria-expanded', String(isSelected));
-          fork.innerHTML = forkIcon;
-          track.append(fork);
         }
         renderTray(path);
       }

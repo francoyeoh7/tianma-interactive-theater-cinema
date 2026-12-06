@@ -33,15 +33,13 @@
     const player=root.firstElementChild,video=player.querySelector('video'),ui=player.querySelector('.relay-content');
     const railHost=player.querySelector('.relay-track'),arena=player.querySelector('.relay-arena');
     const button=(act,label)=>'<button data-relay="'+act+'">'+label+'</button>';
-    const settings=document.createElement('details');
-    settings.className='relay-settings';
-    settings.innerHTML='<summary aria-label="播放设置" title="播放设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></summary><div class="relay-prefs"><game-choice-side></game-choice-side><button class="relay-forget" type="button">删除观看记忆-测试</button></div>';
-    player.append(settings);
-    listen(settings,'click',event=>{
-      if(event.target.closest('.relay-forget')){options.onDeleteMemory(key);return;}
-      if(event.target.closest('game-choice-side button'))settings.open=false;
+    const settings=GameTransport.mountSettings(player,{
+      onChange(){transport.update();syncVideo();},
+      reset(){
+        stopArena?.();stopArena=null;arena.hidden=true;reviewingArena=false;
+        journey=fresh();journey.cueHits=[false,false,false];store();resumeJourney();
+      }
     });
-    listen(player,'pointerdown',event=>{if(!settings.contains(event.target))settings.open=false;});
     const current=()=>replay||journey.id;
     journey.cueHits=Array.isArray(journey.cueHits)?journey.cueHits:[false,false,false];
     const cues=[{start:1.0,end:3.0,x:45,y:52,label:'接入终端'},{start:4.0,end:6.2,x:58,y:45,label:'锁定载波'},{start:7.3,end:9.6,x:49,y:50,label:'发送密钥'}];
@@ -67,6 +65,7 @@
 
     function store(){try{localStorage.setItem(key,JSON.stringify(journey));}catch{}}
     function syncVideo(){
+      if(settings.open){window.LiveHold?.release(video);video.pause();return;}
       const inGate=screen==='play' && !reviewingArena && !reviewingTune && !replay && journey.phase==='gate' && !document.hidden && loaded;
       if(inGate){window.LiveHold?.engage(video,player);return;}
       window.LiveHold?.release(video);
@@ -90,6 +89,7 @@
     });
     const transport=GameTransport.mount(player,{
       canControl:()=>screen==='play' && !reviewingArena && !reviewingTune && !!(replay||journey.phase==='film') && !video.error,
+      suspended:()=>settings.open,preferences:()=>settings.preferences,
       isPaused:()=>paused,onClosePanel:()=>rail.closeTree(),
       onTapPause:()=>{paused=!paused;syncVideo();transport.update();},
       onHoldStart:()=>{paused=false;syncVideo();},onRate:rate=>video.playbackRate=rate
@@ -200,7 +200,7 @@
         reviewingArena=false;
         if(review)afterReview();
         else go(ok?'beacon':'dark');
-      });
+      },()=>settings.open,()=>settings.preferences.haptic);
     }
     function calibrate(rescue,review=false,afterReview=resumeJourney){
       window.LiveHold?.release(video);
@@ -216,7 +216,7 @@
       const meter=ui.querySelector('.relay-meter i'),output=ui.querySelector('output');
       const target=rescue?3:2;
       function draw(now){
-        if(!document.hidden)elapsed+=Math.min(.05,(now-(last||now))/1000);
+        if(!document.hidden&&!settings.open)elapsed+=Math.min(.05,(now-(last||now))/1000);
         last=now;meter.style.left=(aim()*100)+'%';raf=requestAnimationFrame(draw);
       }
       function feedback(){output.textContent='已同步 '+steps+' / '+target+'　剩余容错 '+(2-misses);}
@@ -267,7 +267,7 @@
       }else if(act==='restart'){journey=fresh();store();load();}
       else if(shots[act])go(act);
     });
-    teardown=()=>{window.LiveHold?.release(video);if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
+    teardown=()=>{window.LiveHold?.release(video);if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();settings.destroy();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
     screen='play';if(['arena','tune'].includes(journey.phase))journey.phase='gate';load(journey.time);
   }
   function leave(){const fn=teardown;teardown=null;fn?.();}

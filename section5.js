@@ -282,7 +282,8 @@
   const speedBtn = el('button', 's5-speed-pill is-fast');
   speedBtn.id = 'viewerSpeed';
   speedBtn.type = 'button';
-  speedBtn.setAttribute('aria-label', '倍速状态');
+  speedBtn.setAttribute('aria-label', '解除锁定倍速');
+  speedBtn.onclick = () => window.Drama?.unlockSpeed();
   speedBtn.innerHTML = ICONS.fast + '<span>2.0倍速播放中</span>';
   if (btnShow && topBar) {
     btnShow.innerHTML = ICONS.dots;
@@ -325,7 +326,7 @@
       '<button type="button" class="s5-tree-close" aria-label="收起剧情图谱">' + ICONS.close + '</button>' +
     '</header>' +
     '<div class="s5-tree-scroll"><div class="s5-tree-canvas"><svg class="s5-tree-svg" aria-hidden="true"></svg><div class="s5-tree-nodes"></div></div></div>';
-  player.append(treeSheet);
+  app.append(treeSheet);
 
   let treeHideTimer = 0;
 
@@ -345,11 +346,13 @@
     const visible = new Set();
     const edges = [];
     const queue = ['open'];
+    const expanded = new Set();
     depthOf.set('open', 0);
 
     while (queue.length) {
       const id = queue.shift();
-      if (!g.nodes[id]) continue;
+      if (!g.nodes[id] || expanded.has(id)) continue;
+      expanded.add(id);
       const d = depthOf.get(id);
       const isDisc = g.disc(id);
       if (!isDisc) continue;
@@ -444,7 +447,6 @@
         const label = el('span', '', node.label || node.title || id);
         card.append(img, label);
         card.onclick = () => {
-          closeStoryTree(false);
           window.Drama?.jumpNode?.(id, 0);
         };
       } else {
@@ -490,6 +492,12 @@
       treeSheet.classList.remove('is-leaving');
     }, 340);
   }
+
+  function refreshOpenTree() {
+    if (app.classList.contains('story-tree-open')) renderStoryTree();
+  }
+  player.addEventListener('drama:nodechange', refreshOpenTree);
+  window.addEventListener('resize', refreshOpenTree);
 
   treeSheet.querySelector('.s5-tree-close').onclick = () => closeStoryTree(false);
 

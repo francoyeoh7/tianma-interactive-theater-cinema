@@ -9,6 +9,74 @@
     }
   }
 
+  function mountSettings(host, options) {
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'game-settings-toggle';
+    trigger.setAttribute('aria-label', '播放设置');
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>';
+    host.append(trigger);
+    const key = 'tm:game:playback:prefs:1';
+    const preferences = {subs:'normal', fastRate:2, haptic:true, ...prefs()};
+    try { Object.assign(preferences, JSON.parse(localStorage.getItem(key))); } catch {}
+    host.dataset.gameSubs = preferences.subs;
+    let drawer = null, closeTimer = 0, covered = [];
+
+    function close() {
+      if (!drawer || closeTimer) return;
+      drawer.classList.add('leaving');
+      const duration = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 175;
+      closeTimer = setTimeout(() => {
+        closeTimer = 0;
+        drawer.remove();
+        drawer = null;
+        covered.forEach(node => node.inert = false);
+        covered = [];
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.focus({preventScroll:true});
+        options.onChange();
+      }, duration);
+    }
+    function open() {
+      if (drawer) return;
+      drawer = ClassicMenu.create('settings', {
+        game:true, prefs:preferences, close,
+        setPref(name, value) {
+          preferences[name] = value;
+          host.dataset.gameSubs = preferences.subs;
+          try { localStorage.setItem(key, JSON.stringify(preferences)); } catch {}
+        },
+        reset() { options.reset(); close(); }
+      });
+      drawer.classList.add('game-settings-drawer');
+      covered = [...host.children].filter(node => !node.inert);
+      covered.forEach(node => node.inert = true);
+      host.append(drawer);
+      trigger.setAttribute('aria-expanded', 'true');
+      drawer.querySelector('.game-sheet-close').focus({preventScroll:true});
+      options.onChange();
+      drawer.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {event.preventDefault(); close(); return;}
+        if (event.key !== 'Tab') return;
+        const buttons = [...drawer.querySelectorAll('button:not(:disabled)')].filter(node => node.getClientRects().length);
+        if (event.shiftKey && document.activeElement === buttons[0]) {event.preventDefault(); buttons.at(-1)?.focus();}
+        else if (!event.shiftKey && document.activeElement === buttons.at(-1)) {event.preventDefault(); buttons[0]?.focus();}
+      });
+    }
+    trigger.addEventListener('click', open);
+    return {
+      get open() { return !!drawer; }, preferences,
+      destroy() {
+        clearTimeout(closeTimer);
+        covered.forEach(node => node.inert = false);
+        drawer?.remove();
+        trigger.remove();
+      }
+    };
+  }
+
   function mount(host, options) {
     const layer = document.createElement('div');
     layer.className = 'gt-host';
@@ -22,19 +90,27 @@
     const lockZone = layer.querySelector('.gt-lockZone');
     const speedFx = layer.querySelector('.gt-speedFx');
     let pointer = null, timer = 0, rate = 1, locked = false;
-    const canControl = () => options.canControl() && !document.hidden;
+    const canControl = () => options.canControl() && !options.suspended?.() && !document.hidden;
+    const readPrefs = options.preferences || prefs;
     const fastRate = () => {
-      const rate = Number(prefs().fastRate);
+      const rate = Number(readPrefs().fastRate);
       return [1.5, 2, 3, 10].includes(rate) ? rate : 2;
     };
 
     function vibrate(value) {
-      if (prefs().haptic !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (readPrefs().haptic !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         try { navigator.vibrate?.(value); } catch {}
       }
     }
 
     function update() {
+      if (options.suspended?.()) {
+        layer.hidden = true;
+        clearTimeout(timer);
+        pointer = null;
+        if (!locked) setRate(1);
+        return;
+      }
       const allowed = canControl();
       layer.hidden = !allowed;
       if (!allowed) {
@@ -157,5 +233,5 @@
     };
   }
 
-  window.GameTransport = Object.freeze({ mount });
+  window.GameTransport = Object.freeze({ mount, mountSettings });
 })();

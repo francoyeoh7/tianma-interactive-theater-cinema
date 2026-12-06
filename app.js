@@ -58,6 +58,7 @@
   let locked = false, temp = false, override = null, subKey = '', sc = null, isPaused = false, gateT = 0, picking = false;
 
   const held = () => peek.open || Sh.busy();
+  const treeOpen = () => app.classList.contains('story-tree-open');
   const curRate = () => (locked || temp ? set.fastRate : set.rate);
   const showChrome = (ms = 3200) => { chromeUntil = performance.now() + ms; };
   const vibrate = ms => { if (!set.haptic) return; try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate && navigator.vibrate(ms); } catch (e) { } };
@@ -68,9 +69,13 @@
     return rect.width ? rect : app.getBoundingClientRect();
   }
   function resize() {
-    const r = playerBounds(); W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1);
-    PH = panelBase(); app.style.setProperty('--panelH', PH + 'px');
-    fit(stage, W, H); fit(railC, W, RAIL); fit(panelC, W, PH); sizePeek();
+    const rect = playerBounds(), ratio = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.round(rect.width), height = Math.round(rect.height);
+    if (!width || !height) return;
+    if (width === W && height === H && ratio === dpr && railC.width === Math.round(width * ratio)) return;
+    W = width; H = height; dpr = ratio;
+    fit(stage, W, H); fit(railC, W, RAIL); fit(panelC, W, PH);
+    sizePeek();
   }
 
   let video=null;
@@ -252,6 +257,7 @@
     if (!(wasGate && id === prevNode && t < N[prevNode].dur - 0.15)) markProg(id, t);
     if (t >= N[id].dur - 1e-3) endNode(); else { setMode('watch'); if (t < .6) chapterCard(id); }
     showChrome(); layDirty = true; remember(); save();
+    if (treeOpen()) $('player').dispatchEvent(new Event('drama:nodechange'));
   }
   function remember() { mem.last = { node: main.node, t: main.t, paused:main.mode==="watch"&&!main.playing, ts: Date.now() }; }
   const BAD = /坏结局|循环|遗憾|牺牲/;
@@ -464,7 +470,10 @@
   const activeOp = () => (peek.open && peek.src === 'panel' && !peek.snapGate) ? peek.node : selNode;
   const ease = t => t * t * (3 - 2 * t);
   const panelBase = () => 98;
-  const trayH = n => TP * 2 + n * TR + (n - 1) * TG;
+  const trayRowHeight = n => treeOpen()
+    ? clamp(Math.floor((H - 96 - 2 * TP - (n - 1) * TG) / n), 32, TR)
+    : TR;
+  const trayH = n => TP * 2 + n * trayRowHeight(n) + (n - 1) * TG;
   function setPH(h) { if (h === PH) return; PH = h; app.style.setProperty('--panelH', PH + 'px'); fit(panelC, W, PH); }
   function mergeIdx(alt, R, gi) {
     const q = [alt], seen = { [alt]: 1 }; let n = 0;
@@ -626,7 +635,7 @@
     c.restore();
   }
   function trayRow(c, id, x, y, w, h, A, isPk, back, isCurMain) {
-    const n = N[id], tw = 40, th = 40, ty = y + (h - th) / 2, tx0 = x + 17;
+    const n = N[id], tw = Math.min(40, h - 8), th = tw, ty = y + (h - th) / 2, tx0 = x + 17;
     c.save(); c.globalAlpha = A;
     drawMetalTrim(c, x, y, w, h);
     if (isPk) { c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(x + 2, y + 2, w - 4, h - 4); }
@@ -727,7 +736,7 @@
     const wantDim = (opId || snapG) ? 1 : 0;
     opDim += (wantDim - opDim) * Math.min(1, dtP * 14); if (Math.abs(wantDim - opDim) < .005) opDim = wantDim;
     const tyBase = MY + 42;
-    { const g0 = activeGate(), c0 = g0 && lay.clusters.find(q => q.gate === g0), b0 = panelBase(); setPH(c0 ? Math.round(b0 + (92 + trayH(c0.alts.length) + 46 - b0) * ease(shelf.t)) : b0); }
+    { const g0 = activeGate(), c0 = g0 && lay.clusters.find(q => q.gate === g0), b0 = panelBase(); setPH(c0 ? Math.round(b0 + (92 + trayH(c0.alts.length) + (treeOpen() ? 3 : 46) - b0) * ease(shelf.t)) : b0); }
     const c = pctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, PH);
     const R = lay.R, n = R.length, mx = scrollMax(), et = ease(shelf.t), trackY = MY;
     const fid = snapG || opId || main.node, fk = fid + (snapG ? 'g' : peek.open ? 'p' : opId ? 's' : 'm'), snap = snapNext; snapNext = false;
@@ -773,7 +782,7 @@
       const vis = (other ? 1 - .45 * et : 1) * (isSnap || act ? 1 : (1 - .38 * opDim));
       if (vx < -28 || vx > W + 28) { if (!act) return; }
       if (e2 > .02 && orb.alts.length) {
-        const nA = orb.alts.length, tx = 6, tw = W - 12, ty = 92, th = trayH(nA);
+        const nA = orb.alts.length, tx = 6, tw = W - 12, ty = 92, th = trayH(nA), rowHeight = trayRowHeight(nA);
         const notchX = clamp(vx, tx + 22, tx + tw - 22);
         c.save(); c.globalAlpha = Math.min(1, e2 * 1.6);
         c.fillStyle = 'rgba(255,255,255,.06)';
@@ -784,15 +793,15 @@
         c.restore();
         for (let i = 0; i < nA; i++) {
           const a = clamp(e2 * 1.8 - i * .15, 0, 1); if (a <= 0) continue;
-          const ry = ty + TP + i * (TR + TG) + (1 - ease(a)) * -8;
+          const ry = ty + TP + i * (rowHeight + TG) + (1 - ease(a)) * -8;
           const altId = orb.alts[i], isCurMain = altId === orb.mainChild;
           const mi = orb.merge[i];
           /* merge=-2 表示直接接回主线下一节，标签无信息量，不显示；只保留真正绕远汇流的节点名 */
           const backLbl = mi >= 0 ? N[R[mi]].label : '';
-          trayRow(c, altId, 17, ry, W - 34, TR, a, peek.open && peek.node === altId, backLbl, isCurMain);
-          if (e2 > .55) hits.push({ type: 'alt', id: altId, gate: orb.gate, x: 17, cx: 17 + sx, y: ry, w: W - 34, h: TR });
+          trayRow(c, altId, 17, ry, W - 34, rowHeight, a, peek.open && peek.node === altId, backLbl, isCurMain);
+          if (e2 > .55) hits.push({ type: 'alt', id: altId, gate: orb.gate, x: 17, cx: 17 + sx, y: ry, w: W - 34, h: rowHeight });
         }
-        if (e2 > .4) {
+        if (e2 > .4 && !treeOpen()) {
           const hy = ty + th + 22;
           c.save(); c.globalAlpha = clamp((e2 - .4) / .6, 0, 1) * .74;
           c.fillStyle = '#ffffff'; c.font = '400 14px "OPPO Sans 4.0","Noto Sans SC",' + FONT;
@@ -823,7 +832,8 @@
 
   /* ---------- 预览卡：只在拖动时出现；松手直接跳转；向上拉出去 = 取消 ---------- */
   function sizePeek() {
-    const w = 150, h = 248;
+    const h = treeOpen() ? clamp(Math.round(H * .26), 44, 86) : 248;
+    const w = treeOpen() ? Math.round(h * 150 / 248) : 150;
     peek.cardH = h; peek.cardW = w;
     const card = $('pkCard'); card.style.width = w + 'px'; card.style.height = h + 'px'; fit(pkC, w, h);
   }
@@ -969,6 +979,10 @@
   }
   const cap = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch (x) { } };
   /* 底部进度线：只拖动 = 传统进度条（不展开剧情树）；先点一下 = 展开剧情树；抉择态同样可唤起并拖动回退 */
+  // Pointer-up handles the rail action. Suppress the queued touch click on the new controls below the finger.
+  for (const surface of [railEl, panelC]) {
+    surface.addEventListener('touchend', event => event.preventDefault(), { passive: false });
+  }
   railEl.onpointerdown = e => { railUntil = performance.now() + 2600; if (held()) return; cap(railEl, e); sc = { from: 'rail', sx: e.clientX, sy: e.clientY, moved: false }; };
   railEl.onpointermove = e => {
     if (!sc || sc.from !== 'rail') return;
@@ -1020,7 +1034,7 @@
       clearTimeout(sc.lpTimer);
       const dx0 = e.clientX - sc.sx, dy0 = e.clientY - sc.sy;
       if (dy0 > 10 && Math.abs(dy0) > Math.abs(dx0) * 1.25) { sc.mode = 'dismiss'; panelEl.style.transition = 'none'; }
-      else if (dy0 < -12 && Math.abs(dy0) > Math.abs(dx0) * 1.2) { sc.mode = 'tree'; }
+      else if (!treeOpen() && dy0 < -12 && Math.abs(dy0) > Math.abs(dx0) * 1.2) { sc.mode = 'tree'; }
       else sc.mode = 'pan';
     }
     if (sc.mode === 'scrub') scrubPanel(e);
@@ -1079,7 +1093,7 @@
     mediaSeek(main.t);main.playing = true;
   }
   const lz = $('lockZone'), sfx = $('speedFx');
-  function endFast() { temp = false; lz.classList.remove('show', 'armed'); app.classList.remove('lping'); if (!locked) hideHud(); }
+  function endFast() { temp = false; lz.classList.remove('show', 'armed'); app.classList.remove('lping'); hideHud(); }
   touch.onpointerdown = e => {
     if (held() || g || !e.isPrimary || e.button !== 0) return;
     cap(touch,e);
@@ -1112,7 +1126,7 @@
   touch.onpointerup = e => {
     if (!g || e.pointerId !== g.id) return; clearTimeout(g.timer);
     const dx = e.clientX - g.x, dy = e.clientY - g.y, s = g; g = null;
-    if (s.lp) { if (s.armed) { locked = true; vibrate([10, 30, 10]); showHud('▶▶  ' + set.fastRate + '× 已锁定 · 轻点解锁'); } endFast(); return; }
+    if (s.lp) { if (s.armed) { locked = true; vibrate([10, 30, 10]); } endFast(); return; }
     if (app.dataset.mode === 'feed') {
       if (!s.moved) singleTap(s);
       return;
@@ -1268,7 +1282,6 @@
     /* 动态同步当前活跃的 Figma 画板 ID（供 figma-pixel-bridge 追踪与验收） */
     const activeFrameId = panelOpen ? (shelf.gate ? '1:94' : '1:187') : (peek.open && railActive()) ? '1:1347' : main.mode === 'gate' ? '1:232' : ra > .4 ? '1:1275' : '1:323';
     if ($('player').getAttribute('data-fpb-frame') !== activeFrameId) $('player').setAttribute('data-fpb-frame', activeFrameId);
-    if (locked && !$('hud').hidden) { const ht = '▶▶  ' + set.fastRate + '× 已锁定 · 轻点解锁'; if ($('hud').textContent !== ht) $('hud').textContent = ht; }
   }
 
   /* ---------- 对外接口 ---------- */
@@ -1287,8 +1300,11 @@
     const next=rates[(rates.indexOf(set.rate)+1)%rates.length];
     set.rate=next;persist(prefKey,set);mediaTick();vibrate(6);return next;
   }
+  function unlockSpeed(){if(!locked)return;locked=false;endFast();}
   function getSpeed(){return {rate:curRate(),baseRate:set.rate||1,fast:locked||temp,fastRate:set.fastRate||2};}
-  window.Drama={open,warm,previewStatus,watchHistory,setActive,status,toggle,settings,chapters,menu,replay,showEpisodes,graph,jumpNode,cycleSpeed,getSpeed,openPanel,closePanel};
-  window.addEventListener('resize',resize);applyPrefs();resize();
+  window.Drama={open,warm,previewStatus,watchHistory,setActive,status,toggle,settings,chapters,menu,replay,showEpisodes,graph,jumpNode,cycleSpeed,getSpeed,unlockSpeed,openPanel,closePanel};
+  window.addEventListener('resize',resize);
+  new ResizeObserver(resize).observe($('player'));
+  applyPrefs(); resize();
   requestAnimationFrame(t=>{last=t;frame(t);});
 })();

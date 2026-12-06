@@ -105,10 +105,11 @@
   width: 48px;
   min-height: 48px;
   gap: 3px;
+  border-radius: 10px;
 }
 #dramaFeed .short-action svg {
-  width: 30px;
-  height: 30px;
+  width: 29px;
+  height: 29px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -116,10 +117,17 @@
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  color: rgba(255, 255, 255, 0.82);
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+  color: rgba(255, 255, 255, 0.95);
+  filter: drop-shadow(0 1px 1px #0009) drop-shadow(0 2px 4px #0005);
+  transition: transform 180ms cubic-bezier(.2,.75,.25,1), color 160ms ease-out;
 }
+#dramaFeed .short-action:active svg { transform: scale(.9); }
 #dramaFeed .short-action[aria-pressed=true] svg { color: #ff5864; }
+#dramaFeed .short-action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  #dramaFeed .short-action svg { transition: none; }
+  #dramaFeed .short-action:active svg { transform: none; }
+}
 #dramaFeed .short-action small {
   font: 600 13px/18px var(--ui-font);
   color: rgba(255, 255, 255, 0.92);
@@ -209,9 +217,51 @@
 #app:is([data-trailer-state=hold], [data-trailer-state=armed], [data-trailer-state=locked]) .preview-feedback {
   bottom: calc(var(--dock) + 52px);
 }
-#app:is([data-trailer-state=hold], [data-trailer-state=armed], [data-trailer-state=locked]) #dramaFeed #feedControls .preview-watch {
-  transform: scaleY(0.227);
-  border-radius: 12px;
+#dramaFeed #feedControls { position: relative; }
+#app[data-mode=feed] #dramaFeed #feedControls .preview-watch {
+  transform-origin: center bottom;
+  transition: transform .32s cubic-bezier(.22,.7,.18,1), opacity .22s ease;
+}
+.preview-quiet-rail {
+  position: absolute; pointer-events: none; left: 12px; right: 12px; bottom: 1px; height: 2px;
+  border-radius: 3px; background: rgb(255 255 255 / .24); opacity: 0;
+  transform: translateY(-3px); transition: opacity .24s ease, transform .32s cubic-bezier(.22,.7,.18,1);
+}
+.preview-quiet-rail i {
+  display: block; position: relative; width: var(--trailer-progress,0%); height: 100%;
+  border-radius: inherit; background: rgb(255 255 255 / .95);
+}
+.preview-quiet-rail i::after {
+  content:''; position:absolute; top:50%; right:0; width:4px; height:4px; background:white;
+  border-radius:50%; transform:translate(50%,-50%); box-shadow: 0 0 3px #fff8;
+}
+#app:is([data-trailer-state=hold],[data-trailer-state=armed],[data-trailer-state=locked]) #dramaFeed #feedControls .preview-watch {
+  transform: scale(.95,.045); opacity:0; pointer-events:none;
+}
+#app:is([data-trailer-state=hold],[data-trailer-state=armed],[data-trailer-state=locked]) .preview-quiet-rail {
+  opacity:1; transform:translateY(0); transition-delay: .09s,0s;
+}
+#app[data-trailer-state=locked] .preview-lock {opacity:0; visibility:hidden; pointer-events:none;}
+#app #dramaFeed .preview-resume {
+  top:43%; width:54px; height:54px; display:grid; place-items:center;
+  border:0; box-shadow:none; background:transparent; color:rgba(255,255,255,.83);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+.preview-resume svg {width:26px;height:28px;filter:drop-shadow(0 1px 6px #0005);}
+#app[data-mode=viewer] #player #chap {
+  left:max(7%,env(safe-area-inset-left)); top:25%; max-width:78%;
+}
+#app[data-mode=viewer] #player #chap small {
+  display:block; font:500 10px/1.4 var(--ui-font); letter-spacing:.22em;
+  color:#e4ddd1; padding:0; margin:0 0 7px; text-shadow:0 1px 5px #05070d;
+}
+#app[data-mode=viewer] #player #chap small::before {display:none;}
+#app[data-mode=viewer] #player #chap b {
+  font:500 clamp(21px,5.6vw,30px)/1.36 'Noto Serif SC','Songti SC','STSong','SimSun',serif;
+  color:#f6f1e7; letter-spacing:.1em; text-shadow:0 2px 8px #0009;
+}
+@media (prefers-reduced-motion:reduce) {
+  #app .preview-quiet-rail,#app #dramaFeed #feedControls .preview-watch {transition:none;}
 }
 
 /* =========================================================================
@@ -661,41 +711,84 @@ video.lh-breathing,
 /* =========================================================================
  * 4. Interactive Drama Swipe-Up Full Vertical Story Tree (64:929)
  * ========================================================================= */
-#dramaVideo {
-  transition: height 0.42s cubic-bezier(0.22, 1, 0.36, 1), width 0.42s cubic-bezier(0.22, 1, 0.36, 1), left 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+#app {
+  --tree-player-height: clamp(235px, 37%, 350px);
 }
-#app.story-tree-open #player {
-  background: #000 !important;
+#app[data-mode=viewer] #player {
+  height: 100%;
+  transition: height .34s cubic-bezier(.22, 1, .36, 1);
 }
-#app.story-tree-open :is(#shade, #stage, .lobby-trailer-frame) {
-  opacity: 0 !important;
-  visibility: hidden !important;
+#app[data-mode=viewer].story-tree-open #player {
+  height: var(--tree-player-height);
+  bottom: auto;
+  container-type: size;
+  --safeb: 0px;
+  background: #08090b !important;
 }
-#app.story-tree-open #dramaVideo {
-  height: min(320px, 36.6dvh);
-  width: auto;
-  aspect-ratio: 9 / 16;
-  left: 50%;
-  transform: translateX(-50%);
+#app.story-tree-open #player :is(#dramaVideo, .lh-dissolve) {
+  inset: 0;
+  margin-inline: auto;
+  width: min(100%, 56.25cqh);
+  height: 100%;
   object-fit: cover;
 }
-#app.story-tree-open #rail {
-  bottom: calc(100% - min(320px, 36.6dvh));
-  transition: bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+#app[data-mode=viewer]:not(.paneled) #player #panel { pointer-events: none; }
+#app.story-tree-open #player #chap { top: 24%; }
+#app.story-tree-open #player #subs {
+  bottom: 44px;
+  font-size: 14px;
 }
-#app.story-tree-open #subs,
-#app.story-tree-open #act,
-#app.story-tree-open #pauseMark,
-#app.story-tree-open #panel {
-  opacity: 0 !important;
-  pointer-events: none !important;
+#app.story-tree-open.paneled #player #subs { bottom: calc(var(--panelH) + 8px); }
+#app.story-tree-open #player #act {
+  max-height: calc(100% - 54px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#app.story-tree-open #player #peek,
+#app.story-tree-open.paneled #player #peek {
+  top: 8px;
+  bottom: auto;
+  max-height: none;
+}
+#app.story-tree-open #player #pkWrap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 130px);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 9px;
+  background: rgba(12, 12, 15, .86);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .16);
+}
+#app.story-tree-open #player #pkCard {
+  grid-row: span 2;
+  border-radius: 6px;
+  box-shadow: none;
+}
+#app.story-tree-open #player #pkSay {
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  margin: 0;
+}
+#app.story-tree-open #player #pkTime { font-size: 12px; text-align: left; }
+@media (orientation: landscape) and (max-height: 550px) {
+  #app { --tree-player-height: clamp(176px, 58%, 260px); }
+  #app .s5-tree-head { height: 42px; }
+  #app .s5-tree-head h2 { font-size: 15px; }
+  #app .s5-tree-close { top: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app[data-mode=viewer] #player, #app > .s5-tree-sheet { transition: none; }
 }
 
 .s5-tree-sheet {
   position: absolute;
   left: 0;
   right: 0;
-  top: min(320px, 36.6dvh);
+  top: var(--tree-player-height);
   bottom: 0;
   z-index: 16;
   display: flex;
@@ -707,7 +800,7 @@ video.lh-breathing,
   backdrop-filter: blur(22px) saturate(140%);
   transform: translate3d(0, 100%, 0);
   opacity: 0;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
 }
 .s5-tree-sheet.is-open {
   transform: translate3d(0, 0, 0);
@@ -716,7 +809,7 @@ video.lh-breathing,
 .s5-tree-sheet.is-leaving {
   transform: translate3d(0, 100%, 0);
   opacity: 0;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1), opacity .22s ease;
 }
 .s5-tree-head {
   position: relative;

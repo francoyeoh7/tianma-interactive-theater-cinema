@@ -25,6 +25,19 @@
   z-index: 6;
   opacity: 0;
 }
+/* Theatrical opening black curtain smooth fade-in */
+.mask-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background: #000000;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mask-curtain.is-revealed {
+  opacity: 0;
+}
 .mask-game.mq-punch .mq-flash {
   background: radial-gradient(ellipse 75% 75% at 50% 50%, rgba(255, 246, 188, 0.24) 0%, rgba(255, 92, 68, 0.14) 55%, transparent 100%);
   animation: mq-hit-flash 0.28s ease-out forwards;
@@ -113,54 +126,6 @@
 }
 .mask-exit svg { width: 20px; height: 20px; }
 
-.mask-settings {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  z-index: 10;
-}
-.mask-settings summary {
-  list-style: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(14, 18, 26, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  color: #fff;
-  cursor: pointer;
-}
-.mask-settings summary::-webkit-details-marker { display: none; }
-.mask-settings summary svg { width: 20px; height: 20px; }
-.mask-prefs {
-  position: absolute;
-  right: 0;
-  top: 48px;
-  width: 210px;
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 14px;
-  background: rgba(14, 16, 22, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
-}
-.mask-prefs button {
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f6f4f0;
-  font: 500 13px/1 var(--ui-font);
-  cursor: pointer;
-}
-.mask-prefs .mask-forget { color: #ff9c9c; border-color: rgba(255, 110, 110, 0.28); }
 
 /* Sleek Wuxia/Thriller Combat Combo HUD during duel QTE */
 .mask-combo-hud {
@@ -237,7 +202,12 @@
   place-items: center;
   animation: mq-spawn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.mq-ring.is-rapid {
+  transform: scale(0.84);
+  animation: mq-spawn-rapid 0.12s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 @keyframes mq-spawn { from { opacity: 0; scale: 0.78; } to { opacity: 1; scale: 1; } }
+@keyframes mq-spawn-rapid { from { opacity: 0; scale: 0.65; } to { opacity: 1; scale: 0.84; } }
 
 /* Crimson translucent radial aura between outer & inner rings */
 .mq-aura {

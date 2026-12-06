@@ -1,3 +1,76 @@
+
+/* Mask Protocol title screen */
+.game-title[data-game=mask] {
+  --margin-x: max(5.6cqw,env(safe-area-inset-left));
+  background:#0b151b; color:#f4ecda;
+}
+.game-title[data-game=mask]::before {
+  background:linear-gradient(90deg,#060e16e3,#09121b70 31%,transparent 58%),linear-gradient(0deg,#03080c96,transparent 28%);
+}
+.game-title[data-game=mask] .title-film {object-position:center;}
+.case-sections {
+  position:absolute;left:var(--margin-x);top:8%;bottom:8%;width:min(37%,400px);
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;
+}
+.game-title[data-game=mask] .title-wordmark {position:static;max-width:100%;}
+.game-title[data-game=mask] .title-wordmark h1 {line-height:0;}
+.game-title[data-game=mask] .title-wordmark img {display:block;width:clamp(168px,29cqw,380px);max-width:100%;height:auto;filter:drop-shadow(0 3px 13px #06101570);}
+.game-title[data-game=mask] .title-wordmark p {
+  gap:9px;margin:9px 0 0;color:#efc9ac;font:550 clamp(10px,1.1cqw,14px)/1.2 Georgia,serif;letter-spacing:.24em;
+}
+.game-title[data-game=mask] .title-wordmark p::before {width:22px;height:1px;background:#d79c76;}
+.game-title[data-game=mask] .title-launch {
+  left:auto;right:max(5.6%,env(safe-area-inset-right));bottom:max(8%,env(safe-area-inset-bottom));min-height:46px;padding:6px 17px 6px 7px;gap:10px;
+  border:1px solid #eadac557;border-radius:40px;background:linear-gradient(108deg,#b7a38e44,#3d4d555c);
+  box-shadow:inset 0 1px #ffffff14,0 4px 15px #06101533;color:#fff7ec;font:600 clamp(14px,1.65cqw,19px)/1 var(--ui-font);
+}
+.game-title[data-game=mask] .title-launch svg {box-sizing:border-box;width:32px;height:32px;padding:9px;border-radius:50%;background:#e2b899;fill:#281e1b;stroke:#281e1b;}
+.case-bookmark {border-left:1px solid #ffffff3a;padding-left:10px;font:400 11px/1.3 var(--ui-font);color:#e4dfd7;}
+.game-title[data-game=mask] .title-utilities {top:max(4.2%,env(safe-area-inset-top));right:max(4.6%,env(safe-area-inset-right));gap:3px;}
+.game-title[data-game=mask] .title-utilities button {min-height:44px;width:44px;background:#0b151c33;border:0;border-radius:50%;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+.game-title[data-game=mask] .title-utilities span {display:none;}
+.game-title[data-game=mask] .title-utilities svg {width:19px;height:19px;color:#eee7de;}
+.game-title[data-game=mask] .title-menu {
+  position:static;display:grid;width:clamp(122px,15cqw,174px);gap:2px;
+}
+.game-title[data-game=mask] .title-menu button {
+  display:flex;align-items:center;gap:11px;min-width:0;min-height:clamp(35px,8.8cqh,49px);padding:0 12px;
+  border:1px solid transparent;border-left:2px solid #dbc6ae55;border-radius:0 7px 7px 0;
+  background:linear-gradient(90deg,#10202992,#10202912);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  color:#e5e2dd;font:500 clamp(13px,1.65cqw,16px)/1 var(--ui-font);letter-spacing:.075em;
+}
+.game-title[data-game=mask] .title-menu button:first-child {
+  border-left-color:#e9bb91;background:linear-gradient(90deg,#7c6855b3,#403e3738);color:#fff2e1;
+}
+.game-title[data-game=mask] .title-menu svg {width:17px;height:17px;color:inherit;opacity:.9;}
+.game-title[data-game=mask] button:focus-visible {outline:2px solid #e8c3ac;outline-offset:2px;}
+.game-title[data-game=mask] button:active {filter:brightness(1.2);}
+.game-title[data-game=mask] .title-panel {
+  z-index:3; border-radius:12px; border-color:#cad1c836;background:linear-gradient(140deg,#1d282ae8,#10191ded);
+  animation:case-drawer .24s ease-out; scrollbar-width:thin;
+}
+.game-title[data-game=mask] .title-panel>button{padding:8px 14px;min-height:42px;margin-top:14px;display:flex;align-items:center;gap:8px;border-radius:22px;}
+.game-title[data-game=mask] .title-panel a {color:#e6b19b;font-size:12px;}
+.case-credits {width:100%;aspect-ratio:2.4;margin:8px 0;display:block;background:#080d10;}
+@keyframes case-drawer {from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@container game-viewport (orientation:portrait) {
+  .game-title[data-game=mask] .title-film {object-position:4% center;}
+  .game-title[data-game=mask]::before {background:linear-gradient(0deg,#061019f5 0%,#0915219c 23%,transparent 65%),linear-gradient(90deg,#050e1b8c,transparent 67%);}
+  .case-sections {top:max(12%,calc(env(safe-area-inset-top) + 56px));bottom:24%;width:auto;}
+  .game-title[data-game=mask] .title-wordmark img {width:min(64cqw,310px);}
+  .game-title[data-game=mask] .title-menu {width:clamp(118px,33cqw,158px);gap:3px;}
+  .game-title[data-game=mask] .title-menu button {min-height:clamp(38px,6.5cqh,46px);font-size:14px;}
+  .game-title[data-game=mask] .title-launch {left:var(--margin-x);right:auto;bottom:max(10%,calc(env(safe-area-inset-bottom) + 24px));}
+  .game-title[data-game=mask] .title-panel {inset:calc(max(4.2%,env(safe-area-inset-top)) + 52px) 5% auto;width:auto;max-height:72%;}
+}
+@container game-viewport (orientation:landscape) and (max-height:360px) {
+  .case-sections {top:5%;bottom:5%;}
+  .game-title[data-game=mask] .title-menu {gap:0;}
+  .game-title[data-game=mask] .title-menu button {min-height:clamp(29px,10.5cqh,36px);}
+  .game-title[data-game=mask] .title-wordmark img {width:clamp(148px,23cqw,205px);}
+}
+@media(prefers-reduced-motion:reduce){.game-title[data-game=mask] .title-panel{animation:none;}}
+
 .game-title {
   --title-accent:#e8c996;position:absolute;inset:0;isolation:isolate;overflow:hidden;container:game-viewport / size;
   background:#101416;color:#fff8ee;font-family:var(--ui-font);text-align:left;

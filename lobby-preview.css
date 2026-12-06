@@ -5,7 +5,7 @@
 #app[data-mode=feed][data-channel=drama] #player.trailer-mounted {background:var(--trailer-poster) center/cover no-repeat;}
 #app[data-mode=feed] #player.trailer-mounted :is(#dramaVideo,#stage,#hud,#speedFx,#lockZone,#subs,#chap,#act,#dramaMediaNotice,#rail,#panel) {visibility:hidden;}
 .trailer-touch {touch-action:pan-y;}
-.trailer-edge {position:absolute;inset:0 auto 0 0;width:23%;touch-action:pan-y;user-select:none;-webkit-touch-callout:none;}
+.trailer-edge {position:absolute;inset:0 auto 0 0;width:23%;touch-action:none;user-select:none;-webkit-touch-callout:none;}
 .trailer-edge.right {left:auto;right:0;}
 #app[data-mode=feed][data-channel=drama] #dramaFeed #feedUI #feedFoot {display:none;}
 #app[data-mode=feed][data-channel=drama] #dramaFeed #feedControls {width:100%;margin-inline:0;}
@@ -37,8 +37,6 @@
 #app[data-trailer-state=scrub] .preview-watch-fill {background:linear-gradient(90deg,#7a282b9c,#e0444cbf);border-inline-end:2px solid #ff535e;}
 #app[data-mode=feed] #channelbar {will-change:opacity;}
 #app:is([data-trailer-state=hold],[data-trailer-state=armed],[data-trailer-state=locked],[data-trailer-state=enter]) #channelbar {opacity:0;translate:0 12px;pointer-events:none;visibility:hidden;transition-delay:0s,0s,.2s;}
-#app[data-mode=feed] #dramaFeed #feedControls .preview-watch {transform-origin:center bottom;transition:transform .23s ease,border-radius .23s ease,opacity .18s ease;}
-#app:is([data-trailer-state=hold],[data-trailer-state=armed],[data-trailer-state=locked]) #dramaFeed #feedControls .preview-watch {transform:scaleY(.23);pointer-events:none;}
 #app[data-trailer-state=enter] :is(#dramaFeed #feedUI,.home-switch,.drama-lobby-tools) {opacity:0;pointer-events:none;}
 #dramaFeed #feedUI,.home-switch,.drama-lobby-tools {transition:opacity .19s ease;}
 .preview-handoff {inset:auto;z-index:30;background-position:center;background-size:cover;transition:opacity .28s ease;}
