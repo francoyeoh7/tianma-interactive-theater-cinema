@@ -61,15 +61,15 @@
     }
 
     function isControl(target) {
-      return target instanceof Element && !!target.closest('button, a, input, select, textarea, .cine-rail, [role="dialog"]');
+      return target instanceof Element && !!target.closest('button, a, input, select, textarea, summary, details, .cine-rail, .mq-ring, [role="dialog"]');
     }
 
     function down(event) {
       if (!canControl() || pointer || event.button !== 0 || isControl(event.target)) return;
       const bounds = GameViewport.rect(host);
       pointer = { id: event.pointerId, x: GameViewport.point(host,event).x, y: GameViewport.point(host,event).y, side: GameViewport.point(host,event).x - bounds.left > bounds.width / 2 ? 'r' : 'l' };
-      host.setPointerCapture(event.pointerId);
-      if (locked) return;
+      try { host.setPointerCapture(event.pointerId); } catch {}
+      if (locked || options.canHold?.() === false) return;
       timer = setTimeout(() => {
         if (!pointer || pointer.moved || !canControl()) return;
         pointer.held = true;

@@ -17,27 +17,25 @@
   height: 100%;
   object-fit: cover;
   background: #05080d;
-  transition: filter 0.25s ease;
 }
-.mask-game.mq-bullet video {
-  filter: contrast(1.08) saturate(1.12);
+.mq-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
 }
-.mask-game.mq-punch video {
-  animation: mq-cam-punch 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+.mask-game.mq-punch .mq-flash {
+  background: radial-gradient(ellipse 75% 75% at 50% 50%, rgba(255, 246, 188, 0.24) 0%, rgba(255, 92, 68, 0.14) 55%, transparent 100%);
+  animation: mq-hit-flash 0.28s ease-out forwards;
 }
-.mask-game.mq-miss-shake video {
-  animation: mq-cam-shake 0.32s ease-out;
+.mask-game.mq-miss-shake .mq-flash {
+  background: radial-gradient(ellipse 85% 85% at 50% 50%, transparent 45%, rgba(220, 26, 36, 0.52) 100%);
+  animation: mq-hit-flash 0.34s ease-out forwards;
 }
-@keyframes mq-cam-punch {
-  0%   { transform: scale(1.0); }
-  26%  { transform: scale(1.045) translate3d(0, -2px, 0); filter: brightness(1.22) contrast(1.14); }
-  100% { transform: scale(1.0); filter: none; }
-}
-@keyframes mq-cam-shake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  20% { transform: translate3d(-7px, 2px, 0); filter: saturate(1.4) brightness(0.86); }
-  45% { transform: translate3d(6px, -2px, 0); }
-  72% { transform: translate3d(-4px, 1px, 0); }
+@keyframes mq-hit-flash {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .mask-vignette {

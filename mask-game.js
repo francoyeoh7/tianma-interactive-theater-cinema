@@ -2,30 +2,30 @@
   'use strict';
 
   const KEY = 'tm:mask:journey:4';
-  const STORY_SRC = 'media/mask/story.mp4';
+  const STORY_SRC = 'media/mask/story.mp4?v=bf0';
   const asset = (name, ext) => 'media/mask/' + name + '.' + ext;
 
-  /* ONE single unbroken 79.10s video (media/mask/story.mp4).
-   * Zero video swaps, zero src changes, zero backward seeks during play!
+  /* ONE single unbroken 78.50s video (media/mask/story.mp4, -bf 0 -g 12 zero-B-frame IDR keyframes).
+   * Zero video swaps, zero src changes, zero muted toggles, zero backward seeks during play!
    */
   const CHAPTERS = [
-    { id: 'warehouse', title: '西仓突围', start: 0.00,  end: 13.50, poster: 'ally',     sub: '西侧仓库火拼骤起，搭档林岚正在替你撕开防线。' },
-    { id: 'corridor',  title: '寒廊决断', start: 13.50, end: 30.35, poster: 'confront', sub: '冷光尽头，白面首领挡住了七号中继站唯一出口。' },
-    { id: 'combat',    title: '白面激斗', start: 30.35, end: 60.04, poster: 'duel',     sub: '紧盯出招起手点，慢放时按下墨环发起连击！' },
-    { id: 'aftermath', title: '假面坠地', start: 60.04, end: 63.02, poster: 'victory',  sub: '白面首领倒地，面具碎裂，撤离倒计时启动。' },
-    { id: 'finale',    title: '双刃破晓', start: 63.02, end: 79.05, poster: 'ally-end', sub: '林岚突破重围凌空跃起，你们在蓝光深处汇合破局。' }
+    { id: 'warehouse', title: '西仓突围', start: 0.00,  end: 13.35, poster: 'ally',     sub: '西侧仓库火拼骤起，搭档林岚正在替你撕开防线。' },
+    { id: 'corridor',  title: '寒廊决断', start: 13.35, end: 30.15, poster: 'confront', sub: '冷光尽头，白面首领挡住了七号中继站唯一出口。' },
+    { id: 'combat',    title: '白面激斗', start: 30.15, end: 59.60, poster: 'duel',     sub: '紧盯出招起手点，慢放时按下墨环发起连击！' },
+    { id: 'aftermath', title: '假面坠地', start: 59.60, end: 62.42, poster: 'victory',  sub: '白面首领倒地，面具碎裂，撤离倒计时启动。' },
+    { id: 'finale',    title: '双刃破晓', start: 62.42, end: 78.42, poster: 'ally-end', sub: '林岚突破重围凌空跃起，你们在蓝光深处汇合破局。' }
   ];
   const BY_ID = Object.fromEntries(CHAPTERS.map(c => [c.id, c]));
 
-  /* 7 pre-strike QTEs overlaid directly on the continuous single stream (30.35s -> 60.04s) */
+  /* 7 pre-strike QTEs overlaid directly on the continuous single stream (30.15s -> 59.60s) */
   const COMBO_QTES = [
-    { at: 31.45, x: 74, y: 46, label: '回身破袭',   stamp: '背袭反杀', angle: 22,  dur: 1220 },
-    { at: 33.58, x: 49, y: 48, label: '破防直拳',   stamp: '破防',     angle: -18, dur: 1220 },
-    { at: 36.28, x: 54, y: 34, label: '下腰避踢',   stamp: '闪避',     angle: 16,  dur: 1220 },
-    { at: 41.68, x: 64, y: 40, label: '近身反格',   stamp: '反制',     angle: -32, dur: 1180 },
-    { at: 44.88, x: 45, y: 48, label: '连环重击',   stamp: '重击',     angle: -12, dur: 1180 },
-    { at: 48.68, x: 56, y: 56, label: '锁颈顶膝',   stamp: '破骨',     angle: 28,  dur: 1180 },
-    { at: 53.38, x: 46, y: 35, label: '倒立回旋杀', stamp: '绝杀',     angle: -38, dur: 1250 }
+    { at: 31.20, x: 74, y: 46, label: '回身破袭',   stamp: '背袭反杀', angle: 22,  dur: 1220 },
+    { at: 33.55, x: 49, y: 48, label: '破防直拳',   stamp: '破防',     angle: -18, dur: 1220 },
+    { at: 35.95, x: 54, y: 34, label: '下腰避踢',   stamp: '闪避',     angle: 16,  dur: 1220 },
+    { at: 41.25, x: 64, y: 40, label: '近身反格',   stamp: '反制',     angle: -32, dur: 1180 },
+    { at: 44.45, x: 45, y: 48, label: '连环重击',   stamp: '重击',     angle: -12, dur: 1180 },
+    { at: 48.25, x: 56, y: 56, label: '锁颈顶膝',   stamp: '破骨',     angle: 28,  dur: 1180 },
+    { at: 52.95, x: 46, y: 35, label: '倒立回旋杀', stamp: '绝杀',     angle: -38, dur: 1250 }
   ];
 
   const ENDING_META = {
@@ -135,6 +135,7 @@
     player.innerHTML =
       '<video playsinline webkit-playsinline preload="auto"></video>' +
       '<div class="mask-vignette" aria-hidden="true"></div>' +
+      '<div class="mq-flash" aria-hidden="true"></div>' +
       '<canvas class="mq-fx" aria-hidden="true"></canvas>' +
       '<div class="mask-buf" hidden aria-hidden="true"></div>' +
       '<label class="mq-haptic" aria-hidden="true"><input type="checkbox" switch></label>' +
@@ -308,15 +309,18 @@
       }
     }
 
-    /* ---------- Ink-Brush QTE Engine (Slow-Mo On Single Video -> Instant 1.0x Forward!) ---------- */
+    /* ---------- Ink-Brush QTE Engine (Zero-Flush 0.74x Slow-Mo, Zero Mute Toggle, Full Pause Support!) ---------- */
+    function isFrozen() {
+      return document.hidden || held || paused || settingsEl.open || gatePausedVideo;
+    }
+
     function clearQte() {
       cancelAnimationFrame(qteRaf);
       qteRaf = 0;
       if (activeQte?.el) activeQte.el.remove();
       activeQte = null;
       player.classList.remove('mq-bullet');
-      video.playbackRate = 1.0;
-      video.muted = false;
+      if (video.playbackRate !== 1.0) video.playbackRate = 1.0;
     }
 
     function spawnQte(spec, index) {
@@ -343,19 +347,19 @@
         '<span class="mq-tag">' + spec.label + '</span>';
       mqLayer.append(btn);
 
-      /* Simply slow down the single continuous video (muted so zero distorted audio) */
+      /* Hardware-safe 0.74x slow-mo WITHOUT toggling video.muted -> ZERO iOS AVPlayer buffer flush / keyframe flashback! */
       player.classList.add('mq-bullet');
-      video.muted = true;
-      video.playbackRate = 0.56;
+      video.playbackRate = 0.74;
 
       activeQte = {
         spec, index, dur, alignStart, alignEnd,
-        startMs: performance.now(), alignedChimed: false, el: btn, done: false
+        startMs: performance.now(), pausedAt: 0, alignedChimed: false, el: btn, done: false
       };
 
+      btn.onclick = ev => ev?.stopPropagation?.();
       btn.onpointerdown = ev => {
         ev?.stopPropagation?.();
-        if (!activeQte || activeQte.done) return;
+        if (!activeQte || activeQte.done || isFrozen()) return;
         const p = (performance.now() - activeQte.startMs) / activeQte.dur;
         if (p < 0.12) return;
         resolveQte(true, true, p >= activeQte.alignStart);
@@ -363,6 +367,15 @@
 
       function tickQte(now) {
         if (!activeQte || activeQte.done) return;
+        if (isFrozen()) {
+          if (!activeQte.pausedAt) activeQte.pausedAt = now;
+          qteRaf = requestAnimationFrame(tickQte);
+          return;
+        }
+        if (activeQte.pausedAt) {
+          activeQte.startMs += (now - activeQte.pausedAt);
+          activeQte.pausedAt = 0;
+        }
         const p = (now - activeQte.startMs) / activeQte.dur;
         const clamped = Math.min(1.12, Math.max(0, p));
         const scale = clamped <= 0.84
@@ -400,10 +413,9 @@
       activeQte = null;
       player.classList.remove('mq-bullet');
 
-      /* Instant seamless resume to 1.0x normal speed on the SAME continuous video — NEVER jumps or repeats! */
+      /* Smooth return to 1.0x WITHOUT touching video.muted or currentTime -> strictly forward, zero flashback! */
       video.playbackRate = 1.0;
-      video.muted = false;
-      if (video.paused && !paused && !held && !document.hidden) video.play().catch(() => {});
+      if (video.paused && !isFrozen()) video.play().catch(() => {});
 
       if (nodeReview) {
         reviewResults[q.index] = hit;
@@ -484,8 +496,8 @@
     }
 
     function syncVideo() {
-      if (document.hidden || held || paused || settingsEl.open || gatePausedVideo) {
-        if (!activeQte) video.pause();
+      if (isFrozen()) {
+        video.pause();
         video.classList.toggle('lh-breathing', gatePausedVideo);
         return;
       }
@@ -533,10 +545,11 @@
     });
 
     const transport = GameTransport.mount(player, {
-      canControl: () => !activeQte && !gateMode && (!!replayId || nodeReview || journey.phase === 'film'),
+      canControl: () => !gateMode && (!!replayId || nodeReview || journey.phase === 'film'),
+      canHold: () => !activeQte,
       isPaused: () => paused,
       onClosePanel: () => rail.closeTree(),
-      onTapPause: () => { if (activeQte) return; paused = !paused; syncVideo(); transport.update(); },
+      onTapPause: () => { paused = !paused; syncVideo(); transport.update(); },
       onHoldStart: () => { if (activeQte) return; paused = false; syncVideo(); },
       onRate: rate => { if (!activeQte) video.playbackRate = rate; }
     });
@@ -642,22 +655,22 @@
       journey.seen[ch.id] = Math.max(journey.seen[ch.id] || 0, Math.min(chapterDur(ch), t - ch.start));
       if (Date.now() - lastWrite > 700) { lastWrite = Date.now(); store(); }
 
-      // Branch 1: during protagonist real breathing close-up (20.6s -> 30.2s)
-      if (!journey.stance && !gateMode && t >= 20.6 && t < 30.35) {
+      // Branch 1: during protagonist real breathing close-up (20.4s -> 30.05s)
+      if (!journey.stance && !gateMode && t >= 20.4 && t < 30.15) {
         renderChoices('stance', '白影未退，如何破局？', [
           ['stalk', '诱敌背后偷袭'],
           ['strike', '正面先发强攻'],
           ['feint', '凝神洞察破绽']
         ]);
       }
-      // If player still hasn't chosen at end of close-up (30.2s), hold breathing gently without seeking backward!
-      if (gateMode === 'stance' && !gatePausedVideo && t >= 30.20) {
+      // If player still hasn't chosen at end of close-up (30.0s), hold breathing gently without seeking backward!
+      if (gateMode === 'stance' && !gatePausedVideo && t >= 30.02) {
         gatePausedVideo = true;
         syncVideo();
       }
 
       // Overlay 7 QTEs directly on the continuous single stream!
-      if (!activeQte && !paused && !held && !gatePausedVideo && inCombat) {
+      if (!activeQte && !isFrozen() && inCombat) {
         for (let i = 0; i < COMBO_QTES.length; i++) {
           if (triggeredQte.has(i)) continue;
           if (t >= COMBO_QTES[i].at && t < COMBO_QTES[i].at + 0.45) {
@@ -668,8 +681,8 @@
         }
       }
 
-      // Branch 2: right as mask shatters and protagonist rises (60.6s -> 62.9s)
-      if (!journey.endingChoice && !gateMode && t >= 60.6 && t < 63.02) {
+      // Branch 2: right as mask shatters and protagonist rises (60.1s -> 62.35s)
+      if (!journey.endingChoice && !gateMode && t >= 60.1 && t < 62.42) {
         journey.comboPlayed = true;
         renderChoices('ending', '警报响起，下一步怎么办？', [
           ['reunion', '接应林岚突围'],
@@ -677,7 +690,7 @@
           ['seal',    '封锁七号闸门']
         ]);
       }
-      if (gateMode === 'ending' && !gatePausedVideo && t >= 62.92) {
+      if (gateMode === 'ending' && !gatePausedVideo && t >= 62.32) {
         gatePausedVideo = true;
         syncVideo();
       }
