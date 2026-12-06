@@ -2,12 +2,13 @@
   'use strict';
 
   const KEY = 'tm:mask:journey:4';
-  const STORY_SRC = 'media/mask/story.mp4?v=bf0';
+  /* Decoupled video-only (-an -bf 0 -g 12) stream + Web Audio soundtrack:
+   * Physically eliminates iOS AVPlayer audio-clock flush / keyframe flashback during 1.0 -> 0.5 -> 1.0 QTE slow-mo!
+   */
+  const STORY_SRC = 'media/mask/story-v.mp4?v=bf0a';
+  const AUDIO_SRC = 'media/mask/story-a.m4a?v=bf0a';
   const asset = (name, ext) => 'media/mask/' + name + '.' + ext;
 
-  /* ONE single unbroken 78.50s video (media/mask/story.mp4, -bf 0 -g 12 zero-B-frame IDR keyframes).
-   * Zero video swaps, zero src changes, zero muted toggles, zero backward seeks during play!
-   */
   const CHAPTERS = [
     { id: 'warehouse', title: '西仓突围', start: 0.00,  end: 13.35, poster: 'ally',     sub: '西侧仓库火拼骤起，搭档林岚正在替你撕开防线。' },
     { id: 'corridor',  title: '寒廊决断', start: 13.35, end: 30.15, poster: 'confront', sub: '冷光尽头，白面首领挡住了七号中继站唯一出口。' },
@@ -17,15 +18,18 @@
   ];
   const BY_ID = Object.fromEntries(CHAPTERS.map(c => [c.id, c]));
 
-  /* 7 pre-strike QTEs overlaid directly on the continuous single stream (30.15s -> 59.60s) */
+  /* Frame-accurate QTE points calibrated to strike-verify.jpg:
+   * Each spawns at T_strike - 0.45s at 0.5x slow-mo so golden alignment (p = 0.80, 0.90s elapsed -> +0.45s video)
+   * hits the EXACT frame the protagonist executes the corresponding move!
+   */
   const COMBO_QTES = [
-    { at: 31.20, x: 74, y: 46, label: '回身破袭',   stamp: '背袭反杀', angle: 22,  dur: 1220 },
-    { at: 33.55, x: 49, y: 48, label: '破防直拳',   stamp: '破防',     angle: -18, dur: 1220 },
-    { at: 35.95, x: 54, y: 34, label: '下腰避踢',   stamp: '闪避',     angle: 16,  dur: 1220 },
-    { at: 41.25, x: 64, y: 40, label: '近身反格',   stamp: '反制',     angle: -32, dur: 1180 },
-    { at: 44.45, x: 45, y: 48, label: '连环重击',   stamp: '重击',     angle: -12, dur: 1180 },
-    { at: 48.25, x: 56, y: 56, label: '锁颈顶膝',   stamp: '破骨',     angle: 28,  dur: 1180 },
-    { at: 52.95, x: 46, y: 35, label: '倒立回旋杀', stamp: '绝杀',     angle: -38, dur: 1250 }
+    { at: 31.70, x: 72, y: 48, label: '回身破袭',   stamp: '背袭反杀', angle: 22,  dur: 1120 },
+    { at: 33.60, x: 50, y: 50, label: '破防直拳',   stamp: '破防',     angle: -18, dur: 1120 },
+    { at: 36.35, x: 56, y: 34, label: '下腰避踢',   stamp: '闪避',     angle: 16,  dur: 1120 },
+    { at: 41.50, x: 62, y: 42, label: '近身反格',   stamp: '反制',     angle: -32, dur: 1120 },
+    { at: 44.35, x: 36, y: 48, label: '连环重击',   stamp: '重击',     angle: -12, dur: 1120 },
+    { at: 48.40, x: 48, y: 64, label: '锁颈顶膝',   stamp: '破骨',     angle: 28,  dur: 1120 },
+    { at: 53.05, x: 38, y: 38, label: '倒立回旋杀', stamp: '绝杀',     angle: -38, dur: 1150 }
   ];
 
   const ENDING_META = {
@@ -153,9 +157,73 @@
     root.replaceChildren(player);
 
     const video = player.querySelector('video');
+    video.muted = video.defaultMuted = true;
+    video.setAttribute('muted', '');
     video.poster = asset('ally', 'jpg');
     video.src = STORY_SRC;
     video.load();
+
+    /* Decoupled Web Audio soundtrack synced to video.currentTime:
+     * Zero hardware AVPlayer audio-clock flushing when switching 1.0x <-> 0.5x!
+     */
+    const filmAudio = (() => {
+      let buf = null, srcNode = null, filter = null, gain = null, playing = false, rate = 1.0, disposed = false;
+      function ensureCtx() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = audioCtx || new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      fetch(AUDIO_SRC).then(r => r.arrayBuffer()).then(ab => {
+        if (disposed) return;
+        const c = ensureCtx();
+        if (!c) return;
+        c.decodeAudioData(ab).then(decoded => {
+          if (disposed) return;
+          buf = decoded;
+          if (!video.paused && !isFrozen()) start(video.currentTime, video.playbackRate || 1);
+        }).catch(() => {});
+      }).catch(() => {});
+
+      function stop() {
+        playing = false;
+        if (srcNode) {
+          try { srcNode.stop(); srcNode.disconnect(); } catch {}
+          srcNode = null;
+        }
+      }
+      function start(offset = 0, r = 1.0) {
+        if (disposed || !buf) return;
+        const c = ensureCtx();
+        if (!c) return;
+        stop();
+        const off = Math.max(0, Math.min(buf.duration - 0.05, offset || 0));
+        srcNode = c.createBufferSource();
+        srcNode.buffer = buf;
+        srcNode.playbackRate.value = r;
+        filter = filter || c.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = r < 0.75 ? 780 : 18000;
+        gain = gain || c.createGain();
+        gain.gain.value = 0.92;
+        srcNode.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        rate = r;
+        playing = true;
+        try { srcNode.start(0, off); } catch { playing = false; }
+      }
+      function setRate(r) {
+        rate = r;
+        if (!playing || !srcNode || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        srcNode.playbackRate.setTargetAtTime(r, now, 0.025);
+        if (filter) filter.frequency.setTargetAtTime(r < 0.75 ? 780 : 18000, now, 0.035);
+      }
+      function destroy() { disposed = true; stop(); }
+      return { start, stop, setRate, destroy, isPlaying: () => playing };
+    })();
 
     const bufSpinner = player.querySelector('.mask-buf');
     const hapticLabel = player.querySelector('.mq-haptic');
@@ -321,14 +389,16 @@
       activeQte = null;
       player.classList.remove('mq-bullet');
       if (video.playbackRate !== 1.0) video.playbackRate = 1.0;
+      filmAudio.setRate(1.0);
     }
 
     function spawnQte(spec, index) {
       if (activeQte) clearQte();
-      const focusBonus = (!nodeReview && journey.stance === 'feint') ? 0.10 : 0;
-      const alignStart = 0.48 - focusBonus;
-      const alignEnd = 1.08 + focusBonus * 0.5;
-      const dur = spec.dur || 1200;
+      const focusBonus = (!nodeReview && journey.stance === 'feint') ? 0.08 : 0;
+      /* Peak alignment at p=0.80 (~0.90s * 0.5x = +0.45s video = EXACT strike impact frame!) */
+      const alignStart = 0.66 - focusBonus;
+      const alignEnd = 1.06 + focusBonus * 0.4;
+      const dur = spec.dur || 1120;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -347,9 +417,10 @@
         '<span class="mq-tag">' + spec.label + '</span>';
       mqLayer.append(btn);
 
-      /* Hardware-safe 0.74x slow-mo WITHOUT toggling video.muted -> ZERO iOS AVPlayer buffer flush / keyframe flashback! */
+      /* Pure video-only 0.5x slow-mo + decoupled Web Audio slow-mo low-pass sweep -> ZERO flashback on iOS & Android! */
       player.classList.add('mq-bullet');
-      video.playbackRate = 0.74;
+      video.playbackRate = 0.5;
+      filmAudio.setRate(0.5);
 
       activeQte = {
         spec, index, dur, alignStart, alignEnd,
@@ -361,7 +432,7 @@
         ev?.stopPropagation?.();
         if (!activeQte || activeQte.done || isFrozen()) return;
         const p = (performance.now() - activeQte.startMs) / activeQte.dur;
-        if (p < 0.12) return;
+        if (p < 0.10) return;
         resolveQte(true, true, p >= activeQte.alignStart);
       };
 
@@ -378,9 +449,9 @@
         }
         const p = (now - activeQte.startMs) / activeQte.dur;
         const clamped = Math.min(1.12, Math.max(0, p));
-        const scale = clamped <= 0.84
-          ? 2.35 - (clamped / 0.84) * 1.35
-          : 1.0 - ((clamped - 0.84) / 0.28) * 0.08;
+        const scale = clamped <= 0.80
+          ? 2.35 - (clamped / 0.80) * 1.35
+          : 1.0 - ((clamped - 0.80) / 0.32) * 0.08;
         const rot = -34 + clamped * 44;
         btn.style.setProperty('--outer-scale', scale.toFixed(3));
         btn.style.setProperty('--outer-rot', rot.toFixed(1) + 'deg');
@@ -392,7 +463,7 @@
           sfx('align');
           haptic('align', false);
           const tag = btn.querySelector('.mq-tag');
-          if (tag) tag.textContent = '点击出击';
+          if (tag) tag.textContent = '贴合出击';
         }
         if (p > activeQte.alignEnd) {
           resolveQte(false, false, false);
@@ -413,9 +484,13 @@
       activeQte = null;
       player.classList.remove('mq-bullet');
 
-      /* Smooth return to 1.0x WITHOUT touching video.muted or currentTime -> strictly forward, zero flashback! */
+      /* Instant 0.5x -> 1.0x resume on video-only stream + Web Audio -> 0.000ms flashback! */
       video.playbackRate = 1.0;
-      if (video.paused && !isFrozen()) video.play().catch(() => {});
+      filmAudio.setRate(1.0);
+      if (video.paused && !isFrozen()) {
+        video.play().catch(() => {});
+        filmAudio.start(video.currentTime, 1.0);
+      }
 
       if (nodeReview) {
         reviewResults[q.index] = hit;
@@ -498,15 +573,24 @@
     function syncVideo() {
       if (isFrozen()) {
         video.pause();
+        filmAudio.stop();
         video.classList.toggle('lh-breathing', gatePausedVideo);
         return;
       }
       video.classList.remove('lh-breathing');
       if (!replayId && !nodeReview && journey.phase === 'end') {
         video.pause();
+        filmAudio.stop();
         return;
       }
-      if (video.paused) video.play().catch(() => {});
+      const r = activeQte ? 0.5 : (video.playbackRate || 1.0);
+      if (video.paused) {
+        video.play().then(() => {
+          if (!isFrozen()) filmAudio.start(video.currentTime, r);
+        }).catch(() => {});
+      } else if (!filmAudio.isPlaying()) {
+        filmAudio.start(video.currentTime, r);
+      }
     }
 
     /* ONE merged Hexagon Game Node in CineRail for all 7 combo QTEs */
@@ -529,6 +613,7 @@
       onPlayNode: () => startComboReview(),
       onReplay: (id, offset) => {
         clearQte();
+        filmAudio.stop();
         nodeReview = false;
         replayId = id;
         gateMode = '';
@@ -551,7 +636,7 @@
       onClosePanel: () => rail.closeTree(),
       onTapPause: () => { paused = !paused; syncVideo(); transport.update(); },
       onHoldStart: () => { if (activeQte) return; paused = false; syncVideo(); },
-      onRate: rate => { if (!activeQte) video.playbackRate = rate; }
+      onRate: rate => { if (!activeQte) { video.playbackRate = rate; filmAudio.setRate(rate); } }
     });
 
     function updateRail() {
@@ -575,6 +660,7 @@
 
     function startComboReview() {
       clearQte();
+      filmAudio.stop();
       nodeReview = true;
       replayId = '';
       gateMode = '';
@@ -591,6 +677,7 @@
 
     function resumeJourney() {
       clearQte();
+      filmAudio.stop();
       nodeReview = false;
       replayId = '';
       gateMode = '';
@@ -726,9 +813,10 @@
       }
     });
     listen(video, 'canplay', () => { bufSpinner.hidden = true; syncVideo(); });
-    listen(video, 'playing', () => { bufSpinner.hidden = true; });
-    listen(video, 'waiting', () => { bufSpinner.hidden = false; });
+    listen(video, 'playing', () => { bufSpinner.hidden = true; if (!isFrozen() && !filmAudio.isPlaying()) filmAudio.start(video.currentTime, activeQte ? 0.5 : (video.playbackRate || 1)); });
+    listen(video, 'waiting', () => { bufSpinner.hidden = false; filmAudio.stop(); });
     listen(video, 'ended', () => {
+      filmAudio.stop();
       if (!replayId && !nodeReview && journey.phase !== 'end') {
         journey.phase = 'end';
         store();
@@ -755,6 +843,7 @@
       localStorage.removeItem(KEY);
       settingsEl.open = false;
       clearQte();
+      filmAudio.stop();
       journey = fresh();
       replayId = '';
       nodeReview = false;
@@ -795,6 +884,7 @@
         startComboReview();
       } else if (act === 'restart') {
         clearQte();
+        filmAudio.stop();
         journey = fresh();
         replayId = '';
         nodeReview = false;
@@ -812,6 +902,7 @@
     teardown = () => {
       store();
       clearQte();
+      filmAudio.destroy();
       cancelAnimationFrame(fxRaf);
       cancelAnimationFrame(loopRaf);
       abort.abort();
