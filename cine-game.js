@@ -44,11 +44,16 @@ function railState(){if(!G?.data||!G.rail)return;let d=G.data, src=G.liveSaved||
 function railMount(){if(G.rail||!window.CineRail)return;const branches={tracks:['shelter','approach'],shelter:['tracks','approach'],approach:['rescue','retreat']};G.rail=CineRail.mount(G.railHost,{video:G.video,chapters:Object.keys(shots).map(id=>({id,title:shots[id][0],chapter:chapter[shots[id][1]],poster:art(id),checkpoint:id,duration:G.lengths[id]||7,choices:(branches[id]||[]).map(k=>({id:k,label:shots[k][0]}))})),onPlayNode:playNode,onReplay:(id,t)=>replayAt(id,t),onResume:()=>resumeLive(),onRestart:id=>requestRestart(id),onHold:h=>{if(!G)return;G.held=h;if(h)G.video.pause();else playCurrent();}});}
 function currentFilm(){return G.replay?.id||(G.screen==='home'||G.screen==='load'?'intro':G.data?.id||'intro');}
 function canPlay(){return G&&!G.modal&&!G.held&&!G.paused&&!document.hidden&&(G.replay||G.screen==='home'||G.screen==='play'&&G.data?.phase==='film');}
-function playCurrent(){if(canPlay()){G.video.playbackRate=G.transportRate||1;const p=G.video.play();if(p)p.catch(()=>{});}else G.video.pause();}
+function playCurrent(){
+ const hold=G&&!G.modal&&!document.hidden&&!G.replay&&G.screen==='play'&&['observe','kit','touch'].includes(G.data?.phase);
+ if(hold){window.LiveHold?.engage(G.video,G.frame);return;}
+ window.LiveHold?.release(G.video);
+ if(canPlay()){G.video.playbackRate=G.transportRate||1;const p=G.video.play();if(p)p.catch(()=>{});}else G.video.pause();
+}
 function afterMeta(){if(!G)return;const v=G.video;G.lengths[currentFilm()]=v.duration||6;const target=Math.max(0,Math.min(G.seek||0,Math.max(0,(v.duration||0)-.02)));G.seek=null;if(Math.abs(target-v.currentTime)>.045)v.currentTime=target;layoutFilm();if(G.screen==='load')return;playCurrent();railState();}
 function afterData(){if(!G)return;clearTimeout(loadTimer);G.loading=false;G.failed=false;if(G.screen==='load'){if(G.enterStory){G.enterStory=false;if(G.store.auto)continueState(G.store.auto);else start();return;}G.screen='home';G.video.loop=true;}render();playCurrent();}
-function failed(){if(!G)return;clearTimeout(loadTimer);G.loading=false;G.failed=true;G.video.pause();render();}
-function source(id,t=0){let v=G.video;clearTimeout(loadTimer);G.loading=true;G.failed=false;G.seek=t;G.frame.style.setProperty('--poster','url("'+art(id)+'")');v.style.objectPosition=G.screen==='play'?'50% 50%':'64% 50%';v.poster=art(id);v.loop=G.screen==='home'||G.screen==='load';v.muted=G.screen==='home'||G.screen==='load'||!G.prefs.sound;
+function failed(){if(!G)return;clearTimeout(loadTimer);G.loading=false;G.failed=true;window.LiveHold?.release(G.video);G.video.pause();render();}
+function source(id,t=0){let v=G.video;window.LiveHold?.release(v);clearTimeout(loadTimer);G.loading=true;G.failed=false;G.seek=t;G.frame.style.setProperty('--poster','url("'+art(id)+'")');v.style.objectPosition=G.screen==='play'?'50% 50%':'64% 50%';v.poster=art(id);v.loop=G.screen==='home'||G.screen==='load';v.muted=G.screen==='home'||G.screen==='load'||!G.prefs.sound;
  if(v.getAttribute('src')!==film(id)){v.src=film(id);v.load();}else if(v.readyState>=2){afterMeta();afterData();return;}else v.load();loadTimer=setTimeout(failed,22000);}
 function seekAt(id,t){if(!G)return;G.data.id=id;G.data.time=t;source(id,t);render();}
 function enterFilm(id,save=true){G.screen='play';G.replay=null;G.paused=false;G.held=false;G.notice='';G.data.id=id;G.data.phase='film';G.data.time=0;visit(id);if(save)checkpoint(id);source(id);render();}
@@ -72,10 +77,10 @@ function replayAt(id,time){
 }
 function resumeLive(){if(!G?.data)return;if(G.liveSaved){G.data=copy(G.liveSaved);G.liveSaved=null;}G.nodeReview=null;G.replay=null;G.held=false;G.paused=false;source(G.data.id,G.data.time||0);render();}
 function requestRestart(id){if(!G?.store.ch[id])return;G.confirm={id,kind:'checkpoint'};modal('confirm');}
-function onTime(){if(!G||!G.data||G.screen!=='play'||G.seek!==null||G.loading)return;let v=G.video,d=G.data;if(G.replay){let limit=d.seen[G.replay.id]||0;if(v.currentTime>=limit-.05){v.pause();if(v.currentTime>limit+.07)v.currentTime=limit;}}else if(d.phase==='film'){d.time=v.currentTime;d.seen[d.id]=Math.max(d.seen[d.id]||0,d.time);if(performance.now()-stamp>900){persist();stamp=performance.now();}}railState();}
-function ended(){if(!G||G.replay||G.modal||G.screen!=='play'||G.data.phase!=='film')return;const d=G.data;d.time=G.video.duration;d.seen[d.id]=d.time;
- if(d.id==='intro'){enterFilm('tracks');return;}if(d.id==='tracks'||d.id==='shelter'){d.phase='observe';G.notice='';G.data.time=Math.max(0,d.time-.08);G.video.currentTime=G.data.time;}
- else if(d.id==='approach'){d.phase='touch';G.tickStart=performance.now();}else d.phase='end';checkpoint(d.id+'-choice');persist();render();}
+function onTime(){if(!G||!G.data||G.screen!=='play'||G.seek!==null||G.loading||G.video.dataset.liveHold==='1')return;let v=G.video,d=G.data;if(G.replay){let limit=d.seen[G.replay.id]||0;if(v.currentTime>=limit-.05){v.pause();if(v.currentTime>limit+.07)v.currentTime=limit;}}else if(d.phase==='film'){d.time=v.currentTime;d.seen[d.id]=Math.max(d.seen[d.id]||0,d.time);if(performance.now()-stamp>900){persist();stamp=performance.now();}}railState();}
+function ended(){if(!G||G.replay||G.modal||G.screen!=='play'||G.data.phase!=='film'||G.video.dataset.liveHold==='1')return;const d=G.data;d.time=G.video.duration;d.seen[d.id]=d.time;
+ if(d.id==='intro'){enterFilm('tracks');return;}if(d.id==='tracks'||d.id==='shelter'){d.phase='observe';G.notice='';G.data.time=Math.max(0,d.time-.08);}
+ else if(d.id==='approach'){d.phase='touch';G.tickStart=performance.now();}else d.phase='end';checkpoint(d.id+'-choice');persist();render();playCurrent();}
 function examine(key){if(G.data.id!==key||G.data.phase!=='observe')return;let d=G.data;if(!d.clues.includes(key)){d.clues.push(key);d.trust++;}G.notice=observation[key].answer;persist();render();}
 function pickKit(k){const d=G.data;d.kit=k;d.tries=0;G.notice='';enterFilm('approach');}
 function pickResult(){const d=G.data;const phase=performance.now()-G.tickStart;const period=G.prefs.slow?3400:2400;const val=1-Math.abs((phase/period%1)*2-1);const tol=(d.kit==='cloth'?.16:.11)+(d.clues.includes('shelter')?.035:0);const ok=Math.abs(val-.65)<=tol;if(G.prefs.haptic)navigator.vibrate?.(ok?30:[30,40,30]);if(G.nodeReview){window.Theater?.toast?.(ok?'时机命中 · 已回到当前进度':'时机偏急 · 已回到当前进度');resumeLive();return;}d.tries++;d.outcome=ok?(d.trust>=2&&d.kit==='cloth'?'bond':'kin'):'flight';if(!G.review)G.store.outcomes[d.outcome]=true;enterFilm(ok?'rescue':'retreat');}

@@ -178,6 +178,11 @@
   }
   function mediaTick(dt=0){
     if(inLobbyPreview&&touchPreview&&active&&!document.hidden&&drawLobbyFilm(dt)){if(!video.paused)video.pause();return;}
+    if(active&&!inLobbyPreview&&!document.hidden&&!overlay&&!peek.open&&main.mode==='gate'){
+      if(video&&video.readyState>=2&&!video.error&&video.dataset.liveHold!=='1')window.LiveHold?.engage(video,$('player'));
+      return;
+    }
+    if(video&&video.dataset.liveHold==='1')window.LiveHold?.release(video);
     const shouldPlay=active && !document.hidden && !overlay && !peek.open && main.mode==='watch' && main.playing;
     if(!shouldPlay){if(!video.paused)video.pause();return;}
     if(!mediaReady || video.seeking || video.readyState<2 || video.error)return;
@@ -216,8 +221,15 @@
   function prevGate(id) { const ch = chainOf(id); for (let i = ch.length - 2; i >= 0; i--) if (K[ch[i]] && K[ch[i]].length > 1) return ch[i]; return ch[0]; }
 
   /* ---------- 主线 ---------- */
-  function setMode(m) { main.mode = m; renderAct(); }
+  function setMode(m) {
+    main.mode = m;
+    app.classList.toggle('ended', m === 'ended');
+    if (m === 'gate' && active && !inLobbyPreview) window.LiveHold?.engage(video, $('player'));
+    else window.LiveHold?.release(video);
+    renderAct();
+  }
   function goto(id, t, play, via) {
+    window.LiveHold?.release(video);
     override = null; t = clamp(t, 0, N[id].dur); clearTimeout(chapTimer);
     if (via && (N[id].parents || []).includes(via)) { mem.from[id] = via; mem.choices[via] = id; }
     chainOf(id).forEach((p, i, a) => { if (p !== id) markProg(p, N[p].dur); const nx = a[i + 1]; if (nx) { mem.from[nx] = p; mem.choices[p] = nx; } });
@@ -231,7 +243,7 @@
     if(inLobbyPreview){goto('open',0,true);return;}
     const n = N[main.node]; main.t = n.dur; markProg(n.id, n.dur); $('chap').classList.remove('on');
     if (K[n.id] && K[n.id].length === 1) { goto(K[n.id][0], 0, true, n.id); return; }
-    if (K[n.id]) { endFast(); main.playing = false; if (panelOpen) closePanel(); video.pause(); setMode('gate'); gateT = 0; vibrate(12); }
+    if (K[n.id]) { endFast(); main.playing = false; if (panelOpen) closePanel(); setMode('gate'); gateT = 0; vibrate(12); }
     else {
       locked = false; endFast(); hideHud();
       const fresh = !mem.ends.includes(n.id); if (fresh) mem.ends.push(n.id);
@@ -1180,8 +1192,9 @@
   $('btnShow').onclick=settings;$('btnLog').onclick=showLog;$('btnMenu').onclick=askLeave;$('btnBack').onclick=askLeave;
   function status(){const r=route();const at=r.indexOf(main.node);const before=r.slice(0,at).reduce((n,id)=>n+N[id].dur,0);const duration=r.reduce((n,id)=>n+N[id].dur,0);return {workId,episode,title:S.title,chapter:S.chap(main.node),node:main.node,nodeTitle:N[main.node].title,nodeTime:main.t,nodeDuration:N[main.node].dur,time:before+main.t,duration,forced:main.mode==='gate',ending:main.mode==='ended',paused:main.mode!=='watch'||!main.playing||held(),panelOpen,preview:peek.open,previewTime:peek.t,snapped:peek.snapGate,tray:shelf.gate,atFront:main.t>=(mem.prog[main.node]||0)-.04&&at===r.length-1,locked,rate:curRate()};}
   function toggle(){if(main.mode==='watch'&&!held()){main.playing=!main.playing;mediaTick();showChrome();}}
-  function setActive(on){active=!!on;if(!active){hideMediaNotice();video?.pause();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;if(sc?.lpTimer)clearTimeout(sc.lpTimer);sc=null;closeOverlay();closePanel();locked=false;endFast();hideHud();if(initialized){remember();save();}}else{resize();showChrome();if(video?.error)showMediaError();else if(video&&(!mediaReady||video.readyState<2))waitForMedia(video);}}
+  function setActive(on){active=!!on;if(!active){window.LiveHold?.release(video);hideMediaNotice();video?.pause();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;if(sc?.lpTimer)clearTimeout(sc.lpTimer);sc=null;closeOverlay();closePanel();locked=false;endFast();hideHud();if(initialized){remember();save();}}else{resize();showChrome();if(video?.error)showMediaError();else if(video&&(!mediaReady||video.readyState<2))waitForMedia(video);else if(main.mode==='gate'&&!inLobbyPreview)window.LiveHold?.engage(video,$('player'));}}
   function open(id='metro',group=1,preview=false,resumeSaved=false){const stories=window.DramaStories[id];if(!stories)return;group=Number(group);if(!stories[group-1])return;if(initialized&&workId===id&&episode===group&&inLobbyPreview===preview){return;}
+    window.LiveHold?.release(video);
     const handoff = !resumeSaved && inLobbyPreview && workId===id && episode===group ? {node:main.node,t:main.t,paused:false} : null;
     previewCanvas.hidden=true;lastDrawn=-1;
     if(initialized){remember();save();}promote(id,group);loadSerial++;picking=false;closeOverlay();closePanel();if(g)clearTimeout(g.timer);g=null;clearTimeout(tapTimer);lastTap=null;locked=false;endFast();hideHud();clearTimeout(chapTimer);$('chap').classList.remove('on');$('echo').classList.remove('on');echoUntil=0;

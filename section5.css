@@ -1,6 +1,7 @@
 /* =========================================================================
  * Section 5 Exact Figma Specs (402 x 874 baseline, responsive across phones)
  * ========================================================================= */
+*, *::before, *::after { box-sizing: border-box; }
 
 /* 1. Short-drama Lobby 4-state specs (60:4713, 60:4761, 60:4810, 60:4866) */
 #app[data-mode=feed] {
@@ -10,14 +11,17 @@
   width: 156px;
   height: 45px;
   padding: 6px;
+  border: 0;
   border-radius: 180px;
-  background: rgba(16, 16, 20, 0.44);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.48);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 #app[data-mode=feed] .home-switch button {
-  flex: 1;
-  width: auto;
+  flex: 0 0 72px;
+  width: 72px;
   height: 33px;
+  padding: 0;
+  margin: 0;
   display: grid;
   place-items: center;
   font: 500 15px/18px var(--ui-font);
@@ -26,10 +30,12 @@
   left: 6px;
   top: 6px;
   bottom: 6px;
-  width: calc((100% - 12px) / 2);
+  width: 72px;
+  height: 33px;
+  border: 0;
   border-radius: 40px;
   background: rgba(255, 255, 255, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 #app[data-mode=feed] #channelbar,
@@ -45,10 +51,12 @@
   left: var(--dock-pad);
   top: 8px;
   bottom: calc(18px + env(safe-area-inset-bottom));
+  width: calc((100% - var(--dock-pad) * 2) / 4);
   height: 44px;
+  border: 0;
   border-radius: 40px;
   background: rgba(255, 255, 255, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
 #app[data-mode=feed] :is(.drama-feed-chrome, #dramaFeed) :is(#feedInfo, [data-lobby-part=feedInfo]) {
@@ -163,10 +171,15 @@
 #app[data-trailer-state=scrub] .drama-feed-chrome #feedControls .preview-watch {
   overflow: visible;
 }
+.preview-watch-fill {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.40) 100%) !important;
+  border-inline-end: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+  border-radius: 12px 0 0 12px;
+}
 #app[data-trailer-state=scrub] .preview-watch-fill {
   border-radius: 12px 0 0 12px;
-  background: linear-gradient(90deg, rgba(145, 34, 38, 0.48) 0%, #dc2626 100%);
-  border-inline-end: 0;
+  background: linear-gradient(90deg, rgba(255, 58, 58, 0.12) 0%, rgba(255, 58, 58, 0.84) 100%) !important;
+  border-inline-end: 0 !important;
 }
 #app[data-trailer-state=scrub] .preview-watch-needle { opacity: 1; }
 
@@ -202,23 +215,33 @@
 }
 
 /* =========================================================================
- * 2. Short Drama Shrink & Slide-Up Detail Sheet (60:5132)
+ * 2. Short Drama Shrink & Slide-Up Detail Sheet (60:5132) — 100% GPU + 1:1 Swipe Down
  * ========================================================================= */
 #app[data-mode=feed] #dramaFeed {
-  transition: height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center top;
+  transform: translate3d(0, calc(var(--detail-p, 0) * -10%), 0) scale(calc(1 - var(--detail-p, 0) * 0.035));
+  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 #app.drama-detail-open #dramaFeed {
-  height: min(418px, 47.5dvh);
-  overflow: hidden;
   touch-action: none;
 }
 #app.drama-detail-open .drama-feed-chrome,
 #app.drama-detail-open .home-switch,
 #app.drama-detail-open .drama-lobby-tools,
 #app.drama-detail-open #channelbar {
-  opacity: 0 !important;
+  opacity: calc(1 - var(--detail-p, 0) * 1.45) !important;
   pointer-events: none !important;
-  transition: opacity 0.24s ease;
+  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#app.drama-detail-dragging #dramaFeed,
+#app.drama-detail-dragging .s5-detail-sheet,
+#app.drama-detail-dragging .s5-detail-top,
+#app.drama-detail-dragging .drama-feed-chrome,
+#app.drama-detail-dragging .home-switch,
+#app.drama-detail-dragging .drama-lobby-tools,
+#app.drama-detail-dragging #channelbar {
+  transition: none !important;
 }
 
 .s5-detail-layer {
@@ -234,11 +257,11 @@
   left: 0;
   right: 0;
   height: min(418px, 47.5dvh);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.32s ease;
+  pointer-events: auto;
+  touch-action: none;
+  opacity: var(--detail-p, 0);
+  transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.s5-detail-layer.is-open .s5-detail-top { opacity: 1; }
 .s5-detail-back {
   position: absolute;
   left: 18px;
@@ -278,6 +301,7 @@
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.24);
   overflow: hidden;
+  pointer-events: none;
 }
 .s5-detail-prog i {
   display: block;
@@ -296,19 +320,14 @@
   background: #000;
   display: flex;
   flex-direction: column;
-  transform: translate3d(0, 100%, 0);
-  opacity: 0;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  transform: translate3d(0, calc((1 - var(--detail-p, 0)) * 100%), 0);
+  opacity: calc(0.15 + var(--detail-p, 0) * 0.85);
+  will-change: transform, opacity;
+  transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
   box-shadow: 0 -22px 44px rgba(0, 0, 0, 0.92);
 }
-.s5-detail-layer.is-open .s5-detail-sheet {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-}
 .s5-detail-layer.is-leaving .s5-detail-sheet {
-  transform: translate3d(0, 100%, 0);
-  opacity: 0;
-  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.24s ease;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 .s5-detail-scroll {
   flex: 1;
@@ -548,30 +567,47 @@
 #app[data-mode=viewer].lping #top { opacity: 1; pointer-events: none; }
 #app[data-mode=viewer].lping #hud { display: none; }
 
-/* Bottom-left Chapter Jump pill (60:4963 & 60:4921) */
-.s5-chapter-jump {
-  position: absolute;
-  left: 18px;
-  bottom: calc(var(--rail) + var(--safeb) + 12px);
-  z-index: 5;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 20px;
-  display: none;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.20);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
-  color: #fff;
-  transition: opacity 0.22s ease;
+/* Center Ending Card & action buttons in the middle of the screen (after episode finishes) */
+#app[data-mode=viewer].ended #shade {
+  background: radial-gradient(ellipse 95% 70% at 50% 50%, rgba(0, 0, 0, 0.70) 0%, rgba(0, 0, 0, 0.42) 60%, rgba(0, 0, 0, 0.72) 100%);
 }
-.s5-chapter-jump b { font: 500 17px/22px var(--ui-font); color: #fff; }
-.s5-chapter-jump span { font: 400 15px/22px var(--ui-font); color: rgba(255, 255, 255, 0.72); }
-.s5-chapter-jump i { font: 400 16px/1 var(--ui-font); color: rgba(255, 255, 255, 0.65); }
-#app[data-mode=viewer]:not(.paneled):not(.peeking):not(.gating):not(.story-tree-open):not(.lping):not(.hidechrome) .s5-chapter-jump {
-  display: inline-flex;
+#app[data-mode=viewer].ended #dramaMediaNotice { display: none !important; }
+#app[data-mode=viewer].ended #player #act:not([hidden]),
+#app[data-mode=viewer] #player #act:has(.endcard):not([hidden]) {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  gap: 12px;
+}
+#app[data-mode=viewer].ended #player #act::before,
+#app[data-mode=viewer] #player #act:has(.endcard)::before {
+  display: none;
+}
+
+/* LiveHold ambient motion during branch decisions (no stiff frozen frame!) */
+.lh-dissolve {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 0;
+}
+video.lh-breathing,
+.lh-holding > .lh-dissolve {
+  animation: lh-breathe 8.4s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes lh-breathe {
+  0%   { transform: scale(1.012) translate3d(0px, 0px, 0) rotate(0deg); }
+  28%  { transform: scale(1.028) translate3d(-2.5px, -2px, 0) rotate(-0.18deg); }
+  56%  { transform: scale(1.018) translate3d(2px, 1.5px, 0) rotate(0.14deg); }
+  82%  { transform: scale(1.031) translate3d(1.5px, -1.5px, 0) rotate(-0.10deg); }
+  100% { transform: scale(1.012) translate3d(0px, 0px, 0) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  video.lh-breathing, .lh-holding > .lh-dissolve { animation: none; }
 }
 
 /* Fixed-center scrub preview (60:5211 & 60:5965) */

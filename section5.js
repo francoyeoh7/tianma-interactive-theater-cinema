@@ -116,23 +116,31 @@
   }
 
   let detailHideTimer = 0;
+  function setDetailProgress(p) {
+    app.style.setProperty('--detail-p', String(Math.max(0, Math.min(1, p))));
+  }
   function openDramaDetail(id) {
     if (!id) return;
     detailWorkId = id;
     clearTimeout(detailHideTimer);
     paintDramaDetail();
+    detailScroll.scrollTop = 0;
     detailLayer.hidden = false;
+    app.classList.remove('drama-detail-dragging');
     detailLayer.classList.remove('is-leaving');
+    setDetailProgress(0);
     void detailLayer.offsetWidth;
     app.classList.add('drama-detail-open');
     detailLayer.classList.add('is-open');
+    setDetailProgress(1);
   }
 
   function closeDramaDetail(immediate = false) {
     if (detailLayer.hidden && !app.classList.contains('drama-detail-open')) return;
     clearTimeout(detailHideTimer);
-    app.classList.remove('drama-detail-open');
+    app.classList.remove('drama-detail-dragging', 'drama-detail-open');
     detailLayer.classList.remove('is-open');
+    setDetailProgress(0);
     if (immediate) {
       detailLayer.classList.remove('is-leaving');
       detailLayer.hidden = true;
@@ -142,7 +150,7 @@
     detailHideTimer = setTimeout(() => {
       detailLayer.hidden = true;
       detailLayer.classList.remove('is-leaving');
-    }, 360);
+    }, 460);
   }
 
   detailLayer.querySelector('.s5-detail-back').onclick = () => closeDramaDetail(false);
@@ -173,33 +181,94 @@
     if (id) window.Theater?.openWork?.(id);
   };
 
-  /* Swipe down on detail sheet top to close cleanly */
+  /* Silky 1:1 finger-following swipe-down dismiss anywhere on detail view (video top or sheet at scrollTop=0) */
   const detailSheet = detailLayer.querySelector('.s5-detail-sheet');
   const detailScroll = detailLayer.querySelector('.s5-detail-scroll');
-  let detailDrag = null;
-  detailSheet.addEventListener('pointerdown', e => {
-    if (detailScroll.scrollTop > 4 || e.target.closest('button')) return;
-    detailDrag = { id: e.pointerId, y: e.clientY, dy: 0 };
-  });
-  detailSheet.addEventListener('pointermove', e => {
-    if (!detailDrag || e.pointerId !== detailDrag.id) return;
-    const dy = e.clientY - detailDrag.y;
-    if (dy > 6) {
-      detailDrag.dy = dy;
-      detailSheet.style.transition = 'none';
-      detailSheet.style.transform = 'translate3d(0,' + Math.min(220, dy) + 'px,0)';
+  let detailDrag = null, suppressDetailClickUntil = 0;
+
+  detailLayer.addEventListener('click', e => {
+    if (performance.now() < suppressDetailClickUntil) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
     }
-  });
-  function endDetailDrag(e) {
-    if (!detailDrag || e.pointerId !== detailDrag.id) return;
-    const dy = detailDrag.dy;
-    detailDrag = null;
-    detailSheet.style.transition = '';
-    detailSheet.style.transform = '';
-    if (dy > 76) closeDramaDetail(false);
+  }, true);
+
+  function startDetailDrag(id, x, y, onTopArea) {
+    if (!app.classList.contains('drama-detail-open')) return;
+    if (!onTopArea && detailScroll.scrollTop > 2) return;
+    detailDrag = { id, x, y, lastY: y, lastT: performance.now(), vy: 0, dy: 0, active: false, onTopArea };
   }
-  detailSheet.addEventListener('pointerup', endDetailDrag);
-  detailSheet.addEventListener('pointercancel', endDetailDrag);
+  function moveDetailDrag(id, x, y, prevent) {
+    if (!detailDrag || detailDrag.id !== id) return;
+    const dx = x - detailDrag.x, dy = y - detailDrag.y;
+    if (!detailDrag.active) {
+      if (dy < 8) {
+        if (Math.abs(dx) > 12 || dy < -10) detailDrag = null;
+        return;
+      }
+      if (Math.abs(dy) < Math.abs(dx) * 1.15) { detailDrag = null; return; }
+      if (!detailDrag.onTopArea && detailScroll.scrollTop > 2) { detailDrag = null; return; }
+      detailDrag.active = true;
+      app.classList.add('drama-detail-dragging');
+    }
+    if (prevent) prevent();
+    const now = performance.now();
+    const dt = Math.max(8, now - detailDrag.lastT);
+    detailDrag.vy = detailDrag.vy * 0.55 + ((y - detailDrag.lastY) / dt) * 0.45;
+    detailDrag.lastY = y;
+    detailDrag.lastT = now;
+    detailDrag.dy = Math.max(0, dy);
+    const travel = Math.max(260, (app.clientHeight || 874) * 0.44);
+    setDetailProgress(1 - detailDrag.dy / travel);
+  }
+  function finishDetailDrag(id, cancel = false) {
+    if (!detailDrag || detailDrag.id !== id) return;
+    const d = detailDrag;
+    detailDrag = null;
+    if (!d.active) return;
+    suppressDetailClickUntil = performance.now() + 300;
+    app.classList.remove('drama-detail-dragging');
+    if (!cancel && (d.dy > 76 || d.vy > 0.42)) {
+      closeDramaDetail(false);
+    } else {
+      setDetailProgress(1);
+    }
+  }
+
+  detailLayer.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    if (e.target.closest('.s5-detail-back, .s5-detail-share, .s5-detail-dock, .s5-write-rev')) return;
+    startDetailDrag(e.pointerId, e.clientX, e.clientY, !!e.target.closest('.s5-detail-top'));
+  });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    moveDetailDrag(e.pointerId, e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') finishDetailDrag(e.pointerId, false); });
+  window.addEventListener('pointercancel', e => { if (e.pointerType !== 'touch') finishDetailDrag(e.pointerId, true); });
+
+  detailLayer.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    if (e.target.closest('.s5-detail-back, .s5-detail-share, .s5-detail-dock, .s5-write-rev')) return;
+    const t = e.touches[0];
+    startDetailDrag(t.identifier, t.clientX, t.clientY, !!e.target.closest('.s5-detail-top'));
+  }, { passive: true });
+  detailLayer.addEventListener('touchmove', e => {
+    if (!detailDrag) return;
+    const t = [...e.touches].find(item => item.identifier === detailDrag.id);
+    if (!t) return;
+    moveDetailDrag(t.identifier, t.clientX, t.clientY, () => { if (e.cancelable) e.preventDefault(); });
+  }, { passive: false });
+  detailLayer.addEventListener('touchend', e => {
+    if (!detailDrag) return;
+    const t = [...e.changedTouches].find(item => item.identifier === detailDrag.id);
+    if (t) finishDetailDrag(t.identifier, false);
+  });
+  detailLayer.addEventListener('touchcancel', e => {
+    if (!detailDrag) return;
+    const t = [...e.changedTouches].find(item => item.identifier === detailDrag.id);
+    if (t) finishDetailDrag(t.identifier, true);
+  });
 
   /* =========================================================================
    * 2. Formal Drama Player HUD (60:5262, 60:4963, 60:4921, 60:5296, 60:5005)
@@ -226,17 +295,6 @@
     topBar.append(topRight);
   }
 
-  /* Chapter jump pill (60:4963 & 60:4921) */
-  const chapJump = el('button', 's5-chapter-jump');
-  chapJump.id = 'viewerChapterJump';
-  chapJump.type = 'button';
-  chapJump.innerHTML = '<b>第1章</b><span>章节跳转</span><i>›</i>';
-  chapJump.onclick = () => {
-    if (window.Theater?.episodes) window.Theater.episodes();
-    else window.Drama?.chapters?.();
-  };
-  player.append(chapJump);
-
   /* Update formal player lockZone text to match 60:5296 & 60:5005 */
   const lockZone = document.getElementById('lockZone');
   if (lockZone) {
@@ -248,7 +306,6 @@
 
   function syncPlayerHud() {
     if (app.dataset.mode !== 'viewer' || !window.Drama?.status) return;
-    const st = window.Drama.status();
     const sp = window.Drama.getSpeed ? window.Drama.getSpeed() : { rate: 1, baseRate: 1, fast: false, fastRate: 2 };
     if (sp.fast) {
       speedBtn.classList.add('is-fast');
@@ -261,10 +318,6 @@
         speedBtn.innerHTML = ICONS.speed + '<span>' + rTxt + '</span>';
       }
     }
-    const epNum = st.episode || 1;
-    const chLabel = '第' + epNum + '章';
-    const b = chapJump.querySelector('b');
-    if (b && b.textContent !== chLabel) b.textContent = chLabel;
   }
   setInterval(syncPlayerHud, 220);
 

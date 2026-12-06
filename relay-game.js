@@ -67,6 +67,9 @@
 
     function store(){try{localStorage.setItem(key,JSON.stringify(journey));}catch{}}
     function syncVideo(){
+      const inGate=screen==='play' && !reviewingArena && !reviewingTune && !replay && journey.phase==='gate' && !document.hidden && loaded;
+      if(inGate){window.LiveHold?.engage(video,player);return;}
+      window.LiveHold?.release(video);
       if(screen==='play' && !reviewingArena && !reviewingTune && (replay||journey.phase==='film') && !held && !paused && !document.hidden && loaded)video.play().catch(e=>{if(e.name==='NotAllowedError'){paused=true;transport.update();}});
       else video.pause();
     }
@@ -132,17 +135,21 @@
         const question=document.createElement('h2');
         question.textContent=prompt;
         group.append(question);
+        const list=document.createElement('div');
+        list.className='relay-choice-list';
         for(const [action,label] of choices){
           const choice=storyChoice(label);
           choice.dataset.relay=action;
-          group.append(choice);
+          list.append(choice);
         }
+        group.append(list);
         ui.replaceChildren(group);
       }else if(journey.phase==='arena'){ui.replaceChildren();}
-      transport.update();updateRail();
+      transport.update();updateRail();syncVideo();
     }
     let seekTo=0;
     function load(time=0){
+      window.LiveHold?.release(video);
       loaded=false;held=false;seekTo=time;
       video.poster=path(current(),'jpg');video.src=path(current(),'mp4');video.load();
       render();
@@ -165,7 +172,7 @@
       replay=next;paused=false;load();
     }
     function finishFilm(){
-      if(!loaded || reviewingArena || reviewingTune || screen!=='play')return;
+      if(!loaded || reviewingArena || reviewingTune || screen!=='play' || video.dataset.liveHold==='1')return;
       if(reviewingSync){reviewingSync=false;resumeJourney();return;}
       if(replay){
         if(replay==='roof' && journey.playedArena)startArena(true,continueReplay);
@@ -180,6 +187,7 @@
     }
     function startArena(review,afterReview=resumeJourney){
       if(!arena.hidden)return;
+      window.LiveHold?.release(video);
       reviewingSync=false;reviewingTune=false;cancelAnimationFrame(raf);
       reviewingArena=review;
       video.pause();
@@ -195,6 +203,7 @@
       });
     }
     function calibrate(rescue,review=false,afterReview=resumeJourney){
+      window.LiveHold?.release(video);
       reviewingSync=false;cancelAnimationFrame(raf);
       reviewingTune=review;
       video.pause();
@@ -225,7 +234,7 @@
     listen(video,'loadedmetadata',()=>{if(screen==='play')video.currentTime=Math.max(0,Math.min(video.duration-.03,seekTo));});
     listen(video,'loadeddata',()=>{loaded=true;transport.update();updateRail();syncVideo();});
     listen(video,'timeupdate',()=>{
-      if(screen!=='play'||!loaded)return;
+      if(screen!=='play'||!loaded||video.dataset.liveHold==='1')return;
       if(replay){
         // Completed chapters advance on 'ended'. At a partially watched frontier, rejoin live playback.
         const limit=journey.seen[replay]||0;
@@ -258,7 +267,7 @@
       }else if(act==='restart'){journey=fresh();store();load();}
       else if(shots[act])go(act);
     });
-    teardown=()=>{if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
+    teardown=()=>{window.LiveHold?.release(video);if(screen==='play')store();abort.abort();cancelAnimationFrame(raf);stopArena?.();transport.destroy();rail.destroy();video.pause();video.removeAttribute('src');video.load();root.replaceChildren();};
     screen='play';if(['arena','tune'].includes(journey.phase))journey.phase='gate';load(journey.time);
   }
   function leave(){const fn=teardown;teardown=null;fn?.();}
