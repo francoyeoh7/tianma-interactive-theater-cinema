@@ -18,11 +18,15 @@
     reserved: '还没有预约的作品', purchased: '还没有购买的作品'
   };
   const symbols = {
+    search: '<circle cx="10.6" cy="10.6" r="6.8"/><path d="m16 16 4.4 4.4"/>',
+    ticket: '<path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4z"/><path d="M9 8v1m0 3v1m0 3v1"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M7.5 3.5v4m9-4v4M4 10h16m-12 5 2.5 2.5L16 13"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4z"/>',
+    adjust: '<path d="M4 7h8m4 0h4M4 17h3m4 0h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
     edit: '<path d="m14.5 5.5 4 4M4 20l4.7-1.1L20 7.6a1.6 1.6 0 0 0 0-2.3L18.7 4a1.6 1.6 0 0 0-2.3 0L5.1 15.3z"/>',
     play: '<path d="M8 4.8c0-.7.8-1.1 1.4-.7l10.3 7.2a.9.9 0 0 1 0 1.4L9.4 19.9c-.6.4-1.4 0-1.4-.7z" fill="currentColor" stroke="none"/>',
     chevron: '<path d="m9 5 7 7-7 7"/>',
-    history: '<path d="M3.5 9a8.5 8.5 0 1 1 .5 7m0-11v4.5h4.5M12 7v5l3.5 2"/>',
-    star: '<path d="m12 3 2.8 5.9 6.5 1-4.7 4.6 1.1 6.5-5.7-3.1L6.3 21l1.1-6.5-4.7-4.6 6.5-1z"/>'
   };
   function element(tag, cls, label) {
     const n = document.createElement(tag);
@@ -48,7 +52,7 @@
       if (saved && /^\d{8}$/.test(saved.uid)) return saved;
     } catch { /* Storage may be unavailable in private browsing. */ }
     const uid = String(10000000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000000);
-    const profile = { uid, name: '天马观众', signature: '', avatar: 0 };
+    const profile = { uid, name: '天马观众', signature: '', avatar: 1 };
     try { localStorage.setItem(accountKey, JSON.stringify(profile)); } catch {}
     return profile;
   }
@@ -67,6 +71,7 @@
     const { works, dramas, games, stats, getHistory, isReserved, openWork, details, goRecommend } = api;
     const ids = Object.keys(works);
     let profile = readProfile(), selected = 'history', currentHistory = [], lists = {};
+    let kind = 'all', order = 'default', term = '', searching = false;
     const positions = new Map();
     const page = element('div', 'ap-page');
     const header = element('header', 'ap-profile');
@@ -76,8 +81,25 @@
     const identity = element('div', 'ap-ident');
     const signature = button('ap-signature', '', editProfile);
     header.append(identity, edit, signature);
-    const resumeSection = element('section', 'ap-resume');
+    const shortcuts = element('nav', 'ap-shortcuts');
+    shortcuts.setAttribute('aria-label', '常用功能');
+    const resumeButton = button('ap-shortcut ap-resume-card', null, () => {
+      if (currentHistory[0]) resume(currentHistory[0]); else openWork('island');
+    });
+    const resumeText = element('span', 'ap-resume-category');
+    resumeButton.append(icon('play'), resumeText);
+    shortcuts.append(resumeButton);
+    for (const [label, glyph, action] of [
+      ['预约', 'calendar', () => select('reserved')],
+      ['已购', 'ticket', () => select('purchased')],
+      ['找剧', 'compass', goRecommend]
+    ]) {
+      const shortcut = button('ap-shortcut ap-' + glyph, null, action);
+      shortcut.append(icon(glyph), element('span', '', label));
+      shortcuts.append(shortcut);
+    }
     const collection = element('section', 'ap-library');
+    const shelfHeading = element('div', 'ap-shelf-heading');
     const tablist = element('div', 'ap-tabs');
     tablist.setAttribute('role', 'tablist'); tablist.setAttribute('aria-label', '我的内容');
     const content = element('div', 'ap-shelf');
@@ -97,8 +119,32 @@
         select(tabs[(next + tabs.length) % tabs.length][0]); controls.get(selected).focus();
       });
     }
-    collection.append(tablist, content);
-    page.append(header, resumeSection, collection);
+    const searchToggle = button('ap-search-toggle', null, () => {
+      searching = !searching; term = ''; search.value = ''; searchBox.hidden = !searching;
+      searchToggle.setAttribute('aria-expanded', String(searching));
+      if (searching) search.focus(); else searchToggle.focus();
+      renderShelf();
+    });
+    searchToggle.setAttribute('aria-label', '搜索当前片单'); searchToggle.setAttribute('aria-expanded', 'false');
+    searchToggle.append(icon('search'));
+    shelfHeading.append(tablist, searchToggle);
+    const searchBox = element('div', 'ap-search-box'); searchBox.hidden = true;
+    const search = element('input', 'ap-search-input'); search.type = 'search';
+    search.placeholder = '搜索剧名或题材'; search.setAttribute('aria-label', '搜索剧名或题材'); search.maxLength = 60;
+    search.addEventListener('input', () => { term = search.value.trim(); renderShelf(); });
+    const closeSearch = button('ap-search-close', '取消', () => searchToggle.click());
+    searchBox.append(icon('search'), search, closeSearch);
+    const toolbar = element('div', 'ap-filter-bar');
+    const typeControls = new Map();
+    for (const [value, label] of [['all','全部'],['drama','短剧'],['game','影游']]) {
+      const ctl = button('ap-type', label, () => { kind = value; renderShelf(); });
+      typeControls.set(value, ctl); toolbar.append(ctl);
+    }
+    const sortButton = button('ap-sort', null, editOrder);
+    sortButton.append(icon('adjust'), element('span', '', '排序')); sortButton.setAttribute('aria-label', '调整片单排序');
+    toolbar.append(sortButton);
+    collection.append(shelfHeading, searchBox, toolbar, content);
+    page.append(header, shortcuts, collection);
     container.classList.remove('coming-soon-page');
     container.classList.add('ap-host');
     container.replaceChildren(page);
@@ -109,6 +155,20 @@
       identity.replaceChildren(avatar(profile), info);
       signature.textContent = profile.signature || '添加个性签名';
       signature.classList.toggle('ap-signature-empty', !profile.signature);
+    }
+    function editOrder() {
+      const dialog = element('dialog', 'ap-editor ap-sort-dialog');
+      dialog.setAttribute('aria-label', '片单排序');
+      const heading = element('header', 'ap-editor-header');
+      const done = button('ap-editor-cancel', null, () => dialog.close());
+      done.setAttribute('aria-label', '关闭排序'); done.append(icon('close'));
+      heading.append(element('h2', '', '片单排序'), done); dialog.append(heading);
+      for (const [value, title] of [['default','默认顺序'],['name','按剧名排序']]) {
+        const opt = button('ap-sort-option', title, () => { order = value; renderShelf(); dialog.close(); });
+        opt.setAttribute('aria-pressed', String(order === value)); dialog.append(opt);
+      }
+      dialog.addEventListener('close', () => { dialog.remove(); sortButton.focus({preventScroll:true}); }, {once:true});
+      document.body.append(dialog); dialog.showModal();
     }
     function editProfile() {
       const dialog = element('dialog', 'ap-editor');
@@ -162,29 +222,16 @@
     function drawResume() {
       const entry = currentHistory[0];
       const id = entry?.id || 'island', work = works[id];
-      const tile = button('ap-resume-card', '', () => entry ? resume(entry) : openWork(id));
-      const actionLabel = entry ? (work.game ? '继续游玩' : '继续观看') : '开始观看';
-      tile.setAttribute('aria-label', actionLabel + '《' + work.name + '》');
-      tile.classList.toggle('ap-starter', !entry);
-      const img = element('img'); img.alt = ''; img.src = work.banner || work.poster;
-      const copy = element('span', 'ap-resume-copy');
-      copy.append(element('span', 'ap-resume-category', entry ? actionLabel : '从这部开始'),
-        element('strong', '', work.name), element('span', 'ap-resume-note', entry ? (entry.note || work.genre) : work.short));
-      const action = element('span', 'ap-resume-action'); action.append(icon('play'));
-      tile.append(img, copy, action);
-      if (Number.isFinite(entry?.progress)) {
-        const track = element('span', 'ap-resume-progress'), fill = element('i');
-        fill.style.width = (Math.max(0, Math.min(1, entry.progress)) * 100) + '%';
-        track.append(fill); tile.append(track);
-      }
-      resumeSection.replaceChildren(tile);
+      resumeText.textContent = entry ? (work.game ? '继续游玩' : '继续看') : '去看片';
+      resumeButton.classList.toggle('ap-starter', !entry);
+      resumeButton.setAttribute('aria-label', (entry ? '继续' : '开始观看') + '《' + work.name + '》');
     }
     function posterTile(id, history) {
       const work = works[id];
       const tile = button('ap-poster', '', () => history ? resume(history) : details(id));
       const art = element('span', 'ap-cover');
       const image = element('img'); image.alt = ''; image.src = work.poster; image.loading = 'lazy';
-      art.append(image);
+      art.append(image, element('small', 'ap-cover-badge', work.game || work.catalog ? '影游' : '短剧'));
       if (history) { const cue = element('span', 'ap-cover-play'); cue.append(icon('play')); art.append(cue); }
       tile.append(art, element('strong', '', work.name), element('small', '', history?.note || work.genre));
       return tile;
@@ -197,24 +244,35 @@
       }
       content.setAttribute('aria-labelledby', controls.get(selected).id);
       content.replaceChildren();
+      for (const [value, ctl] of typeControls) ctl.setAttribute('aria-pressed', String(kind === value));
       const entries = lists[selected];
-      if (entries.length) {
-        const grid = element('div', 'ap-grid');
-        for (const entry of entries) grid.append(posterTile(entry.id, selected === 'history' ? entry : undefined));
-        content.append(grid); return;
+      const isSuggestion = entries.length === 0;
+      if (isSuggestion && selected !== 'history') {
+        content.append(element('p', 'ap-empty', emptyLabels[selected]));
       }
-      if (selected !== 'history') {
-        const empty = element('div', 'ap-empty');
-        empty.append(icon('star'), element('span', '', emptyLabels[selected]));
-        content.append(empty);
+      if (isSuggestion) {
+        const heading = element('div', 'ap-section-heading');
+        const browse = button('ap-see-more', '去推荐页', goRecommend);
+        browse.append(icon('chevron')); heading.append(element('h2', '', '猜你喜欢'), browse);
+        content.append(heading);
       }
-      const recHeader = element('div', 'ap-section-heading');
-      const browse = button('ap-see-more', '去推荐页', goRecommend);
-      browse.append(icon('chevron')); recHeader.append(element('h2', '', '猜你喜欢'), browse);
+      const suggestions = ['wolf','walking','sintel','truecolors','twelve','erica',...dramas,...games];
+      const source = isSuggestion ? [...new Set(suggestions)].filter(id => works[id]).map(id => ({id})) : entries;
+      const pattern = term.toLocaleLowerCase();
+      const matches = source.filter(({id}) => {
+        const work = works[id];
+        const type = work.game || work.catalog ? 'game' : 'drama';
+        return (kind === 'all' || type === kind) && (work.name + ' ' + work.genre).toLocaleLowerCase().includes(pattern);
+      });
+      if (order === 'name') matches.sort((a,b) => works[a.id].name.localeCompare(works[b.id].name,'zh-Hans-CN'));
       const grid = element('div', 'ap-grid');
-      const candidates = [...new Set(['wolf', 'mask', 'deadcity', ...games, ...dramas])].filter(id => works[id]).slice(0, 3);
-      for (const id of candidates) grid.append(posterTile(id));
-      content.append(recHeader, grid);
+      for (const entry of matches) grid.append(posterTile(entry.id, !isSuggestion && selected === 'history' ? entry : undefined));
+      if (matches.length) content.append(grid);
+      else {
+        const msg = element('div', 'ap-no-match');
+        const reset = button('ap-reset', '重置筛选', () => { kind = 'all'; term = ''; search.value = ''; renderShelf(); });
+        msg.append(element('p', '', '没有匹配的作品'), reset); content.append(msg);
+      }
     }
     function select(key) {
       if (selected === key) return;

@@ -2,7 +2,8 @@
   'use strict';
 
   const paths = {
-    filter: 'M4 7h6m4 0h6M4 17h10m4 0h2M10 4v6m4 4v6',
+    filter: 'M3.5 5.5h17l-6.7 7.6v4.4l-3.6 2v-6.4z',
+    chevron: 'm7 10 5 5 5-5',
     save: 'M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v16L12 17.2 5.5 21V5A1.5 1.5 0 0 1 7 3.5Z',
     play: 'm8 5 11 7-11 7Z',
     bell: 'M5 16.5h14c-1.5-1.5-2-2.4-2-6a5 5 0 0 0-10 0c0 3.6-.5 4.5-2 6Zm5 3a2.3 2.3 0 0 0 4 0'
@@ -52,11 +53,11 @@
 
     const header = el('header', 'rec-header');
     header.append(el('h1', '', '推荐'));
-    const picker = el('label', 'rec-picker');
-    const pickerText = el('span', '', '题材');
-    const select = el('select');
-    select.setAttribute('aria-label', '选择题材');
-    picker.append(glyph('filter'), pickerText, select);
+    const picker = action('rec-picker', '展开题材筛选', () => setFilterOpen(filterPanel.inert));
+    const pickerText = el('span', '', '筛选');
+    picker.setAttribute('aria-expanded', 'false');
+    picker.setAttribute('aria-controls', 'recGenrePanel');
+    picker.append(glyph('filter'), pickerText, glyph('chevron'));
     header.append(picker);
 
     const types = el('div', 'rec-types');
@@ -66,29 +67,71 @@
       const button = action('rec-type', name, () => {
         if (type === key) return;
         type = key;
-        updateSelect();
+        syncGenres();
         render();
       });
       button.textContent = name;
       button.dataset.type = key;
       types.append(button);
     }
+    const filterPanel = el('section', 'rec-filters');
+    filterPanel.id = 'recGenrePanel';
+    filterPanel.setAttribute('aria-label', '按题材筛选');
+    filterPanel.inert = true;
+    const clip = el('div', 'rec-filter-clip');
+    const surface = el('div', 'rec-filter-surface');
+    const panelHead = el('div', 'rec-filter-head');
+    panelHead.append(el('h2', '', '选择题材'));
+    const options = el('div', 'rec-genre-list');
+    options.setAttribute('role', 'group');
+    options.setAttribute('aria-label', '题材');
+    surface.append(panelHead, options);
+    clip.append(surface);
+    filterPanel.append(clip);
+    const controls = el('div', 'rec-controls');
+    controls.append(header, types, filterPanel);
     const list = el('div', 'rec-content');
     container.classList.add('recommendations');
-    container.replaceChildren(header, types, list);
+    container.replaceChildren(controls, list);
 
-    function updateSelect() {
-      const options = [...new Set(ids.filter(typeMatches).flatMap(genres))];
-      if (!options.includes(genre)) genre = '';
-      select.replaceChildren(new Option('全部题材', ''), ...options.map(value => new Option(value, value)));
-      select.value = genre;
-      pickerText.textContent = genre || '题材';
+    function setFilterOpen(open) {
+      filterPanel.inert = !open;
+      filterPanel.classList.toggle('is-open', open);
+      picker.setAttribute('aria-expanded', String(open));
+      picker.setAttribute('aria-label', (open ? '收起' : '展开') + '题材筛选' + (genre ? '，当前' + genre : ''));
+      if (open) document.addEventListener('pointerdown', closeOutside, true);
+      else document.removeEventListener('pointerdown', closeOutside, true);
     }
-    select.onchange = () => {
-      genre = select.value;
-      pickerText.textContent = genre || '题材';
-      render();
-    };
+    function closeOutside(event) {
+      if (!controls.contains(event.target)) setFilterOpen(false);
+    }
+    controls.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !filterPanel.inert) {
+        event.stopPropagation();
+        setFilterOpen(false);
+        picker.focus({ preventScroll: true });
+      }
+    });
+    function syncGenres() {
+      const available = [...new Set(ids.filter(typeMatches).flatMap(genres))];
+      if (!available.includes(genre)) genre = '';
+      pickerText.textContent = genre || '筛选';
+      picker.classList.toggle('is-filtered', !!genre);
+      picker.setAttribute('aria-label', (filterPanel.inert ? '展开' : '收起') + '题材筛选' + (genre ? '，当前' + genre : ''));
+      options.replaceChildren(...['', ...available].map(value => {
+        const label = value || '全部题材';
+        const button = action('rec-genre', label, () => {
+          genre = value;
+          setFilterOpen(false);
+          picker.focus({ preventScroll: true });
+          syncGenres();
+          render();
+        });
+        button.textContent = label;
+        button.setAttribute('aria-pressed', String(value === genre));
+        return button;
+      }));
+    }
 
     function hero(id) {
       const work = works[id];
@@ -173,7 +216,7 @@
       if (reservable.length) panels.push(section('预约片单', reservable));
       list.replaceChildren(...panels);
     }
-    updateSelect();
+    syncGenres();
     render();
     return { refresh() { list.querySelectorAll('button[data-action]').forEach(updateState); } };
   };

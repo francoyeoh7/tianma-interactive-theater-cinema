@@ -1,20 +1,33 @@
 #discoverHome.recommendations {
   --rec-muted: #aaa7aa;
-  padding: calc(18px + var(--safet, 0px)) 14px calc(var(--dock, 60px) + 32px);
-  background: #0d0d0f;
+  padding: calc(13px + var(--safet, 0px)) 12px calc(var(--dock, 60px) + 32px);
+  background: radial-gradient(ellipse 96% 154px at 7% 0, #6c2735a6, transparent), linear-gradient(180deg, #26151c 0, #0d0d0f 194px);
+  background-color: #0d0d0f;
+  background-attachment: local;
   color: #f7f5f4;
   font-family: var(--ui-font, sans-serif);
 }
 .recommendations .rec-header, .recommendations .rec-types { display: flex; align-items: center; }
-.rec-header { justify-content: space-between; min-height: 40px; }
-.rec-header h1 { margin: 0; font-size: 23px; line-height: 1.25; letter-spacing: -.035em; font-weight: 700; }
-.rec-picker { position: relative; display: flex; align-items: center; gap: 5px; padding: 8px 1px 8px 12px; font-size: 12px; color: #cac7c9; }
-.rec-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.rec-header { justify-content: space-between; min-height: 38px; }
+.rec-header h1 { margin: 0; font-size: 22px; line-height: 1.25; letter-spacing: -.035em; font-weight: 700; }
+.rec-picker { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px; font-size: 12px; border: 1px solid #ffffff24; border-radius: 20px; color: #f0e2e2; background: #f7a5a70e; }
+.rec-picker svg:first-child { width: 14px; height: 14px; color: #f2a6ae; }
+.rec-picker svg:last-child { width: 12px; height: 12px; color: #c4a8ae; transition: transform .2s ease; }
+.rec-picker[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.rec-picker.is-filtered { border-color: #e58b995e; color: #ffd0d2; }
 .recommendations svg { display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.rec-types { gap: 6px; margin: 13px 0 15px; }
-.rec-type { min-height: 33px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; background: #1c1c20; color: #aaa8ae; font-size: 12px; line-height: 1; white-space: nowrap; transition: background .16s, color .16s; }
-.rec-type[aria-pressed=true] { background: #353236; border-color: #ffffff35; color: white; font-weight: 600; }
-.rec-content { display: grid; gap: 21px; }
+.rec-types { gap: 6px; margin: 7px 0 12px; }
+.rec-type { flex: 1; min-height: 34px; padding: 0 4px; border: 1px solid #ffffff0a; border-radius: 8px; background: #ffffff0b; color: #bcafb3; font-size: 12px; line-height: 1; white-space: nowrap; transition: background .16s, color .16s; }
+.rec-type[aria-pressed=true] { background: #c9536930; border-color: #e3919e55; color: #ffe5e6; font-weight: 600; }
+.rec-filters { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .24s cubic-bezier(.2,.7,.25,1), opacity .18s ease; }
+.rec-filters.is-open { grid-template-rows: 1fr; opacity: 1; }
+.rec-filter-clip { min-height: 0; overflow: hidden; }
+.rec-filter-surface { padding: 12px; margin-bottom: 12px; background: linear-gradient(130deg,#38252b,#211c20 78%); border: 1px solid #ffffff15; border-radius: 12px; }
+.rec-filter-head h2 { margin: 0 0 9px; color: #e9dfe1; font-size: 13px; font-weight: 600; line-height: 20px; }
+.rec-genre-list { display: flex; flex-wrap: wrap; gap: 5px; max-height: min(30dvh,228px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
+.rec-genre { min-height: 32px; padding: 4px 11px; border-radius: 7px; color: #c8bfc3; background: #ffffff0a; border: 1px solid #ffffff0a; font-size: 12px; }
+.rec-genre[aria-pressed=true] { background: #d6617530; border-color: #ff9aab59; color: #ffcbd2; }
+.rec-content { display: grid; gap: 17px; }
 .rec-hero { position: relative; overflow: hidden; border-radius: 13px; background: #1a1b20; aspect-ratio: 1.73; }
 .rec-hero-link, .rec-card-link { text-align: left; display: block; border: 0; padding: 0; width: 100%; }
 .rec-hero-link { height: 100%; position: relative; }
@@ -30,13 +43,13 @@
 .rec-play { position: absolute; bottom: 15px; right: 12px; width: 44px; height: 33px; border-radius: 20px; background: #f7f5f0; display: grid; place-items: center; color: #141318; }
 .rec-play svg { width: 15px; height: 15px; fill: currentColor; stroke-width: 1; }
 .rec-heading { margin: 0 0 10px; font-size: 16px; line-height: 1.35; font-weight: 650; }
-.recommendations .rec-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px 10px; }
-.recommendations .rec-card { position: relative; min-width: 0; }
+.recommendations .rec-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px 8px; }
+.recommendations .rec-card { position: relative; min-width: 0; background: #1a191c; border-radius: 11px; overflow: hidden; }
 .rec-frame { aspect-ratio: .87; position: relative; border-radius: 10px; overflow: hidden; background: #232126; }
 .rec-frame::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent,#09090b86); }
 .rec-card[data-work=deadcity] .rec-frame img { object-position: center 65%; }
 .rec-tag { z-index: 1; position: absolute; left: 8px; bottom: 7px; border-radius: 4px; padding: 2px 5px; font: 500 10px/14px var(--ui-font,sans-serif); }
-.rec-card-copy { padding: 7px 2px 0; }
+.rec-card-copy { padding: 7px 9px 9px; }
 .rec-card-copy h3 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #f1efee; font-size: 14px; line-height: 19px; margin: 0 0 3px; font-weight: 580; }
 .rec-card-copy p { -webkit-line-clamp: 2; color: var(--rec-muted); font-size: 11px; line-height: 16px; }
 .rec-save, .rec-reserve { position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 7px; color: #fcfaf8; }
@@ -49,10 +62,10 @@
 .rec-reserve::before { inset: 8px 6px 8px 2px; }
 .rec-reserve svg { width: 13px; height: 13px; }
 .rec-reserve[aria-pressed=true] { color: #ffd6d6; }
-.recommendations button:focus-visible, .rec-picker:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.recommendations button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .recommendations button:active { opacity: .84; }
 @media (min-width: 700px) and (orientation: landscape) {
   .rec-content { max-width: 760px; margin-inline: auto; }
   .rec-hero { max-height: 330px; }
 }
-@media (prefers-reduced-motion: reduce) { .rec-type { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rec-filters, .rec-type, .rec-picker svg:last-child { transition: none; } }
