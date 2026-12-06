@@ -1,5 +1,173 @@
-/* A feed page stays under the finger from first contact to the native snap. */
-#dramaFeed{position:absolute;inset:0;z-index:12;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;overflow-anchor:none;scrollbar-width:none;touch-action:pan-y;background:#080909;-webkit-overflow-scrolling:touch}#dramaFeed::-webkit-scrollbar{display:none}#dramaFeed .drama-page{position:relative;width:100%;height:100%;overflow:clip;scroll-snap-align:start;scroll-snap-stop:always;isolation:isolate;touch-action:pan-y}#app[data-mode=feed] #dramaFeed #player,#app[data-mode=feed] #dramaFeed #touch,#dramaFeed .feed-preview,#dramaFeed #feedUI{touch-action:pan-y}#dramaFeed .feed-preview,#dramaFeed .feed-preview-media,#dramaFeed .feed-preview-shade,#dramaFeed .feed-passive-ui{position:absolute;inset:0;pointer-events:none}.feed-preview-media{background:#111 center/cover no-repeat}.feed-preview-media video{display:block;width:100%;height:100%;object-fit:cover}.feed-preview-shade{background:linear-gradient(180deg,#040505a3 0%,transparent 23%,transparent 42%,#07080852 58%,#080909e8 83%,#0b0c0c 97%),linear-gradient(90deg,#0506067a,#0708081a 14%,transparent 27%,transparent 75%,#07080814 88%,#0506066e)}.feed-preview-subs{position:absolute;left:var(--lobby-side);right:var(--lobby-side);bottom:calc(var(--next-height) + clamp(200px,29dvh,248px));text-align:center;color:#f3f1e9;font-size:15px;font-weight:450;line-height:1.55;text-shadow:0 1px 6px #000,0 0 2px #000}.feed-preview-subs b{display:block;font-size:11px;color:#dfd9cb;letter-spacing:.04em}.feed-preview-subs b:empty{display:none}#dramaFeed button{touch-action:pan-y}#dramaFeed .feed-passive-ui{display:block}
-#dramaFeed .feed-passive-ui [data-lobby-part=feedInfo]{position:absolute;left:var(--lobby-side);right:var(--lobby-side);bottom:calc(var(--next-height) + clamp(17px,3dvh,28px));display:flex;flex-direction:column;align-items:flex-start}#dramaFeed [data-lobby-part=workMeta]{font-size:12px;line-height:1.5;color:#d5d0c5;letter-spacing:.04em}#dramaFeed [data-lobby-part=workTitle]{display:block;text-align:left;font-family:'Songti SC','Noto Serif CJK SC','STZhongsong','SimSun',serif;font-size:clamp(31px,9.3cqw,41px);font-weight:600;letter-spacing:.045em;line-height:1.17;color:#f9f5e9}#dramaFeed [data-lobby-part=feedSynopsis]{color:#ccc9c3;font-size:13px;line-height:1.6}#dramaFeed [data-lobby-part=feedControls]{margin:13px 0 0;display:flex;align-items:center;gap:12px}#dramaFeed [data-lobby-part=feedControls] button{display:flex;align-items:center;gap:6px;padding:0 16px;min-height:39px;font-size:13px;border-radius:5px;color:#1d201e;background:#e9e5dc;font-weight:630}#dramaFeed [data-lobby-part=feedControls] button.secondary{background:transparent;color:#e1ddd4;padding:0 4px;min-width:64px;font-weight:500}#dramaFeed [data-lobby-part=feedControls] svg{width:15px;height:15px}#dramaFeed [data-lobby-part=feedFoot]{position:absolute;bottom:0;left:0;right:0;height:var(--next-height);padding:0 var(--lobby-side) var(--safeb);background:#0b0c0c}#dramaFeed [data-lobby-part=feedHint]{display:flex;align-items:center;gap:11px;width:100%;height:100%;padding:8px 0 9px;border-top:1px solid #fff2;text-align:left}#dramaFeed [data-lobby-part=nextThumb]{width:49px;height:32px;object-fit:cover;border-radius:3px}
-@media(max-height:620px){#dramaFeed .feed-preview-subs{bottom:calc(var(--next-height) + 170px);font-size:14px}#dramaFeed .feed-passive-ui [data-lobby-part=feedInfo]{bottom:calc(var(--next-height) + 13px)}#dramaFeed [data-lobby-part=workTitle]{font-size:32px}#dramaFeed [data-lobby-part=feedSynopsis]{font-size:12px}#dramaFeed [data-lobby-part=feedControls]{margin-top:8px}#dramaFeed [data-lobby-part=nextThumb]{width:44px;height:28px}}
+/* Hide formal #player in lobby feed mode — each slide inside #dramaFeed owns its own pre-buffered video + UI */
+#app[data-mode=feed] #player { display: none !important; }
 
+/* Douyin / Hongguo vertical snap feed: each slide owns its own pre-buffered video + UI (zero fixed overlay collision) */
+#dramaFeed {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  background: #060607;
+  -webkit-overflow-scrolling: touch;
+}
+#dramaFeed::-webkit-scrollbar { display: none; }
+
+#dramaFeed .drama-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  isolation: isolate;
+  touch-action: pan-y;
+  background: #060607;
+}
+#dramaFeed .slide-stage {
+  position: absolute;
+  inset: 0;
+  background: #080909 center / cover no-repeat;
+  overflow: hidden;
+}
+#dramaFeed .slide-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+#dramaFeed .feed-preview-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(4, 5, 6, 0.56) 0%, transparent 24%, transparent 46%, rgba(6, 7, 8, 0.42) 64%, rgba(6, 7, 8, 0.88) 86%, rgba(8, 8, 10, 0.96) 100%);
+}
+#dramaFeed .trailer-touch {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: pan-y;
+}
+
+/* Live #feedUI and non-active .feed-passive-ui share 100% identical geometry inside their own .drama-page */
+#dramaFeed #feedUI,
+#dramaFeed .feed-passive-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: block;
+}
+#dramaFeed #feedUI :is(button, input) {
+  pointer-events: auto;
+}
+#dramaFeed :is(#feedFoot, [data-lobby-part=feedFoot]) {
+  display: none !important;
+}
+#dramaFeed :is(#feedInfo, [data-lobby-part=feedInfo]) {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: calc(var(--dock) + 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+#dramaFeed .lobby-title {
+  padding-inline: 12px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+}
+#dramaFeed :is(#workTitle, [data-lobby-part=workTitle]) {
+  display: block;
+  text-align: left;
+  font: 500 17px/32px var(--ui-font);
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+}
+#dramaFeed :is(#feedSynopsis, [data-lobby-part=feedSynopsis]) {
+  padding-inline: 12px;
+  margin-bottom: 10px;
+  font: 400 15px/22px var(--ui-font);
+  color: rgba(255, 255, 255, 0.76);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+}
+#dramaFeed :is(#feedControls, [data-lobby-part=feedControls]) {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+#dramaFeed :is(#feedControls, [data-lobby-part=feedControls]) .primary {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font: 400 17px/22px var(--ui-font);
+}
+#dramaFeed .short-actions {
+  position: absolute;
+  right: 14px;
+  bottom: calc(var(--dock) + 148px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+#dramaFeed .short-action {
+  width: 48px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #ffffff;
+}
+#dramaFeed .short-action svg {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: rgba(255, 255, 255, 0.84);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+#dramaFeed .short-action[aria-pressed=true] svg { color: #ff5864; }
+#dramaFeed .short-action small {
+  font: 600 13px/18px var(--ui-font);
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.72);
+}
+#dramaFeed button { touch-action: pan-y; }
+#dramaFeed .preview-watch { touch-action: none; }
