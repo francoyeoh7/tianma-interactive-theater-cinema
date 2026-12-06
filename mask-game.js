@@ -1,36 +1,34 @@
 (() => {
   'use strict';
 
-  const KEY = 'tm:mask:journey:1';
+  const KEY = 'tm:mask:journey:2';
   const asset = (name, ext) => 'media/mask/' + name + '.' + ext;
 
+  /* Clean 3-act continuous chapter timeline (no fragmented micro-cuts, 1 unified QTE Game Node!) */
   const CHAPTERS = {
-    confront: { title: '寒廊对峙', src: 'act1', start: 0.0, end: 5.05, poster: 'confront', sub: '冷光尽头，白面人张开双臂，静候你先出招。', next: ['ambush'] },
-    ambush:   { title: '旋身偷袭', src: 'act1', start: 5.05, end: 6.08, poster: 'ambush', sub: '白袖破风袭来——在双环贴合瞬间反制！', next: ['think'] },
-    think:    { title: '息间决断', src: 'act1', start: 6.08, end: 16.85, poster: 'think', sub: '呼吸未定，白影已隐入暗处。', next: ['stalk', 'duel'] },
-    stalk:    { title: '背影杀机', src: 'act1', start: 16.85, end: 20.00, poster: 'stalk', sub: '脚步声从右后方逼近，锁定来袭破绽！', next: ['duel'] },
-    duel:     { title: '白面死斗', src: 'act2', start: 0.0, end: 26.80, poster: 'duel', sub: '拳风相撞，紧盯进攻落点，环合即出招！', next: ['victory', 'scarred'] },
-    victory:  { title: '假面碎裂', src: 'act2', start: 26.80, end: 30.04, poster: 'victory', sub: '假面坠地，你独自立于寒光深处。', next: [] },
-    scarred:  { title: '险境脱身', src: 'act2', start: 26.80, end: 30.04, poster: 'finisher', sub: '攻势虽乱，你仍强行击退了白面人。', next: [] }
+    confront: { title: '寒廊决断', vid: 1, start: 0.0,   end: 16.85, poster: 'confront', sub: '冷光尽头，白面人挡住去路。' },
+    stalk:    { title: '背影杀机', vid: 1, start: 16.85, end: 20.00, poster: 'stalk',    sub: '白影自右后方悄然逼近——环合即反杀！' },
+    duel:     { title: '白面激斗', vid: 2, start: 0.0,   end: 26.80, poster: 'duel',     sub: '拳风相撞，紧盯出招落点，双环贴合即出击！' },
+    victory:  { title: '假面碎裂', vid: 2, start: 26.80, end: 30.04, poster: 'victory',  sub: '假面坠地，你独自立于寒光深处。' },
+    scarred:  { title: '险境脱身', vid: 2, start: 26.80, end: 30.04, poster: 'finisher', sub: '攻势虽险，你仍强行击退了白面人。' }
   };
 
-  /* Exact strike timestamps & normalized coordinates measured from v2-fine.jpg / v1-sheet.jpg */
-  const QTE_SETS = {
-    ambush: [
-      { at: 5.18, x: 52, y: 44, label: '化劲格挡', stamp: '偷袭化解', angle: -26, dur: 1180 }
-    ],
-    stalk: [
-      { at: 18.85, x: 75, y: 46, label: '回身破袭', stamp: '背袭反杀', angle: 22, dur: 1180 }
-    ],
-    duel: [
-      { at: 1.05,  x: 49, y: 48, label: '破防直拳', stamp: '破防', angle: -18, dur: 1120 },
-      { at: 3.78,  x: 54, y: 34, label: '下腰避踢', stamp: '闪避', angle: 16,  dur: 1120 },
-      { at: 9.05,  x: 64, y: 40, label: '近身反格', stamp: '反制', angle: -32, dur: 1080 },
-      { at: 12.25, x: 45, y: 48, label: '连环重击', stamp: '重击', angle: -12, dur: 1060 },
-      { at: 17.05, x: 56, y: 56, label: '锁颈顶膝', stamp: '破骨', angle: 28,  dur: 1080 },
-      { at: 21.25, x: 46, y: 35, label: '倒立回旋杀', stamp: '绝杀', angle: -38, dur: 1180 }
-    ]
-  };
+  /* All QTE strikes grouped into ONE cohesive combo sequence:
+   * - If player took the ambush/stalk branch, the sequence begins seamlessly with the back-ambush QTE at act1 18.65s
+   *   and flows straight into all 6 combat strikes on act2 (0.0 -> 26.8s) with ZERO repeated frames!
+   * - If player took direct strike / focus branch, it flows straight into the 6 combat strikes on act2!
+   */
+  const STALK_QTE = [
+    { at: 18.65, x: 74, y: 46, label: '回身破袭', stamp: '背袭反杀', angle: 22, dur: 1180 }
+  ];
+  const DUEL_QTES = [
+    { at: 1.02,  x: 49, y: 48, label: '破防直拳',   stamp: '破防', angle: -18, dur: 1120 },
+    { at: 3.74,  x: 54, y: 34, label: '下腰避踢',   stamp: '闪避', angle: 16,  dur: 1120 },
+    { at: 9.02,  x: 64, y: 40, label: '近身反格',   stamp: '反制', angle: -32, dur: 1080 },
+    { at: 12.22, x: 45, y: 48, label: '连环重击',   stamp: '重击', angle: -12, dur: 1060 },
+    { at: 17.02, x: 56, y: 56, label: '锁颈顶膝',   stamp: '破骨', angle: 28,  dur: 1080 },
+    { at: 21.22, x: 46, y: 35, label: '倒立回旋杀', stamp: '绝杀', angle: -38, dur: 1180 }
+  ];
 
   /* Hand-brushed calligraphy ring SVG & tilted 4-point blade star matching the 3 reference frames */
   const OUTER_BRUSH_SVG =
@@ -58,7 +56,6 @@
   const EXIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
   const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>';
 
-  /* Synthesized Wuxia Blade SFX via Web Audio API */
   let audioCtx = null;
   function sfx(kind) {
     try {
@@ -73,7 +70,6 @@
         g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.05, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
         o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.15);
       } else if (kind === 'hit') {
-        // Metallic blade slash + deep impact thud
         const o1 = audioCtx.createOscillator(), g1 = audioCtx.createGain();
         o1.type = 'triangle'; o1.frequency.setValueAtTime(170, now); o1.frequency.exponentialRampToValueAtTime(42, now + 0.22);
         g1.gain.setValueAtTime(0.24, now); g1.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
@@ -106,12 +102,9 @@
       time: 0,
       path: ['confront'],
       seen: { confront: 0 },
-      ambushPlayed: false,
-      ambushHit: false,
-      stalkPlayed: false,
+      branch: '',         // 'stalk' | 'strike' | 'feint'
+      comboPlayed: false, // unlocks the SINGLE unified Hexagon Game Node on CineRail
       stalkHit: false,
-      duelPlayed: false,
-      focusBuff: false,
       duelResults: [],
       outcome: ''
     });
@@ -131,14 +124,16 @@
     const abort = new AbortController();
     const listen = (el, ev, fn, opts) => el.addEventListener(ev, fn, { ...(opts || {}), signal: abort.signal });
 
+    /* Dual preloaded <video> buffers for 0ms black-free continuous cut from act1 -> act2 */
     const player = document.createElement('section');
     player.className = 'mask-game';
     player.innerHTML =
-      '<video playsinline webkit-playsinline preload="auto"></video>' +
+      '<video class="mask-v1" playsinline webkit-playsinline preload="auto"></video>' +
+      '<video class="mask-v2" playsinline webkit-playsinline preload="auto" hidden></video>' +
       '<div class="mask-vignette" aria-hidden="true"></div>' +
       '<canvas class="mq-fx" aria-hidden="true"></canvas>' +
       '<button type="button" class="mask-exit" aria-label="退出影游">' + EXIT_SVG + '</button>' +
-      '<div class="mask-combo-hud" hidden><span class="mask-combo-label">死斗连击</span><div class="mask-combo-pips"></div></div>' +
+      '<div class="mask-combo-hud" hidden><span class="mask-combo-label">破局连击</span><div class="mask-combo-pips"></div></div>' +
       '<details class="mask-settings"><summary aria-label="设置">' + GEAR_SVG + '</summary>' +
         '<div class="mask-prefs">' +
           '<game-choice-side></game-choice-side>' +
@@ -150,7 +145,15 @@
       '<div class="mask-track"></div>';
     root.replaceChildren(player);
 
-    const video = player.querySelector('video');
+    const v1 = player.querySelector('.mask-v1');
+    const v2 = player.querySelector('.mask-v2');
+    v1.poster = asset('confront', 'jpg');
+    v2.poster = asset('duel', 'jpg');
+    v1.src = asset('act1', 'mp4');
+    v2.src = asset('act2', 'mp4');
+    v1.load();
+    v2.load();
+
     const fxCanvas = player.querySelector('.mq-fx');
     const fxCtx = fxCanvas.getContext('2d');
     const ui = player.querySelector('.mask-ui');
@@ -161,18 +164,20 @@
     const settingsEl = player.querySelector('.mask-settings');
 
     let replay = '';
-    let nodeReview = '';
-    let held = false, paused = false, loaded = false, currentSrc = '', seekTarget = 0;
-    let choiceShown = false, lastWrite = 0;
-    let activeQte = null; // { spec, index, total, startMs, alignedChimed, el, done }
+    let nodeReview = false; // true while replaying the unified QTE combo from the single Hexagon Game Node
+    let held = false, paused = false, choiceShown = false, lastWrite = 0;
+    let activeQte = null;
     let triggeredQte = new Set();
     let reviewResults = [];
-    let particles = [], slashes = [], fxRaf = 0, qteRaf = 0;
+    let particles = [], slashes = [], fxRaf = 0, qteRaf = 0, loopRaf = 0;
+    let activeVidNum = 1;
+    let pendingSeek = { 1: null, 2: null };
 
     const currentId = () => replay || journey.id;
     const currentChapter = () => CHAPTERS[currentId()];
+    const activeVideo = () => activeVidNum === 2 ? v2 : v1;
     const chapterDur = id => Math.max(0.1, CHAPTERS[id].end - CHAPTERS[id].start);
-    const localTime = () => Math.max(0, (video.currentTime || 0) - currentChapter().start);
+    const localTime = () => Math.max(0, (activeVideo().currentTime || 0) - currentChapter().start);
 
     /* ---------- Canvas Blade-Slash & Ink-Spark FX Engine ---------- */
     function resizeFx() {
@@ -191,7 +196,7 @@
       slashes.push({ cx, cy, angle: (angleDeg || -24) * Math.PI / 180, start: now, dur: success ? 440 : 300, success });
       const count = success ? 28 : 14;
       for (let i = 0; i < count; i++) {
-        const spread = success ? (Math.random() - 0.5) * Math.PI * 2 : (Math.random() - 0.5) * Math.PI * 2;
+        const spread = (Math.random() - 0.5) * Math.PI * 2;
         const speed = (success ? 140 : 80) + Math.random() * (success ? 320 : 140);
         particles.push({
           x: cx, y: cy,
@@ -212,7 +217,6 @@
       fxCtx.clearRect(0, 0, r.width, r.height);
       let alive = false;
 
-      // Sweeping golden-white ink blade slash + shockwave ring
       slashes = slashes.filter(s => now - s.start < s.dur);
       for (const s of slashes) {
         alive = true;
@@ -221,7 +225,6 @@
         const alpha = 1 - p;
         fxCtx.save();
         fxCtx.translate(s.cx, s.cy);
-        // Shockwave ring
         fxCtx.beginPath();
         fxCtx.arc(0, 0, 36 + ease * (s.success ? 128 : 74), 0, Math.PI * 2);
         fxCtx.strokeStyle = s.success ? `rgba(238, 247, 149, ${(alpha * 0.92).toFixed(3)})` : `rgba(255, 62, 70, ${(alpha * 0.72).toFixed(3)})`;
@@ -229,7 +232,6 @@
         fxCtx.stroke();
 
         if (s.success) {
-          // Sweeping diagonal calligraphy blade arc
           fxCtx.rotate(s.angle);
           const len = 70 + ease * 210;
           const grad = fxCtx.createLinearGradient(-len, 0, len, 0);
@@ -248,7 +250,6 @@
         fxCtx.restore();
       }
 
-      // Sparks
       const nextP = [];
       for (const pt of particles) {
         pt.life += 16;
@@ -294,22 +295,23 @@
       }
     }
 
-    /* ---------- Ink-Brush Contracting Ring QTE Engine ---------- */
+    /* ---------- Ink-Brush Contracting Ring QTE Engine (Slow-mo forward ONLY, zero replay!) ---------- */
     function clearQte() {
       cancelAnimationFrame(qteRaf);
       qteRaf = 0;
       if (activeQte?.el) activeQte.el.remove();
       activeQte = null;
       player.classList.remove('mq-bullet');
-      if (video.dataset.liveHold !== '1') video.playbackRate = 1;
+      v1.playbackRate = 1;
+      v2.playbackRate = 1;
     }
 
     function spawnQte(spec, index, setName, total) {
       if (activeQte) clearQte();
-      const focusBonus = (!nodeReview && journey.focusBuff && setName === 'duel') ? 0.08 : 0;
+      const focusBonus = (!nodeReview && journey.branch === 'feint' && setName === 'duel') ? 0.08 : 0;
       const alignStart = 0.68 - focusBonus;
       const alignEnd = 1.06 + focusBonus * 0.5;
-      const dur = spec.dur || 1140;
+      const dur = spec.dur || 1120;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -328,21 +330,21 @@
         '<span class="mq-tag">' + spec.label + '</span>';
       mqLayer.append(btn);
 
+      /* Smooth slow-motion ONLY — never jumps or rewinds the video! */
+      const v = activeVideo();
       player.classList.add('mq-bullet');
-      video.playbackRate = 0.28;
+      v.playbackRate = 0.24;
 
       activeQte = {
         spec, index, setName, total, dur, alignStart, alignEnd,
-        startMs: performance.now(), alignedChimed: false, earlyCount: 0, el: btn, done: false
+        startMs: performance.now(), alignedChimed: false, el: btn, done: false
       };
 
-      const attempt = ev => {
+      btn.onpointerdown = ev => {
         ev?.stopPropagation?.();
         if (!activeQte || activeQte.done) return;
         const p = (performance.now() - activeQte.startMs) / activeQte.dur;
         if (p < activeQte.alignStart) {
-          // Strict rule: ONLY succeed when outer ring aligns onto inner ring!
-          activeQte.earlyCount++;
           sfx('early');
           navigator.vibrate?.(10);
           btn.classList.remove('is-early');
@@ -353,13 +355,11 @@
         }
         resolveQte(true);
       };
-      btn.onpointerdown = attempt;
 
       function tickQte(now) {
         if (!activeQte || activeQte.done) return;
         const p = (now - activeQte.startMs) / activeQte.dur;
         const clamped = Math.min(1.12, Math.max(0, p));
-        // Scale contracts from 2.38 down to 0.94 (locking at 1.00 around p=0.88)
         const scale = clamped <= 0.88
           ? 2.38 - (clamped / 0.88) * 1.38
           : 1.0 - ((clamped - 0.88) / 0.24) * 0.08;
@@ -394,17 +394,15 @@
       activeQte = null;
       player.classList.remove('mq-bullet');
 
-      // Record result
-      if (q.setName === 'ambush') {
-        if (!nodeReview && !replay) { journey.ambushPlayed = true; journey.ambushHit = hit; store(); }
-      } else if (q.setName === 'stalk') {
-        if (!nodeReview && !replay) { journey.stalkPlayed = true; journey.stalkHit = hit; store(); }
+      const v = activeVideo();
+      if (q.setName === 'stalk') {
+        if (!nodeReview && !replay) { journey.comboPlayed = true; journey.stalkHit = hit; store(); }
       } else if (q.setName === 'duel') {
-        if (nodeReview === 'mask-duel-qte') {
+        if (nodeReview) {
           reviewResults[q.index] = hit;
           renderComboHud(reviewResults, q.total, true);
         } else if (!replay) {
-          journey.duelPlayed = true;
+          journey.comboPlayed = true;
           journey.duelResults[q.index] = hit;
           store();
           renderComboHud(journey.duelResults, q.total, true);
@@ -416,19 +414,17 @@
         sfx('hit');
         navigator.vibrate?.([18, 24, 36]);
         showStamp(q.spec.stamp || '破锋', q.spec.x, q.spec.y, 'is-hit');
-        // Dramatic 65ms hit-stop then surge smoothly into full-speed strike!
-        video.playbackRate = 0.08;
+        /* Brief 60ms impact hit-stop then surge seamlessly forward into protagonist's strike! */
+        v.playbackRate = 0.08;
         player.classList.remove('mq-punch');
         void player.offsetWidth;
         player.classList.add('mq-punch');
         setTimeout(() => {
-          if (!activeQte && video.dataset.liveHold !== '1') {
-            video.playbackRate = 1.16;
-            setTimeout(() => {
-              if (!activeQte && video.dataset.liveHold !== '1') video.playbackRate = 1.0;
-            }, 260);
+          if (!activeQte) {
+            v.playbackRate = 1.15;
+            setTimeout(() => { if (!activeQte) v.playbackRate = 1.0; }, 240);
           }
-        }, 65);
+        }, 60);
       } else {
         sfx('miss');
         navigator.vibrate?.([35, 35, 35]);
@@ -437,76 +433,89 @@
         void player.offsetWidth;
         player.classList.add('mq-miss-shake', 'mq-miss-flash');
         setTimeout(() => player.classList.remove('mq-miss-flash'), 420);
-        if (video.dataset.liveHold !== '1') video.playbackRate = 1.0;
+        v.playbackRate = 1.0;
       }
       updateRail();
     }
 
-    /* ---------- Video, Rail, Transport & State Flow ---------- */
+    /* ---------- Dual-Video Continuous Switcher (ZERO repeat, ZERO black cut) ---------- */
+    function switchBuffer(vidNum, seekTo, forceSeek = false) {
+      const target = vidNum === 2 ? v2 : v1;
+      const other = vidNum === 2 ? v1 : v2;
+      other.pause();
+      other.hidden = true;
+      target.hidden = false;
+      activeVidNum = vidNum;
+      if (seekTo != null && (forceSeek || Math.abs((target.currentTime || 0) - seekTo) > 0.35)) {
+        if (target.readyState >= 1) {
+          target.currentTime = seekTo;
+          pendingSeek[vidNum] = null;
+        } else {
+          pendingSeek[vidNum] = seekTo;
+        }
+      }
+    }
+
     function syncVideo() {
-      const ch = currentChapter();
-      if (!ch || !loaded || document.hidden || held || paused || settingsEl.open) {
-        if (!activeQte) video.pause();
+      const v = activeVideo();
+      if (document.hidden || held || paused || settingsEl.open) {
+        if (!activeQte) v.pause();
         return;
       }
       if (!replay && !nodeReview && journey.phase === 'end') {
-        video.pause();
+        v.pause();
         return;
       }
-      video.play().catch(() => {});
+      if (v.paused) v.play().catch(() => {});
     }
 
+    /* ONE unified Hexagon Game Node in CineRail for the entire QTE combo! */
     function buildPlayableNodes() {
-      const nodes = [];
-      if (journey.ambushPlayed || journey.path.includes('think')) {
-        nodes.push({ after: 'ambush', id: 'mask-ambush-qte', title: '旋身偷袭 · QTE', tag: '偷袭反制', poster: asset('ambush', 'jpg') });
-      }
-      if (journey.stalkPlayed || journey.path.includes('stalk')) {
-        nodes.push({ after: 'stalk', id: 'mask-stalk-qte', title: '背影杀机 · QTE', tag: '背袭反杀', poster: asset('stalk', 'jpg') });
-      }
-      if (journey.duelPlayed || journey.path.includes('victory') || journey.path.includes('scarred')) {
-        nodes.push({ after: 'duel', id: 'mask-duel-qte', title: '白面死斗 · 六段 QTE', tag: '连击 QTE', poster: asset('finisher', 'jpg') });
-      }
-      return nodes;
+      const unlocked = journey.comboPlayed || journey.path.includes('duel') || journey.path.includes('stalk');
+      if (!unlocked) return [];
+      const anchor = journey.path.includes('duel') ? 'duel' : 'stalk';
+      return [{ after: anchor, id: 'mask-combo-qte', title: '白面激斗', tag: '组合 QTE', poster: asset('finisher', 'jpg') }];
     }
 
     const rail = CineRail.mount(railHost, {
-      video,
+      video: v1,
       chapters: Object.entries(CHAPTERS).map(([id, c]) => ({
         id, title: c.title, duration: chapterDur(id), poster: asset(c.poster, 'jpg'),
-        choices: id === 'think'
-          ? [{ id: 'stalk', label: '静观其变 · 反杀偷袭' }, { id: 'duel', label: '先发制人 · 正面破局' }]
+        choices: id === 'confront'
+          ? [{ id: 'stalk', label: '顺势诱敌 · 反制背袭' }, { id: 'duel', label: '先发制人 · 正面破局' }]
           : id === 'duel'
             ? [{ id: 'victory', label: '假面碎裂' }, { id: 'scarred', label: '险境脱身' }]
             : []
       })),
       onHold: v => { held = v; syncVideo(); },
-      onPlayNode: id => startNodeReview(id),
+      onPlayNode: () => startComboReview(),
       onReplay: (id, t) => {
         clearQte();
-        nodeReview = '';
+        nodeReview = false;
         replay = id;
         paused = false;
         choiceShown = false;
         triggeredQte.clear();
-        loadClip(id, t);
+        const ch = CHAPTERS[id];
+        switchBuffer(ch.vid, ch.start + Math.max(0, Math.min(chapterDur(id) - 0.04, t)), true);
+        renderUI();
+        syncVideo();
       },
       onResume: resumeJourney
     });
 
     const transport = GameTransport.mount(player, {
-      canControl: () => !activeQte && !choiceShown && (!!replay || !!nodeReview || journey.phase === 'film'),
+      canControl: () => !activeQte && !choiceShown && (!!replay || nodeReview || journey.phase === 'film'),
       isPaused: () => paused,
       onClosePanel: () => rail.closeTree(),
       onTapPause: () => { if (activeQte) return; paused = !paused; syncVideo(); transport.update(); },
       onHoldStart: () => { if (activeQte) return; paused = false; syncVideo(); },
-      onRate: rate => { if (!activeQte) video.playbackRate = rate; }
+      onRate: rate => { if (!activeQte) activeVideo().playbackRate = rate; }
     });
 
     function updateRail() {
       const id = currentId();
-      const ch = CHAPTERS[id];
-      const inChoice = !replay && !nodeReview && id === 'think' && choiceShown;
+      const inChoice = !replay && !nodeReview && id === 'confront' && choiceShown;
       const inQteLock = !!activeQte;
       railHost.hidden = false;
       rail.update({
@@ -532,12 +541,11 @@
       group.append(q);
       const list = document.createElement('div');
       list.className = 'mask-choice-list';
-      const opts = [
-        ['stalk', '静观其变 · 反杀偷袭'],
+      for (const [act, label] of [
+        ['stalk', '顺势诱敌 · 反制背袭'],
         ['strike', '先发制人 · 正面破局'],
         ['feint', '沉息蓄势 · 洞察破绽']
-      ];
-      for (const [act, label] of opts) {
+      ]) {
         const b = storyChoice(label);
         b.dataset.maskAct = act;
         list.append(b);
@@ -550,21 +558,21 @@
     function renderUI() {
       const id = currentId();
       const ch = CHAPTERS[id];
-      const showDuelHud = (id === 'duel' && (nodeReview === 'mask-duel-qte' || (!replay && journey.phase === 'film')));
-      renderComboHud(nodeReview === 'mask-duel-qte' ? reviewResults : journey.duelResults, QTE_SETS.duel.length, showDuelHud);
+      const showDuelHud = id === 'duel' && (nodeReview || (!replay && journey.phase === 'film'));
+      renderComboHud(nodeReview ? reviewResults : journey.duelResults, DUEL_QTES.length, showDuelHud);
 
       if (!replay && !nodeReview && journey.phase === 'end') {
         const hits = journey.duelResults.filter(Boolean).length;
         const endWrap = document.createElement('section');
         endWrap.className = 'story-ending';
-        endWrap.innerHTML = storyEnding(ch.title, 'mask', [['retry-duel', '再战白面 QTE'], ['retry-think', '回到息间决断'], ['restart', '从头重玩']]);
+        endWrap.innerHTML = storyEnding(ch.title, 'mask', [['retry-combo', '重战组合 QTE'], ['retry-think', '回到寒廊决断'], ['restart', '从头重玩']]);
         const stat = document.createElement('p');
         stat.className = 'mask-end-stat';
-        stat.textContent = '白面死斗连击命中 ' + hits + ' / ' + QTE_SETS.duel.length + (journey.ambushHit ? ' · 偷袭已化解' : '');
+        stat.textContent = '白面激斗连击命中 ' + hits + ' / ' + DUEL_QTES.length + (journey.stalkHit ? ' · 背袭已反杀' : '');
         const inner = endWrap.querySelector('.story-ending') || endWrap;
         inner.querySelector('h2')?.after(stat);
         ui.replaceChildren(inner);
-      } else if (!replay && !nodeReview && id === 'think' && choiceShown) {
+      } else if (!replay && !nodeReview && id === 'confront' && choiceShown) {
         renderThinkChoices();
       } else {
         const sub = document.createElement('p');
@@ -576,33 +584,16 @@
       updateRail();
     }
 
-    function loadClip(id, offset = 0) {
-      clearQte();
-      const ch = CHAPTERS[id];
-      const srcPath = asset(ch.src, 'mp4');
-      seekTarget = ch.start + Math.max(0, Math.min(chapterDur(id) - 0.04, offset));
-      video.poster = asset(ch.poster, 'jpg');
-      if (currentSrc === srcPath && video.readyState >= 2) {
-        loaded = true;
-        if (Math.abs(video.currentTime - seekTarget) > 0.14) video.currentTime = seekTarget;
-        renderUI();
-        syncVideo();
-      } else {
-        loaded = false;
-        currentSrc = srcPath;
-        video.src = srcPath;
-        video.load();
-        renderUI();
-      }
-    }
-
-    function goChapter(id) {
+    /* Seamless chapter transition: NEVER re-seeks backward if staying on the same continuous video! */
+    function enterChapter(id, { seek = false } = {}) {
       clearQte();
       replay = '';
-      nodeReview = '';
+      nodeReview = false;
       paused = false;
       choiceShown = false;
       triggeredQte.clear();
+      const prevVid = activeVidNum;
+      const ch = CHAPTERS[id];
       journey.id = id;
       journey.phase = 'film';
       journey.time = 0;
@@ -610,54 +601,59 @@
       if (!journey.path.includes(id)) journey.path.push(id);
       journey.seen[id] = journey.seen[id] || 0;
       store();
-      loadClip(id, 0);
+
+      const sameVideoContinuous = !seek && prevVid === ch.vid && activeVideo().currentTime >= ch.start - 0.5 && activeVideo().currentTime < ch.end - 0.3;
+      if (!sameVideoContinuous) {
+        switchBuffer(ch.vid, ch.start, true);
+      }
+      renderUI();
+      syncVideo();
     }
 
-    function startNodeReview(nodeId) {
+    /* Single unified Hexagon Game Node review: replays the entire QTE combo smoothly! */
+    function startComboReview() {
       clearQte();
-      nodeReview = nodeId;
+      nodeReview = true;
       paused = false;
       choiceShown = false;
       triggeredQte.clear();
       reviewResults = [];
-      if (nodeId === 'mask-ambush-qte') { replay = 'ambush'; loadClip('ambush', 0); }
-      else if (nodeId === 'mask-stalk-qte') { replay = 'stalk'; loadClip('stalk', 0); }
-      else { replay = 'duel'; loadClip('duel', 0); }
+      const startFromStalk = journey.path.includes('stalk');
+      replay = startFromStalk ? 'stalk' : 'duel';
+      const ch = CHAPTERS[replay];
+      switchBuffer(ch.vid, ch.start, true);
+      renderUI();
+      syncVideo();
     }
 
     function resumeJourney() {
       clearQte();
       replay = '';
-      nodeReview = '';
+      nodeReview = false;
       paused = false;
       choiceShown = false;
       triggeredQte.clear();
-      loadClip(journey.id, journey.phase === 'end' ? chapterDur(journey.id) - 0.08 : journey.time);
+      const ch = CHAPTERS[journey.id];
+      const off = journey.phase === 'end' ? chapterDur(journey.id) - 0.08 : journey.time;
+      switchBuffer(ch.vid, ch.start + off, true);
+      renderUI();
+      syncVideo();
     }
 
-    function checkQtes(t) {
-      if (activeQte) return;
-      const id = currentId();
-      const allowQte = !!nodeReview || !replay || (replay === 'ambush' && journey.ambushPlayed) || (replay === 'stalk' && journey.stalkPlayed) || (replay === 'duel' && journey.duelPlayed);
-      if (!allowQte) return;
-      const list = QTE_SETS[id];
-      if (!list) return;
-      for (let i = 0; i < list.length; i++) {
-        const key = id + ':' + i;
-        if (triggeredQte.has(key)) continue;
-        if (t >= list[i].at && t < list[i].at + 0.55) {
-          triggeredQte.add(key);
-          spawnQte(list[i], i, id, list.length);
-          break;
-        }
-      }
-    }
-
-    function onSegmentEnd() {
+    function handleSegmentEnd() {
       const id = currentId();
       if (nodeReview) {
-        const hits = nodeReview === 'mask-duel-qte' ? reviewResults.filter(Boolean).length : null;
-        window.Theater?.toast?.(hits != null ? ('死斗重玩完成 · 命中 ' + hits + ' / ' + QTE_SETS.duel.length) : '游戏节点体验完成 · 已回当前进度');
+        if (id === 'stalk') {
+          // Seamlessly flow from back-ambush QTE straight into the 6-hit duel QTE with 0ms cut!
+          replay = 'duel';
+          triggeredQte.clear();
+          switchBuffer(2, 0, true);
+          renderUI();
+          syncVideo();
+          return;
+        }
+        const hits = reviewResults.filter(Boolean).length;
+        window.Theater?.toast?.('组合 QTE 重玩完成 · 命中 ' + hits + ' / ' + DUEL_QTES.length);
         resumeJourney();
         return;
       }
@@ -665,75 +661,110 @@
         const idx = journey.path.lastIndexOf(replay);
         const nxt = idx >= 0 ? journey.path[idx + 1] : null;
         if (!nxt || nxt === journey.id) { resumeJourney(); return; }
+        const prevVid = CHAPTERS[replay].vid;
         replay = nxt;
         triggeredQte.clear();
-        loadClip(nxt, 0);
+        const ch = CHAPTERS[nxt];
+        if (prevVid !== ch.vid) switchBuffer(ch.vid, ch.start, true);
+        renderUI();
+        syncVideo();
         return;
       }
+
       journey.seen[id] = chapterDur(id);
       journey.time = chapterDur(id);
-      if (id === 'confront') { goChapter('ambush'); return; }
-      if (id === 'ambush') { journey.ambushPlayed = true; goChapter('think'); return; }
-      if (id === 'think') {
-        // Never freeze! Smoothly loop the real 10s breathing close-up while player ponders branch choice!
-        video.currentTime = CHAPTERS.think.start + 0.35;
+      if (id === 'confront') {
+        // Player still pondering branch during protagonist close-up: keep breathing close-up alive smoothly!
+        v1.currentTime = 6.45;
         if (!choiceShown) renderThinkChoices();
-        video.play().catch(() => {});
+        v1.play().catch(() => {});
         return;
       }
-      if (id === 'stalk') { journey.stalkPlayed = true; goChapter('duel'); return; }
+      if (id === 'stalk') {
+        journey.comboPlayed = true;
+        enterChapter('duel', { seek: true }); // 0ms instant switch to preloaded act2.mp4!
+        return;
+      }
       if (id === 'duel') {
-        journey.duelPlayed = true;
+        journey.comboPlayed = true;
         const hits = journey.duelResults.filter(Boolean).length;
         const endId = hits >= 4 ? 'victory' : 'scarred';
         journey.outcome = endId;
-        goChapter(endId);
+        // Seamless continuous flow on v2 from 26.80s -> 30.04s — ZERO seek, ZERO repeat!
+        enterChapter(endId, { seek: false });
         return;
       }
       journey.phase = 'end';
       store();
-      video.pause();
+      activeVideo().pause();
       renderUI();
     }
 
-    listen(video, 'loadedmetadata', () => {
-      if (Math.abs(video.currentTime - seekTarget) > 0.08) video.currentTime = seekTarget;
-    });
-    listen(video, 'loadeddata', () => {
-      loaded = true;
-      if (Math.abs(video.currentTime - seekTarget) > 0.12) video.currentTime = seekTarget;
-      transport.update();
-      updateRail();
-      syncVideo();
-    });
-    listen(video, 'timeupdate', () => {
-      if (!loaded) return;
+    /* 60fps monotonic frame clock for pinpoint QTE spawns and zero-repeat continuity */
+    function frameTick() {
+      loopRaf = requestAnimationFrame(frameTick);
+      const v = activeVideo();
+      if (!v || v.readyState < 2 || document.hidden) return;
       const id = currentId();
       const ch = CHAPTERS[id];
-      const t = video.currentTime;
+      const t = v.currentTime;
       const loc = Math.max(0, t - ch.start);
 
-      // Show live breathing branch choices smoothly 1.2s into protagonist's thinking close-up!
-      if (!replay && !nodeReview && id === 'think' && !choiceShown && loc >= 1.2) {
-        renderThinkChoices();
+      // Update confront subtitle naturally as act1 plays continuously (0-6s confront -> 6-16.8s think close-up)
+      if (!replay && !nodeReview && id === 'confront') {
+        if (!choiceShown && t >= 7.1) {
+          renderThinkChoices();
+        } else if (!choiceShown && t >= 5.1) {
+          const sub = ui.querySelector('.mask-sub');
+          if (sub && sub.textContent !== '白袖旋身退入暗影，呼吸未定。') sub.textContent = '白袖旋身退入暗影，呼吸未定。';
+        }
       }
-      checkQtes(t);
+
+      // Trigger QTEs strictly forward — NEVER repeats!
+      if (!activeQte && !paused && !held) {
+        const allowQte = nodeReview || !replay || (replay === 'stalk' || replay === 'duel');
+        const list = allowQte ? (id === 'stalk' ? STALK_QTE : id === 'duel' ? DUEL_QTES : null) : null;
+        if (list) {
+          for (let i = 0; i < list.length; i++) {
+            const key = id + ':' + i;
+            if (triggeredQte.has(key)) continue;
+            if (t >= list[i].at && t < list[i].at + 0.45) {
+              triggeredQte.add(key);
+              spawnQte(list[i], i, id, list.length);
+              break;
+            }
+          }
+        }
+      }
 
       if (!replay && !nodeReview && journey.phase === 'film') {
         journey.time = Math.min(chapterDur(id), loc);
         journey.seen[id] = Math.max(journey.seen[id] || 0, journey.time);
         if (Date.now() - lastWrite > 700) { lastWrite = Date.now(); store(); }
       }
-      if (t >= ch.end - 0.06) {
-        onSegmentEnd();
+      if (t >= ch.end - 0.05) {
+        handleSegmentEnd();
         return;
       }
       updateRail();
-    });
-    listen(video, 'ended', onSegmentEnd);
-    listen(document, 'visibilitychange', () => { syncVideo(); store(); });
+    }
 
-    // Spacebar / Enter shortcut for desktop QTE players
+    for (const [num, vid] of [[1, v1], [2, v2]]) {
+      listen(vid, 'loadedmetadata', () => {
+        if (pendingSeek[num] != null) {
+          vid.currentTime = pendingSeek[num];
+          pendingSeek[num] = null;
+        }
+      });
+      listen(vid, 'canplay', () => {
+        if (num === activeVidNum) syncVideo();
+      });
+      listen(vid, 'ended', () => {
+        if (num === activeVidNum) handleSegmentEnd();
+      });
+    }
+
+    listen(document, 'visibilitychange', () => { syncVideo(); store(); });
     listen(window, 'keydown', e => {
       if (activeQte && (e.code === 'Space' || e.key === 'Enter')) {
         e.preventDefault();
@@ -753,11 +784,13 @@
       settingsEl.open = false;
       journey = fresh();
       replay = '';
-      nodeReview = '';
+      nodeReview = false;
       choiceShown = false;
       triggeredQte.clear();
       store();
-      loadClip('confront', 0);
+      switchBuffer(1, 0, true);
+      renderUI();
+      syncVideo();
       window.Theater?.toast?.('已重置《假面破局》进度');
     });
 
@@ -765,28 +798,38 @@
       const act = e.target.closest('button')?.dataset.maskAct || e.target.closest('button')?.dataset.mask;
       if (!act) return;
       if (act === 'stalk') {
-        journey.seen.think = chapterDur('think');
-        journey.focusBuff = false;
-        goChapter('stalk');
+        journey.seen.confront = chapterDur('confront');
+        journey.branch = 'stalk';
+        // Continuous forward jump into the stalking tail (16.85s) — NEVER repeats earlier frames!
+        enterChapter('stalk', { seek: v1.currentTime < 16.4 });
       } else if (act === 'strike') {
-        journey.seen.think = chapterDur('think');
-        journey.focusBuff = false;
-        goChapter('duel');
+        journey.seen.confront = chapterDur('confront');
+        journey.branch = 'strike';
+        enterChapter('duel', { seek: true });
       } else if (act === 'feint') {
-        journey.seen.think = chapterDur('think');
-        journey.focusBuff = true;
+        journey.seen.confront = chapterDur('confront');
+        journey.branch = 'feint';
         window.Theater?.toast?.('洞察破绽 · QTE 贴合窗口扩大');
-        goChapter('duel');
-      } else if (act === 'retry-duel') {
-        journey.path = journey.path.filter(k => k !== 'victory' && k !== 'scarred');
-        goChapter('duel');
+        enterChapter('duel', { seek: true });
+      } else if (act === 'retry-combo') {
+        startComboReview();
       } else if (act === 'retry-think') {
-        journey.path = ['confront', 'ambush', 'think'];
-        goChapter('think');
+        journey.path = ['confront'];
+        journey.id = 'confront';
+        journey.phase = 'film';
+        journey.time = 6.5;
+        choiceShown = false;
+        triggeredQte.clear();
+        store();
+        switchBuffer(1, 6.5, true);
+        renderUI();
+        syncVideo();
       } else if (act === 'restart') {
         journey = fresh();
         store();
-        goChapter('confront');
+        switchBuffer(1, 0, true);
+        renderUI();
+        syncVideo();
       }
     });
 
@@ -794,16 +837,24 @@
       store();
       clearQte();
       cancelAnimationFrame(fxRaf);
+      cancelAnimationFrame(loopRaf);
       abort.abort();
       transport.destroy();
       rail.destroy();
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
+      for (const v of [v1, v2]) {
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      }
       root.replaceChildren();
     };
 
-    loadClip(journey.id, journey.phase === 'end' ? chapterDur(journey.id) - 0.08 : journey.time);
+    const startCh = CHAPTERS[journey.id];
+    const startOff = journey.phase === 'end' ? chapterDur(journey.id) - 0.08 : journey.time;
+    switchBuffer(startCh.vid, startCh.start + startOff, true);
+    renderUI();
+    syncVideo();
+    loopRaf = requestAnimationFrame(frameTick);
   }
 
   function leave() {
