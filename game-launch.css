@@ -1,0 +1,363 @@
+/* =========================================================================
+ * Gamified 4-Second Cinema Launch Screen (Portrait & Landscape Adaptive)
+ * ========================================================================= */
+.game-launch {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  background: #06050a;
+  color: #fff6ea;
+  container-type: size;
+  user-select: none;
+  font-family: var(--ui-font, "OPPO Sans 4.0", "Noto Sans SC", system-ui, sans-serif);
+  animation: gl-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.game-launch.is-finishing {
+  animation: gl-finish-flash 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes gl-enter {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes gl-finish-flash {
+  0%   { opacity: 1; filter: brightness(1); transform: scale(1); }
+  45%  { opacity: 1; filter: brightness(1.45); transform: scale(1.03); }
+  100% { opacity: 0; filter: brightness(1.8); transform: scale(1.08); }
+}
+
+/* Dual-illustration full-bleed stage with living gentle push-in toward TV */
+.gl-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.gl-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+  transform-origin: 50% 45%;
+  animation: gl-push-in 4.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  will-change: transform;
+}
+.gl-art-land { display: none; }
+.gl-art-port { display: block; }
+@container (min-aspect-ratio: 1/1) {
+  .gl-art-port { display: none; }
+  .gl-art-land { display: block; }
+}
+@keyframes gl-push-in {
+  0%   { transform: scale(1.0); }
+  100% { transform: scale(1.065); }
+}
+
+/* Warm pulsing amber-crimson CRT screen aura + neon room vignette */
+.gl-tv-bloom {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 56vmin;
+  height: 44vmin;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 162, 54, 0.34) 0%, rgba(255, 92, 34, 0.16) 44%, transparent 74%);
+  mix-blend-mode: screen;
+  animation: gl-tv-flicker 2.2s ease-in-out infinite;
+}
+@keyframes gl-tv-flicker {
+  0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.98); }
+  25%      { opacity: 0.96; transform: translate(-50%, -50%) scale(1.04); }
+  52%      { opacity: 0.78; transform: translate(-50%, -50%) scale(1.00); }
+  76%      { opacity: 1.00; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+.gl-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6, 5, 12, 0.54) 0%, transparent 22%, transparent 62%, rgba(5, 4, 9, 0.88) 92%, rgba(4, 3, 7, 0.96) 100%),
+    radial-gradient(ellipse 84% 72% at 50% 45%, transparent 52%, rgba(4, 4, 10, 0.52) 100%);
+}
+
+/* Floating warm ember & dust particles canvas */
+.gl-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Live holographic CRT boot branding aligned inside the glowing orange TV screen */
+.gl-crt-holo {
+  position: absolute;
+  left: 50%;
+  top: 44.8%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 16px;
+  pointer-events: none;
+  text-align: center;
+  animation: gl-crt-boot 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+@keyframes gl-crt-boot {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scaleX(0.18) scaleY(0.06); filter: brightness(2.6); }
+  45%  { opacity: 1; transform: translate(-50%, -50%) scaleX(1.08) scaleY(0.24); filter: brightness(1.8); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: brightness(1); }
+}
+.gl-crt-scanlines {
+  position: absolute;
+  inset: -12px -22px;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 1px, transparent 1px, transparent 3.5px);
+  border-radius: 16px;
+  pointer-events: none;
+  animation: gl-scan-drift 6s linear infinite;
+}
+@keyframes gl-scan-drift {
+  from { background-position: 0 0; }
+  to   { background-position: 0 28px; }
+}
+.gl-brand-row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.gl-emblem {
+  width: 26px;
+  height: 26px;
+  color: #fffef6;
+  filter: drop-shadow(0 0 10px rgba(255, 245, 200, 0.92)) drop-shadow(0 2px 6px rgba(120, 24, 6, 0.55));
+  animation: gl-emblem-float 2.6s ease-in-out infinite;
+}
+@keyframes gl-emblem-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-2.5px) scale(1.06); }
+}
+.gl-brand-name {
+  font: 800 clamp(17px, 4.4cqw, 25px)/1.1 var(--ui-font);
+  letter-spacing: 0.08em;
+  color: #fffef5;
+  text-shadow: 0 0 14px rgba(255, 244, 198, 0.95), 0 2px 10px rgba(132, 26, 6, 0.65);
+}
+.gl-work-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(68, 14, 6, 0.34);
+  border: 1px solid rgba(255, 240, 200, 0.38);
+  font: 600 clamp(11px, 2.7cqw, 13px)/1.3 var(--ui-font);
+  letter-spacing: 0.1em;
+  color: #fff9e6;
+  text-shadow: 0 1px 4px rgba(90, 14, 4, 0.7);
+}
+.gl-work-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fef08a;
+  box-shadow: 0 0 8px #fef08a;
+  animation: gl-rec-blink 1.05s ease-in-out infinite;
+}
+@keyframes gl-rec-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.28; }
+}
+
+@container (min-aspect-ratio: 1/1) {
+  .gl-crt-holo { top: 44.5%; gap: 7px; }
+  .gl-emblem { width: 32px; height: 32px; }
+  .gl-brand-name { font-size: clamp(20px, 3.2cqw, 30px); }
+  .gl-work-pill { font-size: clamp(11px, 1.6cqw, 13px); padding: 4px 12px; }
+}
+
+/* Top-left clean bare back chevron matching reference */
+.gl-back {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 10, 18, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  cursor: pointer;
+}
+.gl-back svg { width: 22px; height: 22px; }
+
+/* =========================================================================
+ * Gamified 4-Second Console Progress Console (Portrait & Landscape Adaptive)
+ * ========================================================================= */
+.gl-hud {
+  position: absolute;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(88%, 364px);
+  display: grid;
+  gap: 10px;
+}
+@container (min-aspect-ratio: 1/1) {
+  .gl-hud {
+    width: min(74%, 640px);
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+}
+
+.gl-hud-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 500 13.5px/1.3 var(--ui-font);
+  letter-spacing: 0.03em;
+  color: rgba(255, 244, 232, 0.90);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+}
+.gl-status em { font-style: normal; }
+.gl-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fb923c;
+  box-shadow: 0 0 10px rgba(251, 146, 60, 0.95);
+  animation: gl-rec-blink 0.9s ease-in-out infinite;
+}
+.gl-pct {
+  font: 700 17px/1 ui-monospace, "SF Mono", "DIN Alternate", var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #fff6d8;
+  text-shadow: 0 0 12px rgba(251, 146, 60, 0.72), 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+/* Designed multi-layer console gauge track */
+.gl-track-shell {
+  position: relative;
+  padding: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.72), 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+.gl-track {
+  position: relative;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(14, 11, 18, 0.88);
+  overflow: visible;
+}
+/* Subtle cinema/console micro tick notches */
+.gl-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1px), rgba(255, 255, 255, 0.10) calc(10% - 1px), rgba(255, 255, 255, 0.10) 10%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Molten crimson-amber-gold glowing energy fill with racing light sweep */
+.gl-fill {
+  position: relative;
+  height: 100%;
+  width: var(--gl-pct, 0%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #991b1b 0%, #ea3829 36%, #f97316 74%, #fde68a 100%);
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.78), 0 0 26px rgba(234, 56, 41, 0.42);
+  overflow: hidden;
+  will-change: width;
+}
+.gl-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.55) 50%, transparent 78%);
+  background-size: 200% 100%;
+  animation: gl-shimmer 1.15s linear infinite;
+}
+@keyframes gl-shimmer {
+  from { background-position: 150% 0; }
+  to   { background-position: -150% 0; }
+}
+
+/* Bright glowing diamond energy head leading the fill */
+.gl-head {
+  position: absolute;
+  top: 50%;
+  left: var(--gl-pct, 0%);
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 3px;
+  background: #fffdf0;
+  border: 1.5px solid #fb923c;
+  box-shadow: 0 0 12px #fef08a, 0 0 22px rgba(249, 115, 22, 0.95);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* 4 milestone checkpoint pips beneath the track */
+.gl-milestones {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+.gl-milestones span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 10.5px/1.2 var(--ui-font);
+  letter-spacing: 0.06em;
+  color: rgba(255, 240, 225, 0.34);
+  transition: color 0.24s ease, text-shadow 0.24s ease;
+}
+.gl-milestones span::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.24s ease, box-shadow 0.24s ease;
+}
+.gl-milestones span.lit {
+  color: rgba(255, 242, 206, 0.88);
+  text-shadow: 0 0 8px rgba(251, 146, 60, 0.55);
+}
+.gl-milestones span.lit::before {
+  background: #fde68a;
+  box-shadow: 0 0 8px #fb923c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-art, .gl-tv-bloom, .gl-emblem, .gl-fill::after, .gl-crt-scanlines { animation: none; }
+}
