@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const titles={
-    mask:{en:'Mask Protocol',accent:'#eaf696',key:'tm:mask:journey:2',song:'寒廊断锋',credit:'原创武侠动作实时 QTE 互动影游 · 天马互动剧场',stills:[
-      ['confront','寒廊决断','冷光尽头，白面人挡住出口；息间思索定下破局之策。'],['stalk','背影杀机','白影自暗处悄然逼近身后。'],['duel','白面激斗','六段进攻落点连环双环贴合 QTE 激战。'],['victory','假面碎裂','面具坠地，寒廊重归沉寂。'],['scarred','险境脱身','攻势虽险，仍强行击退强敌。']]},
+    mask:{en:'Mask Protocol',accent:'#eaf696',key:'tm:mask:journey:3',song:'寒廊断锋',credit:'原创动作实时 QTE 互动影游 · 天马互动剧场',stills:[
+      ['confront','寒廊决断','七号地下中继站失联，冷光尽头白面首领拦住去路。'],['ally','西仓突围','搭档林岚在蓝光仓库以一敌多，为你牵制伏兵。'],['stalk','背影杀机','白影自暗处悄然逼近身后。'],['duel','白面激斗','六段进攻落点连环双环贴合 QTE 激战。'],['ally-end','双刃破晓','林岚击倒重甲白面，你们在寒光中顺利汇合。'],['victory','幕后真容','假面碎裂，芯片背后的编号浮出水面。'],['finisher','孤廊封存','闸门落下，秘密被永远锁在七号站。']]},
     relay:{en:'Ember Relay',accent:'#f2b878',key:'tm:relay:journey:1',song:'渡口频率',credit:'影片取自 Tears of Steel · Blender Foundation（CC BY 3.0），重新剪辑并加入互动。',stills:[
       ['arrival','封锁线','最后一班渡船仍然停在河心。'],['roof','天台阵列','浮空中继围绕天线排列。'],['vault','地下机房','监听器等待第二组载波。'],['beacon','广播台','同一条频段连接着两岸。'],['sync','密钥交接','终端上的提示随镜头亮起。'],['archive','城市记忆','档案已经穿过封锁线。'],['dawn','渡口的光','一长两短，是渡船靠岸的信号。'],['dark','静默地带','风暴淹没了最后一次应答。']]},
     sintel:{en:'Sintel',accent:'#eed9a3',key:'tm:snow:journey:3',song:'雪脊的风',credit:'影片取自 Sintel · Blender Foundation（CC BY 3.0），重新剪辑并加入互动。',stills:[

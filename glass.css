@@ -55,13 +55,13 @@
 }
 
 /* Preserve dark-red glass choice styling across short dramas and games */
-#app :is(#player #act, .relay-story-choices, .ending-choices) .choice {
-  background: linear-gradient(90deg, rgba(84, 20, 24, 0.56) 0%, rgba(32, 12, 16, 0.44) 65%, rgba(16, 8, 12, 0.42) 100%);
+#app :is(#player #act, .relay-story-choices, .mask-choices, .ending-choices) .choice {
+  background: linear-gradient(90deg, rgba(84, 20, 24, 0.72) 0%, rgba(32, 12, 16, 0.64) 65%, rgba(16, 8, 12, 0.62) 100%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
 }
-#app :is(#player #act, .relay-story-choices, .ending-choices) .choice .ch-bg {
-  background: rgba(29, 13, 16, 0.21);
+#app :is(#player #act, .relay-story-choices, .mask-choices, .ending-choices) .choice .ch-bg {
+  background: rgba(29, 13, 16, 0.34);
 }
 
 #app[data-mode=viewer] #player #act:not([hidden]) {
