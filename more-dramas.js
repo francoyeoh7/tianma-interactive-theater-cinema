@@ -77,15 +77,42 @@ neighbor~wing~2~1~借给下一场~把灯交给少年剧社~孩子们把灯装进
       ['open','',0,1,ep,'',first,last,ask],['pathA','open',1,2,a,a,endA,'天色渐亮。','','晨光'],['pathB','open',1,3,b,b,endB,'故事在这里留下了回声。','','回声']
     ].map(r=>r.join('~')).join(String.fromCharCode(10)))];
   }
-  // Retain the original opening and ending IDs for previously saved episodes.
-  window.DramaStories.deadcity=[episode('孤楼死局：封城 72 小时','天台的灯',['停电','两路呼叫','失联楼层','手写名册','最后回音','天亮之前'],
-    `open~~0~1~天台的灯~~封城第七十二个小时，整栋楼的收音机同时响了。~楼上有人在用手电打信号。~先回应谁？
-roof~open~1~2~对面天台~对面的天台~女孩举起手电。街对面闪了两下，又闪一下。~手电光停在四楼，那里一直没人应门。
-radio~open~1~3~街口电台~街口的电台~电台里有人反复报同一个门牌。~她贴近扬声器，听清了：四楼西户。
-landing~roof,radio~2~1~失联楼层~~四楼门缝里夹着一页点名册。一行名字被人圈了起来。~楼梯间响起了脚步，只有一个人。
-ledger~landing~3~2~名单的背面~~来人认得那行字。圈里的老人每天都要靠电梯下楼。~她翻过纸，看见背面画着一条通往天台的路线。
-call~ledger~4~3~最后回音~~电池只够再发一次信号。天台等着引路，电台等着名单。~女孩按住开关。~把最后一次信号发给谁？
-pathA~call~5~2~对面的天台~为天台亮灯~窗边的灯依次亮起，一条光路一直通向楼顶。~最后一队人走上了天台。~~晨光
-pathB~call~5~3~街口的电台~向电台报平安~她把名字一个一个念完，扬声器里响起久违的回答。~天亮后，所有门牌旁都添了一个小勾。~~回声`)];
+  function longEpisode(title, episodeTitle, chapters, source) {
+    const nodes = {}, children = {}, order = [], endings = [];
+    for (const row of source.trim().split(String.fromCharCode(10))) {
+      const [id, parent, ch, cg, label, edge, l1, l2, l3, question, tag] = row.trim().split('~');
+      const chapter = Number(ch), parents = parent ? parent.split(',') : [];
+      const lines = [l1, l2, l3].filter(Boolean).map((value, i) => {
+        const split = value.indexOf('：');
+        return split < 0 ? { who: '', text: value, at: 3.4 * i } : { who: value.slice(0, split), text: value.slice(split + 1), at: 3.4 * i };
+      });
+      const dur = lines.length * 3.4;
+      nodes[id] = { id, parent: parents[0], parents, ch: chapter, col: chapter, cg: Number(cg), title: label, label, edge, memo: edge, lines, dur, scenes: [{ k: 'platform' }], ask: question ? { q: question } : null, end: !!tag, tag };
+      order.push(id);
+      for (const p of parents) (children[p] ||= []).push(id);
+      if (tag) endings.push(id);
+    }
+    return { title, episodeTitle, nodes, children, order, endings, chapters, chap: id => chapters[nodes[id].ch], lineIdx: (id, t) => Math.min(nodes[id].lines.length - 1, Math.floor(t / 3.4)) };
+  }
+  // Flagship #1 interactive short-drama demo: 6 chapters, 16 nodes, 4 branching decisions, 4 endings, 100% real moving CG clips.
+  window.DramaStories.deadcity = [longEpisode('孤楼死局：封城 72 小时', '天台的灯', ['停电', '两路信号', '失联楼层', '备用配电', '突围之夜', '天亮之前'],
+    `open~~0~1~封城七十二小时~~封城第七十二个小时，备用发电机彻底熄火。~整栋豪宅陷入漆黑，只剩手电筒划开走廊的雾气。~远处天台闪起摩斯光信号，街口电台同时传出杂音呼叫。~先回应哪一边？
+roof~open~1~2~对面天台~回应天台光信号~林晚举起强光手电，照向对面屋顶的求救信号。~对面连续闪烁三短一长，光束最后稳稳指在四楼西侧。~有人在楼内被锁住了，而且对面清楚楼里的布局。~
+radio~open~1~3~街口电台~接通街口电台~她拧紧调频旋钮，电流噪点里挤出一个沙哑的男声。~陌生人：别走正门电梯，四楼西户藏着整栋楼的门禁总钥。~话音未落，频道突然被一阵尖锐的金属刮擦声切断。~
+stair~roof~2~4~暗梯潜行~~消防通道的感应灯忽明忽暗，楼下传来沉重的拖曳声。~她贴着墙根快步跨上三楼转角，手电扫过敞开的配电箱。~四楼门缝里露出一截沾灰的红色门禁绳。~
+corridor~radio~2~5~西户回廊~~西侧回廊弥漫着铁锈与雨水的冷味，安全门虚掩着半寸。~玻璃倒影里，走廊尽头似乎有一道白影一闪而过。~她屏住呼吸摸到四楼西户门前。~
+landing~stair,corridor~2~6~四楼西户~~四楼门缝里夹着一页被雨水浸皱的手写名册，一行名字被红笔重重圈出。~屋里突然传出木椅挪动的闷响，紧接着脚步逼近门后。~门锁轻轻咔哒响了一声，里面的人正在拧把手。~门开了，你怎么应对？
+hide~landing~3~7~暗室屏息~闪身躲进暗角~她迅速关掉手电退进储物柜阴影，透过百叶缝死死盯着门外。~出来的不是感染者，而是失联三天的物业老周。~老周手里攥着配电室钥匙，低声朝走廊喊着她的名字。~
+openDoor~landing~3~8~正面对峙~推门正面探查~她反手举起手电照亮来人双眼，对方立刻高举双手后退半步。~老周：是我！别开灯，底下三层已经失守，只有配电室能通屋顶。~他把一叠写满楼层密码的旧名册塞进她掌心。~
+ledger~hide,openDoor~3~9~名册背面~~摊开手写名册的背面，密密麻麻标着整栋楼的暗门与应急电路图。~老周：备用蓄电池只够撑最后十分钟，顶楼和街口只能救一边。~远处楼道钢门猛烈震动，尸潮正在顺着主梯向上涌来。~
+power~ledger~4~10~备用配电室~~配电室红灯频闪，两条主闸分别通往顶楼货梯与大功率救援电台。~老周按住断路器大喊：电流负荷太高，合上其中一条另一条就会烧毁！~门外钢栓已经发出刺耳的弯曲声。~仅剩一份电力，合哪条闸？
+elevator~power~4~11~重启货梯~合闸重启货梯~货梯电机轰鸣着从地下冲上四楼，轿厢灯撕裂了浓黑的井道。~老周把名册揣进怀里：先带顶楼困住的人撤出去！~金属门轰然洞开，冷风灌进走廊。~
+signal~power~4~12~加压电台~合闸加压电台~救援电台指示灯瞬间飙至满格，求救频段穿透整个封锁区。~电台：收到四楼坐标，三分钟内直升机低空掠过天台，准备亮灯！~与此同时，走廊尽头的防火门彻底崩开。~
+siege~elevator,signal~4~13~尸潮逼近~~黑压压的身影冲破防线涌进回廊，应急灯在剧烈震颤中碎裂。~林晚与老周借着货梯通道与暗门一路向屋顶狂奔。~冲上顶楼天台的瞬间，冰冷的暴雨砸在两人脸上。~
+call~siege~5~14~最后三分钟~~天台探照灯只剩最后一格电量，远处直升机的轰鸣声越来越近。~楼下街口同样亮起两盏求救车灯，而地下应急暗道的铁盖就在脚边。~暴雨中，风声几乎吞没了一切呼喊。~最后三分钟，把生机留给谁？
+pathA~call~5~15~天台晨光~点亮天台引航灯~探照灯刺破浓云直指夜空，直升机迅速压低机身降下救援索。~最后一队被困住户顺着光路登上屋顶，天边透出第一缕晨光。~林晚回头望向熄灯的孤楼，终于松开了发抖的拳头。~~天台破晓
+pathB~call~5~19~街口回声~向街口电台指路~她把最后一格电量全数切给大功率电台，逐字报出安全撤离路线。~街口车灯齐闪三下回应，救援车队冲开路障驶向旧城广场。~黎明落下时，名册上的每一个名字旁都添了平安记号。~~电台回声
+pathC~call~5~13~地下突围~撬开暗道突围~林晚掀开锈蚀的暗道铁盖，护送幸存者沿着地下管廊强行杀出封锁线。~穿过最后一道通风闸门时，远处的救援车灯划破了黎明前的浓雾。~所有人都活了下来，身后封城七十二小时的噩梦终于落幕。~~突围生还
+pathD~call~5~20~独守灯塔~留守天台断后~她锁死天台铁门引开楼下尸潮，让老周带着名册与住户顺利登机。~直升机缓缓拉升，暴雨中只剩她孤身站在高楼边缘的探照灯旁。~电台里传来哽咽的呼唤：撑住，天亮前我们一定回来接你。~~孤楼长明`)];
   Object.assign(window.DramaStories, {archive, island, dawn});
 })();

@@ -526,30 +526,32 @@
   pointer-events: auto;
 }
 .s5-speed-pill {
-  min-width: 82px;
+  min-width: 138px;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.20);
+  background: rgba(255, 37, 37, 0.18);
+  border: 1px solid rgba(255, 110, 110, 0.34);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
   font: 500 15px/22px var(--ui-font);
   color: #fff;
   white-space: nowrap;
-  transition: background 0.2s ease, border-color 0.2s ease, min-width 0.22s ease;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.s5-speed-pill svg { width: 16px; height: 16px; flex: none; }
-.s5-speed-pill.is-fast {
-  min-width: 138px;
-  background: rgba(255, 37, 37, 0.18);
-  border-color: rgba(255, 110, 110, 0.34);
+.s5-speed-pill svg { width: 16px; height: 16px; flex: none; color: #ff3b3b; }
+#app[data-mode=viewer]:is(.lping, .fast) .s5-speed-pill {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
 }
-.s5-speed-pill.is-fast svg { color: #ff3b3b; }
 
 #player #top #btnShow {
   width: 40px;
@@ -826,3 +828,357 @@ video.lh-breathing,
   font: 400 15px/22px var(--ui-font);
   text-shadow: none;
 }
+
+/* =========================================================================
+ * 5. Bottom Tabs 2/3/4 Pure Black "敬请期待" Screens (Req 6)
+ * ========================================================================= */
+#app[data-mode=feed] :is(#gamePreview, #discoverHome, #profileStage).coming-soon-page {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0 0 var(--dock);
+  background: #000000 !important;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.coming-soon-text {
+  margin: 0;
+  font: 500 17px/24px var(--ui-font);
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+/* =========================================================================
+ * 6. Interactive Cinema Game Detail Page — Exact Figma 60:5042 Spec (Req 7)
+ * ========================================================================= */
+#workDetail.game-dossier {
+  position: absolute;
+  inset: 0;
+  width: min(100%, 480px);
+  margin: 0 auto;
+  background: #000000;
+  color: #ffffff;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 0 calc(108px + env(safe-area-inset-bottom));
+}
+#workDetail.game-dossier .gd-hero {
+  position: relative;
+  width: 100%;
+  height: min(418px, 48dvh);
+  min-height: 320px;
+  overflow: hidden;
+  background: #08090d;
+}
+#workDetail.game-dossier .gd-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.32) 0%, transparent 26%, transparent 56%, rgba(0, 0, 0, 0.85) 88%, #000000 100%);
+}
+#workDetail.game-dossier .gd-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#workDetail.game-dossier .gd-top {
+  position: absolute;
+  top: calc(var(--safet) + 14px);
+  left: 18px;
+  right: 20px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#workDetail.game-dossier .gd-top .gd-back {
+  pointer-events: auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  color: #fff;
+}
+#workDetail.game-dossier .gd-top .gd-back svg { width: 22px; height: 22px; }
+#workDetail.game-dossier .gd-top .gd-share {
+  pointer-events: auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+}
+#workDetail.game-dossier .gd-top .gd-share svg { width: 24px; height: 24px; }
+
+/* Overlapping horizontal thumbnail strip (120x44 crimson active + 74x44 video thumbs with play icon) */
+#workDetail.game-dossier .gd-strip {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#workDetail.game-dossier .gd-strip::-webkit-scrollbar { display: none; }
+#workDetail.game-dossier .gd-thumb {
+  position: relative;
+  flex: 0 0 74px;
+  width: 74px;
+  height: 44px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: #141418;
+  transition: flex-basis 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+#workDetail.game-dossier .gd-thumb[aria-pressed=true] {
+  flex: 0 0 120px;
+  width: 120px;
+  border: 1.5px solid #ff323b;
+  box-shadow: 0 0 14px rgba(255, 50, 59, 0.48);
+}
+#workDetail.game-dossier .gd-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#workDetail.game-dossier .gd-thumb-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.26);
+  color: #ffffff;
+}
+#workDetail.game-dossier .gd-thumb-play svg { width: 18px; height: 18px; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7)); }
+#workDetail.game-dossier .gd-thumb[aria-pressed=true] .gd-thumb-play { display: none; }
+
+#workDetail.game-dossier .gd-body {
+  padding: 14px 0 0;
+  background: #000000;
+}
+#workDetail.game-dossier .gd-body h1 {
+  margin: 0;
+  padding: 0 18px;
+  font: 500 24px/36px var(--ui-font);
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+#workDetail.game-dossier .gd-badges {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 18px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#workDetail.game-dossier .gd-badges::-webkit-scrollbar { display: none; }
+#workDetail.game-dossier .gd-laurel {
+  flex: none;
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+  margin-right: 2px;
+}
+#workDetail.game-dossier .gd-pill-score,
+#workDetail.game-dossier .gd-pill-stat {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 40px;
+  white-space: nowrap;
+  font: 400 12.5px/16px var(--ui-font);
+}
+#workDetail.game-dossier .gd-pill-score {
+  background: rgba(154, 28, 34, 0.50);
+  color: #f3c4c4;
+}
+#workDetail.game-dossier .gd-pill-score b { color: #fff; font-weight: 600; }
+#workDetail.game-dossier .gd-pill-stat {
+  background: #232327;
+  color: rgba(255, 255, 255, 0.84);
+}
+#workDetail.game-dossier .gd-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  width: calc(100% - 36px);
+  margin: 14px 18px 0;
+  padding: 0;
+  text-align: left;
+  font: 400 15px/26px var(--ui-font);
+  color: rgba(255, 255, 255, 0.68);
+}
+#workDetail.game-dossier .gd-desc.expanded { -webkit-line-clamp: unset; }
+#workDetail.game-dossier .gd-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 18px 0;
+}
+#workDetail.game-dossier .gd-tags span {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  font: 400 13px/16px var(--ui-font);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+#workDetail.game-dossier .gd-reviews {
+  margin: 16px 6px 0;
+  padding: 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+#workDetail.game-dossier .gd-review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+#workDetail.game-dossier .gd-review-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+#workDetail.game-dossier .gd-review-title h2 {
+  margin: 0;
+  font: 400 18px/26px var(--ui-font);
+  color: #ffffff;
+}
+#workDetail.game-dossier .gd-review-title small {
+  font: 500 15px/26px var(--ui-font);
+  color: rgba(255, 255, 255, 0.54);
+}
+#workDetail.game-dossier .gd-write {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 400 15px/26px var(--ui-font);
+  color: rgba(255, 255, 255, 0.90);
+}
+#workDetail.game-dossier .gd-write svg { width: 15px; height: 15px; }
+#workDetail.game-dossier .gd-review-list { display: grid; gap: 18px; }
+#workDetail.game-dossier .gd-rev-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#workDetail.game-dossier .gd-rev-ava {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #f3a683, #cf6a87);
+  color: #1a1214;
+  font: 700 12px/1 var(--ui-font);
+}
+#workDetail.game-dossier .gd-rev-head b { font: 400 15px/16px var(--ui-font); color: rgba(255, 255, 255, 0.88); }
+#workDetail.game-dossier .gd-rev-like {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font: 600 14px/16px var(--ui-font);
+  color: rgba(255, 255, 255, 0.84);
+}
+#workDetail.game-dossier .gd-rev-like svg { width: 13px; height: 13px; opacity: 0.82; }
+#workDetail.game-dossier .gd-rev-card p {
+  margin: 0;
+  font: 400 15px/28px var(--ui-font);
+  color: rgba(255, 255, 255, 0.68);
+}
+
+#workDetail.game-dossier .gd-dock {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(100%, 480px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 11px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.88) 46%, #000000 100%);
+}
+#workDetail.game-dossier .gd-dock-pill {
+  width: 74px;
+  height: 56px;
+  flex: none;
+  border-radius: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  color: #ffffff;
+}
+#workDetail.game-dossier .gd-dock-pill svg { width: 20px; height: 20px; }
+#workDetail.game-dossier .gd-dock-pill small { font: 700 12px/16px var(--ui-font); }
+#workDetail.game-dossier .gd-dock-pill[aria-pressed=true] { color: #ff626d; }
+#workDetail.game-dossier .gd-dock-pill[aria-pressed=true] svg { fill: currentColor; }
+#workDetail.game-dossier .gd-dock .gd-start {
+  flex: 1;
+  height: 56px;
+  border-radius: 160px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #c6242a 0%, #831116 100%);
+  border: 1px solid rgba(255, 180, 180, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 24px rgba(130, 14, 20, 0.45);
+  color: #ffffff;
+  font: 600 18px/1 var(--ui-font);
+}
+#workDetail.game-dossier .gd-dock .gd-start svg { width: 20px; height: 20px; }
+

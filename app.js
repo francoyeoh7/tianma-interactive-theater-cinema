@@ -230,10 +230,26 @@
   }
   function goto(id, t, play, via) {
     window.LiveHold?.release(video);
+    const wasGate = main.mode === 'gate', prevNode = main.node;
     override = null; t = clamp(t, 0, N[id].dur); clearTimeout(chapTimer);
+    if (wasGate && (id !== prevNode || t < N[prevNode].dur - 0.15)) {
+      const r0 = route(), idxTarget = r0.indexOf(id), idxPrev = r0.indexOf(prevNode);
+      delete mem.choices[prevNode];
+      if (id === prevNode) {
+        mem.prog[prevNode] = t;
+      } else if (idxTarget >= 0 && idxPrev > idxTarget) {
+        for (let i = idxTarget + 1; i <= idxPrev; i++) {
+          const nid = r0[i];
+          delete mem.prog[nid];
+          delete mem.choices[nid];
+        }
+        mem.prog[id] = Math.min(mem.prog[id] || t, t);
+      }
+    }
     if (via && (N[id].parents || []).includes(via)) { mem.from[id] = via; mem.choices[via] = id; }
     chainOf(id).forEach((p, i, a) => { if (p !== id) markProg(p, N[p].dur); const nx = a[i + 1]; if (nx) { mem.from[nx] = p; mem.choices[p] = nx; } });
-    main.node = id; main.t = t; main.playing = play !== false; mediaSeek(t); markProg(id, t);
+    main.node = id; main.t = t; main.playing = play !== false; mediaSeek(t);
+    if (!(wasGate && id === prevNode && t < N[prevNode].dur - 0.15)) markProg(id, t);
     if (t >= N[id].dur - 1e-3) endNode(); else { setMode('watch'); if (t < .6) chapterCard(id); }
     showChrome(); layDirty = true; remember(); save();
   }
@@ -952,15 +968,14 @@
     commit();
   }
   const cap = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch (x) { } };
-  /* 底部进度线：只拖动 = 传统进度条（不展开剧情树）；先点一下 = 展开剧情树；抉择态（参考图2）下锁定不可拖动 */
-  railEl.onpointerdown = e => { if (main.mode === 'gate') return; railUntil = performance.now() + 2600; if (held()) return; cap(railEl, e); sc = { from: 'rail', sx: e.clientX, sy: e.clientY, moved: false }; };
+  /* 底部进度线：只拖动 = 传统进度条（不展开剧情树）；先点一下 = 展开剧情树；抉择态同样可唤起并拖动回退 */
+  railEl.onpointerdown = e => { railUntil = performance.now() + 2600; if (held()) return; cap(railEl, e); sc = { from: 'rail', sx: e.clientX, sy: e.clientY, moved: false }; };
   railEl.onpointermove = e => {
-    if (main.mode === 'gate' || !sc || sc.from !== 'rail') return;
+    if (!sc || sc.from !== 'rail') return;
     if (!sc.moved && Math.abs(e.clientX - sc.sx) > 6) {sc.windowStart=railGeom().start;sc.moved=true;openPeek(main.node,main.t,'rail');} if(sc.moved)sc.last=e;
     if (sc.moved) scrubRail(e);
   };
   railEl.onpointerup = e => {
-    if (main.mode === 'gate') { sc = null; return; }
     railUntil = performance.now() + 1150; if (!sc || sc.from !== 'rail') return;
     if (sc.moved) { endScrub(); return; }
     const still = Math.abs(e.clientY - sc.sy) < 12 && Math.abs(e.clientX - sc.sx) < 8; sc = null;
@@ -969,7 +984,7 @@
   railEl.onpointercancel = () => { if (sc && sc.moved) closePeek(); sc = null; };
   /* 剧情树：点任意节点 = 立即跳入播放，轴停留约 1.1s 后渐收方便反悔修正；抓指针或按住节点拖动 = 高亮聚焦精调预览，松手同样缓收 */
   panelC.onpointerdown = e => {
-    if(main.mode==='gate'||held())return;cap(panelC,e);const p=rel(e),hit = hitAt(p.x, p.y);
+    if(held())return;cap(panelC,e);const p=rel(e),hit = hitAt(p.x, p.y);
     if (!panelOpen) openPanel();
     sc = { from: 'panel', sx: e.clientX, sy: e.clientY, px: e.clientX, pt: performance.now(), v: 0, mode: '', hit, startY: p.y, last: e, lockId: null, lpTimer: 0 };
     flingV = 0;

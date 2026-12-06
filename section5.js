@@ -279,16 +279,11 @@
   if (btnMenu) btnMenu.innerHTML = ICONS.back;
 
   const topRight = el('div', 's5-top-right');
-  const speedBtn = el('button', 's5-speed-pill');
+  const speedBtn = el('button', 's5-speed-pill is-fast');
   speedBtn.id = 'viewerSpeed';
   speedBtn.type = 'button';
-  speedBtn.setAttribute('aria-label', '切换播放倍速');
-  speedBtn.innerHTML = ICONS.speed + '<span>1.0x</span>';
-  speedBtn.onclick = () => {
-    if (!window.Drama?.cycleSpeed) return;
-    window.Drama.cycleSpeed();
-    syncPlayerHud();
-  };
+  speedBtn.setAttribute('aria-label', '倍速状态');
+  speedBtn.innerHTML = ICONS.fast + '<span>2.0倍速播放中</span>';
   if (btnShow && topBar) {
     btnShow.innerHTML = ICONS.dots;
     topRight.append(speedBtn, btnShow);
@@ -306,16 +301,12 @@
 
   function syncPlayerHud() {
     if (app.dataset.mode !== 'viewer' || !window.Drama?.status) return;
-    const sp = window.Drama.getSpeed ? window.Drama.getSpeed() : { rate: 1, baseRate: 1, fast: false, fastRate: 2 };
+    const sp = window.Drama.getSpeed ? window.Drama.getSpeed() : { fast: false, fastRate: 2 };
     if (sp.fast) {
-      speedBtn.classList.add('is-fast');
-      speedBtn.innerHTML = ICONS.fast + '<span>' + Number(sp.fastRate || 2).toFixed(1) + '倍速播放中</span>';
-    } else {
-      speedBtn.classList.remove('is-fast');
-      const rTxt = Number(sp.baseRate || 1) === 1 ? '1.0x' : sp.baseRate + 'x';
-      if (speedBtn.dataset.r !== rTxt) {
-        speedBtn.dataset.r = rTxt;
-        speedBtn.innerHTML = ICONS.speed + '<span>' + rTxt + '</span>';
+      const txt = Number(sp.fastRate || 2).toFixed(1) + '倍速播放中';
+      if (speedBtn.dataset.r !== txt) {
+        speedBtn.dataset.r = txt;
+        speedBtn.innerHTML = ICONS.fast + '<span>' + txt + '</span>';
       }
     }
   }

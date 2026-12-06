@@ -413,10 +413,29 @@
     10: ['150,190,255', .12]
   };
   const cgIndex = node => node.cg || CG_MAP[node.id] || ((node.col || 0) % 10) + 1;
-  function media(workId,node){
-    if(window.FeaturedMedia?.[workId])return {k:cgIndex(node),...window.FeaturedMedia[workId]};
-    const k=cgIndex(node), stem=serials.has(workId)?'media/serials/'+workId+'-'+k:'media/'+workId+'-'+k;
-    return {k,src:stem+'.mp4',poster:serials.has(workId)?stem+'.jpg':CG_DIR+'cg-'+k+'s.jpg'};
+  const WORK_CG = {
+    deadcity:  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20],
+    metro:     [5, 9, 10, 11, 12, 16, 4, 6, 7, 8],
+    woods:     [17, 18, 6, 7, 4, 8, 15, 20],
+    archive:   [9, 10, 12, 16, 19, 6, 7],
+    island:    [15, 17, 18, 11, 2, 3, 20],
+    dawn:      [15, 12, 16, 19, 8, 4, 5],
+    quarry:    [4, 8, 6, 7],
+    detroit:   [9, 12, 10, 11],
+    wolf:      [16, 5, 13, 20],
+    walking:   [1, 14, 2, 13],
+    untildawn: [6, 7, 17, 18]
+  };
+  function media(workId, node) {
+    const raw = cgIndex(node);
+    const pool = WORK_CG[workId];
+    const idx = workId === 'deadcity' && raw >= 1 && raw <= 20
+      ? raw
+      : pool
+        ? pool[(Math.max(1, raw) - 1) % pool.length]
+        : ((Math.max(1, raw) - 1) % 20) + 1;
+    const stem = 'media/cg-drama/cg-' + idx;
+    return { k: idx, src: stem + '.mp4', poster: stem + '.jpg' };
   }
   function cgOf(node,workId){const {k,poster}=media(workId,node);let im=cgPool.get(poster);if(!im){im=new Image();im.decoding='async';im.src=poster;cgPool.set(poster,im);}return {im,k};}
   function artReady(node,workId){const im=cgOf(node,workId).im;return im.complete&&im.naturalWidth>0;}
