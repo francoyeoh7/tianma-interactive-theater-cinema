@@ -183,40 +183,126 @@
   function share(id){const u=new URL('./',location.href);u.searchParams.set('work',id);if(navigator.share){navigator.share({title:works[id].name+' · 天马互动剧场',url:u.href}).catch(()=>{});return;}if(navigator.clipboard){navigator.clipboard.writeText(u.href).then(()=>toast('作品链接已复制')).catch(()=>shareField(u));}else shareField(u);}
   function shareField(u){const b=sheet('分享作品链接');const input=el('input','share-field');input.readOnly=true;input.value=u.href;b.append(input);input.select();}
   function details(id){if(!works[id])return;closeSheet();if(mode!=='detail')detailReturn=mode==='viewer'?'viewer':'feed';detailId=id;mode='detail';sync();}
-  function renderGameDetail(stage,id) {
+  function gameClips(id){
     const w=works[id];
-    const stems=id==='mask'?['ally','confront','duel','ally-end']:id==='relay'?['arrival','roof','vault','beacon']:id==='sintel'?['hero','tracks','shelter','approach']:['intro','mid','good','bad'];
-    const stills=id==='harbor'?[w.poster,w.banner,w.poster,w.banner]:stems.map(stem=>
-      id==='mask'||id==='relay'||id==='sintel'?'media/'+id+'/'+stem+'.jpg':'media/anthology/'+id+'-'+stem+'.jpg');
-    const hero=el('div','gd-hero'), image=el('img','gd-still'), strip=el('div','gd-strip');
-    image.alt=w.name+'剧照';image.src=stills[0];
-    let heroVid=null;
-    if(w.pv){
-      heroVid=el('video','gd-still gd-video');
-      heroVid.muted=heroVid.defaultMuted=true;heroVid.playsInline=true;heroVid.loop=true;heroVid.autoplay=true;
-      heroVid.setAttribute('muted','');heroVid.setAttribute('playsinline','');heroVid.setAttribute('webkit-playsinline','');
-      heroVid.poster=stills[0];heroVid.src=w.pv;
-    }
-    const top=el('nav','gd-top');
-    top.append(button('gd-back','返回',()=>{heroVid?.pause();mode=detailReturn;sync();},'back',''),button('gd-share','分享作品',()=>share(id),'share',''));
-    stills.forEach((src,i)=>{
-      const thumb=button('gd-thumb','查看剧照 '+(i+1),()=>{
-        image.src=src;
-        if(heroVid){
-          if(i===0){heroVid.hidden=false;heroVid.play().catch(()=>{});}
-          else{heroVid.pause();heroVid.hidden=true;}
-        }
-        for(const item of strip.children)item.setAttribute('aria-pressed',String(item===thumb));
-      },'','');
-      const img=el('img');img.alt='';img.src=src;thumb.append(img);
-      const playMark=el('span','gd-thumb-play');playMark.innerHTML=icon('play');thumb.append(playMark);
-      thumb.setAttribute('aria-pressed',String(i===0));strip.append(thumb);
-    });
-    hero.append(image);
-    if(heroVid){hero.append(heroVid);heroVid.play().catch(()=>{});}
-    hero.append(top,strip);
+    if(id==='mask')return [
+      {poster:'media/mask/ally.jpg',src:'media/banners/b-mask.mp4'},
+      {poster:'media/mask/confront.jpg',src:'media/mask/act1.mp4'},
+      {poster:'media/mask/duel.jpg',src:'media/mask/act2.mp4'},
+      {poster:'media/mask/ally-end.jpg',src:'media/mask/ally.mp4'}
+    ];
+    if(id==='relay')return ['arrival','roof','vault','beacon'].map(s=>({poster:'media/relay/'+s+'.jpg',src:'media/relay/'+s+'.mp4'}));
+    if(id==='sintel')return ['hero','tracks','shelter','approach'].map(s=>({poster:'media/sintel/'+s+'.jpg',src:'media/sintel/'+s+'.mp4'}));
+    if(['echo','orbit','tide'].includes(id))return ['intro','mid','good','bad'].map(s=>({poster:'media/anthology/'+id+'-'+s+'.jpg',src:'media/anthology/'+id+'-'+s+'.mp4'}));
+    const baseSrc=window.FeaturedMedia?.[id]?.src||w.pv||'media/cg-drama/cg-9.mp4';
+    return [
+      {poster:w.poster,src:baseSrc},
+      {poster:'media/cg-drama/cg-9.jpg',src:'media/cg-drama/cg-9.mp4'},
+      {poster:'media/cg-drama/cg-12.jpg',src:'media/cg-drama/cg-12.mp4'},
+      {poster:'media/cg-drama/cg-10.jpg',src:'media/cg-drama/cg-10.mp4'}
+    ];
+  }
+  function renderGameDetail(stage,id) {
+    const w=works[id], clips=gameClips(id);
+    let activeClip=0, scrubbing=false, rafId=0;
+    const hero=el('div','gd-hero'), image=el('img','gd-still'), strip=el('div','gd-strip'), scrubTime=el('div','gd-scrub-time');
+    scrubTime.hidden=true;
+    image.alt=w.name+'剧照';image.src=clips[0].poster;
+    const heroVid=el('video','gd-still gd-video');
+    heroVid.muted=heroVid.defaultMuted=true;heroVid.playsInline=true;heroVid.loop=true;heroVid.autoplay=true;heroVid.preload='auto';
+    heroVid.setAttribute('muted','');heroVid.setAttribute('playsinline','');heroVid.setAttribute('webkit-playsinline','');
+    heroVid.poster=clips[0].poster;heroVid.src=clips[0].src;
 
-    const content=el('div','gd-body'), stats=Community.stats(id);
+    const cleanup=()=>{cancelAnimationFrame(rafId);rafId=0;heroVid.pause();};
+    const fmtClock=s=>{const t=Math.max(0,Math.floor(s||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');};
+
+    const top=el('nav','gd-top');
+    top.append(button('gd-back','返回',()=>{cleanup();mode=detailReturn;sync();},'back',''),button('gd-share','分享作品',()=>share(id),'share',''));
+
+    const thumbButtons=[];
+    function selectClip(i){
+      activeClip=i;
+      const c=clips[i];
+      image.src=c.poster;
+      heroVid.poster=c.poster;
+      heroVid.src=c.src;
+      heroVid.currentTime=0;
+      heroVid.play().catch(()=>{});
+      thumbButtons.forEach((b,idx)=>{
+        b.setAttribute('aria-pressed',String(idx===i));
+        b.style.setProperty('--clip-pct','0%');
+      });
+    }
+
+    clips.forEach((c,i)=>{
+      const thumb=button('gd-thumb','精选片段 '+(i+1),()=>{},'','');
+      const img=el('img');img.alt='';img.src=c.poster;
+      const prog=el('span','gd-thumb-prog');prog.setAttribute('aria-hidden','true');
+      const playMark=el('span','gd-thumb-play');playMark.innerHTML=icon('play');
+      thumb.append(img,prog,playMark);
+      thumb.setAttribute('aria-pressed',String(i===0));
+      thumb.style.setProperty('--clip-pct','0%');
+
+      let drag=null;
+      const applyScrub=clientX=>{
+        const rect=thumb.getBoundingClientRect();
+        const ratio=Math.max(0,Math.min(1,(clientX-rect.left)/Math.max(1,rect.width)));
+        thumb.style.setProperty('--clip-pct',(ratio*100).toFixed(2)+'%');
+        const dur=Number.isFinite(heroVid.duration)&&heroVid.duration>0?heroVid.duration:10;
+        const targetT=ratio*dur;
+        if(heroVid.readyState>=1)heroVid.currentTime=Math.min(dur-0.04,targetT);
+        scrubTime.innerHTML='<b>'+fmtClock(targetT)+'</b><span> / '+fmtClock(dur)+'</span>';
+      };
+      thumb.addEventListener('pointerdown',e=>{
+        if(e.button!==0)return;
+        if(activeClip!==i){
+          selectClip(i);
+          return;
+        }
+        e.stopPropagation();
+        try{thumb.setPointerCapture(e.pointerId);}catch{}
+        drag={id:e.pointerId,x:e.clientX,moved:false};
+      });
+      thumb.addEventListener('pointermove',e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        if(!drag.moved&&Math.abs(e.clientX-drag.x)>4){
+          drag.moved=true;scrubbing=true;heroVid.pause();
+          thumb.classList.add('is-scrubbing');scrubTime.hidden=false;
+        }
+        if(drag.moved){e.preventDefault();applyScrub(e.clientX);}
+      });
+      const endDrag=e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        const wasMoved=drag.moved;drag=null;
+        if(wasMoved){
+          scrubbing=false;thumb.classList.remove('is-scrubbing');scrubTime.hidden=true;
+          heroVid.play().catch(()=>{});
+        }else{
+          // Single tap inside active rectangle jumps directly to tapped position too!
+          applyScrub(e.clientX);
+          if(heroVid.paused)heroVid.play().catch(()=>{});
+        }
+      };
+      thumb.addEventListener('pointerup',endDrag);
+      thumb.addEventListener('pointercancel',endDrag);
+
+      thumbButtons.push(thumb);
+      strip.append(thumb);
+    });
+
+    function tickClip(){
+      if(!hero.isConnected){cleanup();return;}
+      if(!scrubbing&&heroVid.duration>0&&thumbButtons[activeClip]){
+        const pct=Math.max(0,Math.min(100,(heroVid.currentTime/heroVid.duration)*100));
+        thumbButtons[activeClip].style.setProperty('--clip-pct',pct.toFixed(2)+'%');
+      }
+      rafId=requestAnimationFrame(tickClip);
+    }
+    hero.append(image,heroVid,top,scrubTime,strip);
+    heroVid.play().catch(()=>{});
+    rafId=requestAnimationFrame(tickClip);
+
+    const content=el('div','gd-body');
     const meta=el('div','gd-badges');
     const laurel=el('img','gd-laurel');laurel.alt='编辑精选';laurel.src=images+'1-725-编辑精选标记-淡金麦穗-App原生静态样式-8a6a7477.png';
     const scoreVal=id==='mask'?'4.9':id==='relay'?'4.8':'4.7';
@@ -241,7 +327,7 @@
 
     const dock=el('nav','gd-dock');
     const like=button('gd-dock-pill','喜欢',()=>Community.like(id),'',''),collect=button('gd-dock-pill','收藏',()=>Community.collect(id),'','');
-    const startBtn=button('gd-start','开始游玩',()=>{heroVid?.pause();openWork(id);},'play','开始游玩');
+    const startBtn=button('gd-start','开始游玩',()=>{cleanup();openWork(id);},'play','开始游玩');
     dock.append(like,collect,startBtn);
 
     const refresh=()=>{
@@ -267,9 +353,10 @@
     if(['sintel','relay'].includes(id))content.append(button('gd-attribution','影片署名',credits,'','影片署名 ↗'));
     stage.append(hero,content,dock);
   }
-  window.addEventListener('communitychange',()=>{if(mode==='detail'&&works[detailId]?.game)$('workDetail').oncommunityrefresh?.();});
-  function renderDetail(){const id=detailId,w=works[id],stage=$('workDetail');if(!w)return;stage.replaceChildren();stage.scrollTop=0;stage.classList.toggle('game-dossier',!!w.game);
-    if(w.game){renderGameDetail(stage,id);return;}stage.style.setProperty('--detail-image','url("'+w.poster+'")');const toolbar=el('div','detail-toolbar');toolbar.append(button('round-ctrl','返回',()=>{mode=detailReturn;sync();},'back',''));const right=el('div','detail-right');const collected=Community.stats(id).collected;const bookmark=button('round-ctrl','收藏作品',()=>{Community.collect(id);bookmark.innerHTML=icon('save',Community.stats(id).collected);bookmark.setAttribute('aria-pressed',String(Community.stats(id).collected));},'save','');bookmark.innerHTML=icon('save',collected);bookmark.setAttribute('aria-pressed',String(collected));right.append(bookmark,button('round-ctrl','分享作品',()=>share(id),'dots',''));toolbar.append(right);const hero=el('header','detail-hero'),poster=el('img');poster.alt=w.name+'海报';poster.src=w.poster;hero.append(poster,el('h1','',w.name),el('p','',(w.catalog?'作品资料':w.game?'互动影游':w.eps.length+' 集')+'　·　'+w.genre));const info=el('section','detail-block');info.append(el('h2','','简介'),el('p','',w.desc));const buttons=el('div','detail-main-actions');if(!w.catalog)buttons.append(button('detail-primary',w.game?'立即游玩':'继续观看',()=>openWork(id),'play'));if(w.game&&id==='sintel')buttons.append(button('detail-secondary','影片署名',credits));else buttons.append(button('detail-secondary','评论',()=>Community.comments(id),'comment'));
+  const dossierWorks=new Set(['quarry','detroit','wolf','walking','untildawn','twelve','truecolors','erica']);
+  window.addEventListener('communitychange',()=>{if(mode==='detail'&&(works[detailId]?.game||dossierWorks.has(detailId)))$('workDetail').oncommunityrefresh?.();});
+  function renderDetail(){const id=detailId,w=works[id],stage=$('workDetail');if(!w)return;stage.replaceChildren();stage.scrollTop=0;const useDossier=!!w.game||dossierWorks.has(id);stage.classList.toggle('game-dossier',useDossier);
+    if(useDossier){renderGameDetail(stage,id);return;}stage.style.setProperty('--detail-image','url("'+w.poster+'")');const toolbar=el('div','detail-toolbar');toolbar.append(button('round-ctrl','返回',()=>{mode=detailReturn;sync();},'back',''));const right=el('div','detail-right');const collected=Community.stats(id).collected;const bookmark=button('round-ctrl','收藏作品',()=>{Community.collect(id);bookmark.innerHTML=icon('save',Community.stats(id).collected);bookmark.setAttribute('aria-pressed',String(Community.stats(id).collected));},'save','');bookmark.innerHTML=icon('save',collected);bookmark.setAttribute('aria-pressed',String(collected));right.append(bookmark,button('round-ctrl','分享作品',()=>share(id),'dots',''));toolbar.append(right);const hero=el('header','detail-hero'),poster=el('img');poster.alt=w.name+'海报';poster.src=w.poster;hero.append(poster,el('h1','',w.name),el('p','',(w.catalog?'作品资料':w.game?'互动影游':w.eps.length+' 集')+'　·　'+w.genre));const info=el('section','detail-block');info.append(el('h2','','简介'),el('p','',w.desc));const buttons=el('div','detail-main-actions');if(!w.catalog)buttons.append(button('detail-primary',w.game?'立即游玩':'继续观看',()=>openWork(id),'play'));if(w.game&&id==='sintel')buttons.append(button('detail-secondary','影片署名',credits));else buttons.append(button('detail-secondary','评论',()=>Community.comments(id),'comment'));
     const episodesBlock=el('section','detail-block');if(!w.game&&!w.catalog){episodesBlock.append(el('h2','','选集'));const strip=el('div','episode-strip');w.eps.forEach((name,i)=>{const n=i+1,b=button('episode-box','第 '+n+' 集 '+name,()=>chooseEpisode(id,n),'','');if(n===episode(id))b.setAttribute('aria-current','true');b.append(el('strong','',String(n)),el('small','',name));if(n===2&&!Community.isOwned(id))b.insertAdjacentHTML('beforeend',icon('lock'));strip.append(b);});episodesBlock.append(strip);}const rec=el('section','detail-block');rec.append(el('h2','','相关推荐'));const grid=el('div','rec-grid');(w.game?[...games,...dramas]:[...dramas,...games]).filter(x=>x!==id).slice(0,2).forEach(x=>{const other=works[x],b=button('rec-card','查看'+other.name,()=>details(x),'',''),im=el('img');im.src=other.banner||other.poster;im.alt='';b.append(im,el('b','',other.name),el('small','',other.genre));grid.append(b);});rec.append(grid);const links=el('div','detail-links');links.append(row(Community.stats(id).liked?'已喜欢':'喜欢这部作品',wording(Community.stats(id).likes),()=>{Community.like(id);renderDetail();}),row('作品评论',wording(Community.stats(id).comments)+' 条',()=>Community.comments(id)));stage.append(toolbar,hero,buttons,info);if(episodesBlock.childElementCount)stage.append(episodesBlock);stage.append(rec,links);}
   function posterTile(id,action,note=''){
     const item=button('cover-tile',works[id].name,action,'',''),im=el('img');im.src=works[id].poster;im.alt='';im.loading='lazy';
@@ -321,25 +408,40 @@
     const fav=button('glass-action','收藏',()=>{Community.collect(ids[index]);paint();},'star',''),play=button('feature-play','播放正片',()=>openWork(ids[index]),'play','');controls.append(fav,play);
     const players=ids.map((id,i)=>{
       const slide=el('div','hero-slide'),v=el('video','hero-clip');
-      v.muted=v.defaultMuted=true;v.playsInline=true;v.preload=i<2?'auto':'metadata';
+      v.muted=v.defaultMuted=true;v.playsInline=true;v.preload='auto';
       v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
       v.setAttribute('aria-label',works[id].name+'预告');
       v.poster=id==='quarry'?'media/featured/quarry-hero.jpg':works[id].poster;
       v.src=FeaturedMedia[id].src;
       slide.append(v);strip.append(slide);
       v.onended=()=>{if(i===index&&running())advance();};
-      v.onplaying=()=>{if(i!==index||!running()){v.pause();return;}progress();prepareNext();};
+      v.onplaying=()=>{if(i!==index||!running()){v.pause();return;}progress();warmAllBanners();};
       return v;
+    });
+    let bannersWarmed=false;
+    function warmAllBanners(){
+      if(bannersWarmed)return;
+      bannersWarmed=true;
+      // Eagerly fetch & decode all 6 lightweight 10s faststart banner videos so swiping right has zero wait
+      players.forEach((v,idx)=>{
+        if(idx===index)return;
+        setTimeout(()=>{
+          v.preload='auto';
+          if(v.readyState<2)v.load();
+          fetch(v.src).catch(()=>{});
+        }, idx*180);
+      });
+    }
+    hero.addEventListener('click',e=>{
+      if(e.target.closest('button,.feature-controls,.hero-pages'))return;
+      details(ids[index]);
     });
     const indicators=ids.map((id,i)=>{const dot=button('','显示'+works[id].name,()=>select(i),'','');dot.append(el('i'));dots.append(dot);return dot;});
     function place(i){strip.style.transform='translate3d('+(-i*100)+'%,0,0)';}
     function running(){return active&&onscreen&&!document.hidden&&!dragging&&$('tmSheet').hidden&&!document.querySelector('.history-drawer[open]');}
     let requested=null;
     function advance(){select((index+1)%ids.length);}
-    function prepareNext(){
-      const next=(index+1)%ids.length,v=players[next];
-      if(v.preload!=='auto'){v.preload='auto';if(v.readyState<2)v.load();}
-    }
+    function prepareNext(){warmAllBanners();}
     function progress(){
       cancelAnimationFrame(frame);if(!running())return;
       const v=players[index];

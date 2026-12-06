@@ -91,7 +91,7 @@
   z-index: 4;
 }
 
-/* Official NetEase Tianma Standard Logo projected inside the CRT TV tube */
+/* Official NetEase Tianma Standard Logo projected comfortably inside the CRT TV tube */
 .gl-crt-holo {
   position: absolute;
   left: 50%;
@@ -100,7 +100,7 @@
   z-index: 3;
   display: grid;
   place-items: center;
-  width: clamp(136px, 38cqw, 184px);
+  width: clamp(96px, 27cqw, 136px);
   pointer-events: none;
   animation: gl-crt-boot 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
 }
@@ -111,9 +111,10 @@
 }
 .gl-crt-scanlines {
   position: absolute;
-  inset: -26px -18px;
-  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.13) 0px, rgba(0, 0, 0, 0.13) 1px, transparent 1px, transparent 3.5px);
-  border-radius: 18px;
+  inset: -24px -22px;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 1px, transparent 1px, transparent 3.5px);
+  -webkit-mask-image: radial-gradient(ellipse 66% 66% at 50% 50%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 66% 66% at 50% 50%, #000 35%, transparent 100%);
   pointer-events: none;
   animation: gl-scan-drift 5.5s linear infinite;
 }
@@ -127,22 +128,22 @@
   width: 100%;
   height: auto;
   filter:
-    drop-shadow(0 0 12px rgba(255, 245, 224, 0.85))
-    drop-shadow(0 0 28px rgba(247, 2, 48, 0.45))
-    drop-shadow(0 2px 8px rgba(80, 12, 6, 0.55));
+    drop-shadow(0 0 10px rgba(255, 245, 224, 0.82))
+    drop-shadow(0 0 22px rgba(247, 2, 48, 0.40))
+    drop-shadow(0 2px 6px rgba(80, 12, 6, 0.50));
   animation: gl-logo-breath 2.8s ease-in-out infinite;
 }
 @keyframes gl-logo-breath {
   0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.028); }
+  50%      { transform: scale(1.024); }
 }
 
 @container (min-aspect-ratio: 1/1) {
   .gl-crt-holo {
     top: 44.6%;
-    width: clamp(160px, 24cqw, 246px);
+    width: clamp(118px, 18.5cqw, 178px);
   }
-  .gl-crt-scanlines { inset: -34px -26px; }
+  .gl-crt-scanlines { inset: -24px -18px; }
 }
 
 /* Top-left clean bare back chevron matching reference */
