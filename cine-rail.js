@@ -4,8 +4,7 @@
   const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
   const fmt = n => [Math.floor(n / 60), Math.floor(n % 60)]
     .map(value => String(value).padStart(2, '0')).join(':');
-  const forkIcon = '<svg class="cr-fork-svg" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h3c3 0 3-4 6-4h3m-9 4c3 0 3 4 6 4h3m-2-10 2 2-2 2m0 4 2 2-2 2"/></svg>';
-  const hexFrame = '<svg class="cr-hex-frame" aria-hidden="true" viewBox="0 0 38 34" fill="none"><path class="cr-hex-outer" d="M10.4 1.6H27.6L36.2 17L27.6 32.4H10.4L1.8 17Z"/><path class="cr-hex-inner" d="M12.2 4.6H25.8L32.7 17L25.8 29.4H12.2L5.3 17Z"/></svg>';
+  const forkIcon = '<span class="cr-fork-svg" aria-hidden="true"></span>';
   const gameIcon = '<svg class="cr-game-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6.8h9a4.4 4.4 0 0 1 4.2 3.3l.7 3.1c.5 2.1-.8 3.6-2.4 2.4l-2-1.6H7l-2 1.6c-1.6 1.2-2.9-.3-2.4-2.4l.7-3.1A4.4 4.4 0 0 1 7.5 6.8Z"/><path d="M6.4 11.4h3.2M8 9.8v3.2"/><circle cx="15.8" cy="10.0" r="0.7" fill="currentColor" stroke="none"/><circle cx="15.8" cy="12.8" r="0.7" fill="currentColor" stroke="none"/><circle cx="14.4" cy="11.4" r="0.7" fill="currentColor" stroke="none"/><circle cx="17.2" cy="11.4" r="0.7" fill="currentColor" stroke="none"/></svg>';
 
   function mount(host, options = {}) {
@@ -141,32 +140,18 @@
         ink.arc(x, y, radius, 0, Math.PI * 2);
         ink.fill();
       }
-      function hex(x, radius, color) {
-        ink.fillStyle = color;
-        ink.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const a = (Math.PI / 3) * i;
-          const hx = x + Math.cos(a) * radius;
-          const hy = y + Math.sin(a) * radius * .88;
-          if (i === 0) ink.moveTo(hx, hy); else ink.lineTo(hx, hy);
-        }
-        ink.closePath();
-        ink.fill();
+      function drawMarker(x, snapped) {
+        if (snapped) dot(x, 7, '#ffffffcc');
+        dot(x, awake ? 4.7 : 1.6, awake && x <= geo.head + 2 ? '#ff2525' : '#fff');
       }
       for (const part of geo.segments) {
         bar(part.x, part.x2, '#ffffff40');
         bar(part.x, Math.min(part.x2, geo.head), awake ? '#ff2525' : '#fffffff2');
-        if (part.games.length && part.to >= part.end) {
-          const gx = markerX(part, true);
-          const snapped = part.games.some(node => pending?.snapGame === node.id);
-          if (snapped) hex(gx, 7.8, '#ffffffcc');
-          hex(gx, awake ? 5.2 : 2.5, awake && gx <= geo.head + 2 ? '#ff4646' : '#fff');
+        if (part.to < part.end) continue;
+        if (part.games.length) {
+          drawMarker(markerX(part, true), part.games.some(node => pending?.snapGame === node.id));
         }
-        if (part.branch && part.to >= part.end) {
-          const x = markerX(part, false);
-          if (pending?.snap === part.id) dot(x, 7, '#ffffffcc');
-          dot(x, awake ? 4.7 : 1.6, awake && x <= geo.head + 2 ? '#ff2525' : '#fff');
-        }
+        if (part.branch) drawMarker(markerX(part, false), pending?.snap === part.id);
       }
       const advancing = video && !video.paused && !video.ended && !video.seeking && video.readyState >= 3;
       if (advancing && !locked() && !drag && tree.hidden && back.hidden &&
@@ -249,7 +234,7 @@
         trayBadge.innerHTML = forkIcon;
         const forkId = selected.id;
         const main = state.activeChoices?.[forkId] || path[path.indexOf(forkId) + 1];
-        const routes = choices(forkId).slice().sort((a, b) => Number(choiceId(b) === main) - Number(choiceId(a) === main));
+        const routes = choices(forkId);
         routes.forEach((choice, idx) => {
           const id = choiceId(choice), clip = clips.get(id), known = choice.available || visited(id);
           const title = known ? choice.label || clip?.title || id : '未探索分支';
@@ -271,7 +256,7 @@
           name.className = 'cr-route-name';
           name.textContent = title;
           const status = document.createElement('small');
-          status.textContent = id === main ? '已选' : known ? '' : '未解锁';
+          status.textContent = id === main ? '目前主线' : known ? '' : '未解锁';
           row.append(cover, name, status);
           trayList.append(row);
         });
@@ -279,7 +264,7 @@
         const node = findGame(selected.id);
         if (!node) { hideTrayAnimated(true); return; }
         tray.dataset.kind = 'game';
-        trayBadge.innerHTML = hexFrame + gameIcon;
+        trayBadge.innerHTML = gameIcon;
         /* Match Figma Section 4 right panel: large scene thumbnail card + crimson "重新体验" CTA button */
         const card = document.createElement('div');
         card.className = 'cr-game-card';
@@ -337,7 +322,7 @@
             });
             game.dataset.playable = node.id;
             game.title = node.title;
-            game.innerHTML = hexFrame + gameIcon;
+            game.innerHTML = gameIcon;
             track.append(game);
           }
         }

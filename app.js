@@ -18,7 +18,6 @@
   const save = () => {if(initialized && !inLobbyPreview) persist(slot(),mem);};
   let toastTimer;
   function toast(s) {const el=$('dramaToast');el.textContent=s;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,1600);}
-  function thumb(id) {const c=document.createElement('canvas');c.width=72;c.height=110;Scenes.renderPeek(c.getContext('2d'),72,110,N[id],0,0,workId);return c;}
   const Sh={busy:()=>!active || !!overlay || document.hidden};
 
 
@@ -37,19 +36,28 @@
 
   const app = $('app'), stage = $('stage'), sctx = stage.getContext('2d');
   const railC = $('railC'), rctx = railC.getContext('2d'), panelC = $('panelC'), pctx = panelC.getContext('2d');
+  const trayGlass = $('panelGlass');
   const pkC = $('pkC'), kctx = pkC.getContext('2d'), panelEl = $('panel'), railEl = $('rail');
 
   let W = 402, H = 874, dpr = 1, amb = 0, last = performance.now(), lastSave = 0, PH = 98;
-  const RAIL = 36, PADX = 18, NW = 83, NH = 50, NW_CUR = 128, NH_CUR = 50, NW_OP = 160, NH_OP = 54, NG = 4, NG_ORB = 38, MY = 48, TR = 62, TG = 4, TP = 8;
+  const RAIL = 36, PADX = 18, NW = 82, NW_FORK = 98, NH = 52, NW_CUR = 134, NH_CUR = 52, NW_OP = 160, NH_OP = 54, NG = 3, NG_ORB = 44, MY = 48, TR = 48, TG = 4, TP = 10;
+  const trayTop = MY + NH / 2 + 7;
 
-  const trimStripImg = new Image();
-  trimStripImg.src = 'generated/figma-editable/assets/images/1-254-%E5%9B%BE%E7%89%872-6-3e2b7974.jpg';
-  const forkWImg = new Image();
-  const forkWSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.8202 2.75359H9.88876V4.18417C10.0743 4.38566 10.3219 4.38566 10.508 4.18417L12.8604 2.504C13.0465 2.36946 13.0465 2.10102 12.8604 1.89953L10.508 0.151118C10.3219 -0.0503725 10.0743 -0.0503725 9.88876 0.151118V1.40881H6.20093L3.72446 6.11457H1.24799V6.11847H0.619266C0.309633 6.11847 0 6.45451 0 6.79054C0 7.12657 0.309633 7.46261 0.619266 7.46261H4.33427L4.33191 7.45806H4.34373L6.81961 2.75359H6.8202ZM10.5074 8.81584C10.3219 8.61435 10.0743 8.61435 9.88876 8.81584V10.147H8.05814L6.20093 6.78664L5.58167 8.13012C5.58167 8.13012 7.31538 11.289 7.43887 11.4905H9.88876V12.8489C10.0743 13.0504 10.3219 13.0504 10.5074 12.8489L12.8604 11.1681C13.0459 11.0335 13.0459 10.7651 12.8604 10.5636L10.508 8.81519L10.5074 8.81584Z" fill="#FFFFFF"/></svg>';
-  forkWImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(forkWSvg);
-  const forkRImg = new Image();
-  const forkRSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M10.2464 6.82017L10.2464 9.88871L8.81585 9.88871C8.61436 10.0743 8.61436 10.3218 8.81585 10.508L10.496 12.8603C10.6306 13.0465 10.899 13.0465 11.1005 12.8603L12.8489 10.508C13.0504 10.3218 13.0504 10.0743 12.8489 9.88871L11.5912 9.88871L11.5912 6.2009L6.88546 3.72444L6.88546 1.24798L6.88156 1.24798L6.88156 0.619263C6.88156 0.309631 6.54552 0 6.20949 0C5.87346 0 5.53743 0.309631 5.53743 0.619263L5.53743 4.33425L5.54198 4.33189L5.54198 4.3437L10.2464 6.81958L10.2464 6.82017ZM4.1842 10.5074C4.38569 10.3218 4.38569 10.0743 4.1842 9.88871L2.85308 9.88871L2.85308 8.0581L6.21339 6.2009L4.86992 5.58164C4.86992 5.58164 1.71109 7.31534 1.5096 7.43884L1.5096 9.88871L0.151172 9.88871C-0.0503179 10.0743 -0.0503179 10.3218 0.151172 10.5074L1.83198 12.8603C1.96652 13.0459 2.23496 13.0459 2.43645 12.8603L4.18485 10.508L4.1842 10.5074Z" fill="#FF0000"/></svg>';
-  forkRImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(forkRSvg);
+  const optionFrame = new Image();
+  optionFrame.src = 'media/section5-option-frame.png';
+  const forkIcon = new Image();
+  const selectedForkIcon = document.createElement('canvas');
+  selectedForkIcon.width = selectedForkIcon.height = 60;
+  forkIcon.onload = () => {
+    const ctx = selectedForkIcon.getContext('2d');
+    ctx.translate(30, 30);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(forkIcon, -30, -30, 60, 60);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#ff2525';
+    ctx.fillRect(-30, -30, 60, 60);
+  };
+  forkIcon.src = 'media/section5-fork.svg';
 
   const main = { node: 'open', t: 0, mode: 'watch', playing: true };
   const peek = { open: false, node: 'open', t: 0, cancel: false, cx: 0, cardW: 131, cardH: 220, src: '', snapGate: null, pullDx: 0 };
@@ -492,13 +500,14 @@
     const R = lay.R, n = R.length, opId = activeOp(), kL = dt ? Math.min(1, dt * 15) : 1;
     let cx = PADX;
     curBoxes = R.map((id, i) => {
-      const tw = id === opId ? NW_OP : id === main.node ? NW_CUR : NW;
+      const hasOrb = isGateReady(id, i, n);
+      const tw = id === opId ? NW_OP : id === main.node ? NW_CUR : hasOrb ? NW_FORK : NW;
       const th = id === opId ? NH_OP : id === main.node ? NH_CUR : NH;
       animW[id] = animW[id] == null ? tw : animW[id] + (tw - animW[id]) * kL;
       animH[id] = animH[id] == null ? th : animH[id] + (th - animH[id]) * kL;
       if (Math.abs(tw - animW[id]) < .2) animW[id] = tw;
       if (Math.abs(th - animH[id]) < .2) animH[id] = th;
-      const w = animW[id], h = animH[id], hasOrb = isGateReady(id, i, n);
+      const w = animW[id], h = animH[id];
       const gapAfter = i < n - 1 ? (hasOrb ? NG_ORB : NG) : (hasOrb ? NG_ORB : 0);
       const b = { id, i, x: cx, y: MY - h / 2, w, h, hasOrb, gapAfter };
       cx += w + gapAfter;
@@ -508,7 +517,7 @@
     lay.orbs.forEach(o => {
       const b = curBoxes[o.gi]; if (!b) return;
       o.x = b.x + b.w + NG_ORB / 2;
-      const wantS = peek.open && peek.snapGate === o.gate ? 1.24 : (activeGate() === o.gate ? 1.08 : 1);
+      const wantS = peek.open && peek.snapGate === o.gate ? 1.08 : 1;
       orbScale[o.gate] = orbScale[o.gate] == null ? wantS : orbScale[o.gate] + (wantS - orbScale[o.gate]) * Math.min(1, (dt || .016) * 18);
     });
     lay.clusters.forEach(cl => { const o = lay.orbs.find(q => q.gate === cl.gate); if (o) cl.bx = o.x; });
@@ -518,7 +527,7 @@
     R.forEach((id, i) => {
       if (!isGateReady(id, i, n)) return;
       const kids = K[id], alts = kids.filter(k => k !== R[i + 1] && disc(k) && !R.includes(k));
-      const allSeen = R[i + 1] && disc(R[i + 1]) ? [R[i + 1], ...alts] : alts;
+      const allSeen = kids.filter(k => k === R[i + 1] ? disc(k) : alts.includes(k));
       const merge = allSeen.map(a => a === R[i + 1] ? -2 : mergeIdx(a, R, i));
       orbs.push({ gate: id, gi: i, x: 0, alts: allSeen, merge, mainChild: R[i + 1] });
       if (allSeen.length) clusters.push({ gate: id, gi: i, bx: 0, alts: allSeen, merge, mainChild: R[i + 1] });
@@ -545,29 +554,10 @@
     }
     return stripCache[key];
   }
-  const chBadgeTxt = id => String(N[id].ch).padStart(2, '0');
-  function drawChBadge(c, rx, ty, txt, active, small) {
-    const bh = small ? 12 : 14, bw = small ? 17 : 20, bx = rx - bw, by = ty, r = small ? 4 : 4.5;
-    c.save();
-    c.fillStyle = active ? 'rgba(229,9,20,.88)' : 'rgba(10,10,14,.64)';
-    c.beginPath(); c.roundRect(bx, by, bw, bh, r); c.fill();
-    c.strokeStyle = active ? 'rgba(255,255,255,.32)' : 'rgba(255,255,255,.16)';
-    c.lineWidth = .8; c.stroke();
-    c.fillStyle = active ? '#fff' : 'rgba(255,255,255,.82)';
-    c.font = '700 ' + (small ? '8.5px ' : '9.2px ') + FONT;
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(txt, bx + bw / 2, by + bh / 2 + .4);
-    c.restore();
-  }
   function nodeCard(c, id, vx, b, st) {
-    const n = N[id], lb = id === 'open' ? n.title : n.label, y = b.y, w = b.w, h = b.h, rad = 8;
+    const n = N[id], lb = id === 'open' ? n.title : n.label, y = b.y, w = b.w, h = b.h, rad = 10;
     c.save();
     c.globalAlpha = st.alpha;
-    c.save();
-    c.shadowColor = st.isOp ? 'rgba(0,0,0,.86)' : st.isMain ? 'rgba(208,23,23,.42)' : 'rgba(0,0,0,.55)';
-    c.shadowBlur = st.isOp ? 20 : st.isMain ? 14 : 10; c.shadowOffsetY = st.isOp ? 5 : 3;
-    c.fillStyle = '#0b0b0e'; c.beginPath(); c.roundRect(vx, y, w, h, rad); c.fill();
-    c.restore();
     c.save(); c.beginPath(); c.roundRect(vx, y, w, h, rad); c.clip();
     const tiles = w >= 145 ? 2 : 1, tw = w / tiles;
     for (let k = 0; k < tiles; k++) {
@@ -579,78 +569,48 @@
     if (seen < .995) { c.fillStyle = 'rgba(6,6,10,.48)'; c.fillRect(vx + w * seen, y, w * (1 - seen), h); }
     if (st.after) { c.fillStyle = 'rgba(0,0,0,.38)'; c.fillRect(vx, y, w, h); }
     /* Figma 17:944：当前节点卡内红色进度块，右→左渐隐，宽度随播放/拖动位置增长 */
-    if ((st.isMain || st.isOp) && st.pl > 0) {
+    if ((!activeGate() || st.isOp) && (st.isMain || st.isOp) && st.pl > 0) {
       const pw = w * clamp(st.pl, 0, 1);
       const rg2 = c.createLinearGradient(vx + pw, 0, vx, 0);
       rg2.addColorStop(0, 'rgba(255,58,58,.84)');
       rg2.addColorStop(1, 'rgba(255,58,58,.12)');
       c.fillStyle = rg2; c.fillRect(vx, y, pw, h);
     }
-    const g = c.createLinearGradient(0, y + h * .34, 0, y + h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.78)'); c.fillStyle = g; c.fillRect(vx, y, w, h);
+    const labelY = y + h - 26;
+    const shade = c.createLinearGradient(0, labelY, 0, labelY + 17);
+    shade.addColorStop(0, 'transparent'); shade.addColorStop(1, 'rgba(0,0,0,.82)');
+    c.fillStyle = shade; c.fillRect(vx + 2, labelY, w - 4, 24);
     c.restore();
     if (n.end && mem.ends.includes(id)) { c.fillStyle = '#f5c542'; c.font = '10.5px ' + FONT; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('★', vx + 7, y + 14.5); }
-    c.fillStyle = st.after ? 'rgba(255,255,255,.78)' : '#fff'; c.font = '400 14px "OPPO Sans 4.0","Noto Sans SC",' + FONT; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    c.fillStyle = st.after ? 'rgba(255,255,255,.78)' : '#fff'; c.font = '400 13px "OPPO Sans 4.0","Noto Sans SC",' + FONT; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
     c.fillText(fitTxt(c, lb, w - 16), vx + 8, y + h - 8);
-    if (st.isOp) {
-      c.lineWidth = 2.2; c.strokeStyle = '#ffffff';
-      c.beginPath(); c.roundRect(vx, y, w, h, rad); c.stroke();
-    } else if (st.isMain) {
-      const sg = c.createLinearGradient(vx, y, vx + w, y + h);
-      sg.addColorStop(0, '#d01717'); sg.addColorStop(1, '#f36161');
-      c.lineWidth = 2; c.strokeStyle = sg;
-      c.beginPath(); c.roundRect(vx, y, w, h, rad); c.stroke();
-    } else {
-      c.lineWidth = .75; c.strokeStyle = 'rgba(255,255,255,.78)';
-      c.beginPath(); c.roundRect(vx, y, w, h, rad); c.stroke();
-    }
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(255,255,255,.12)';
+    c.beginPath(); c.roundRect(vx + 1, y + 1, w - 2, h - 2, rad - 1); c.stroke();
     c.restore();
   }
-  function drawMetalTrim(c, x, y, w, h) {
-    c.save();
-    /* 1:135 暗底 rgba(0,0,0,0.12) + 1:136 暗红水平渐变 rgba(255,0,0,0.15 -> 0) */
+  function drawOptionFrame(c, x, y, w, h) {
     c.fillStyle = 'rgba(0,0,0,.12)';
-    c.fillRect(x + 1, y + 2, w - 2, h - 4);
-    const rg = c.createLinearGradient(x + 1, 0, x + w - 1, 0);
-    rg.addColorStop(0, 'rgba(255,0,0,.15)');
-    rg.addColorStop(1, 'rgba(255,0,0,0)');
-    c.fillStyle = rg;
-    c.fillRect(x + 1, y + 2, w - 2, h - 4);
-    /* 精确按 Figma 1:137-1:139 & 1:144-1:146 UV 切片绘制左右对称金属边框（含转角铆钉） */
-    if (trimStripImg.complete && trimStripImg.naturalWidth) {
-      const iw = trimStripImg.naturalWidth, ih = trimStripImg.naturalHeight;
-      const sx = iw * .187258, sw = iw * .773407, syT = ih * .144097, syB = ih * .779514, shH = ih * .038194;
-      const sxV = iw * .949584, swV = iw * .011080, syV = ih * .329981, shV = ih * .485991;
-      const segW = Math.round(w * .768);
-      /* 右上 1:144 + 右下 1:145 + 右竖 1:146 */
-      c.drawImage(trimStripImg, sx, syT, sw, shH, x + w - segW, y, segW, 4.4);
-      c.drawImage(trimStripImg, sx, syB, sw, shH, x + w - segW, y + h - 4.4, segW, 4.4);
-      c.drawImage(trimStripImg, sxV, syV, swV, shV, x + w - 4, y + 4, 4, h - 4);
-      /* 左上 1:137 + 左下 1:138 + 左竖 1:139（水平镜像以还原左上/左下转角铆钉） */
-      c.save();
-      c.translate(x + segW, y); c.scale(-1, 1);
-      c.drawImage(trimStripImg, sx, syT, sw, shH, 0, 0, segW, 4.4);
-      c.drawImage(trimStripImg, sx, syB, sw, shH, 0, h - 4.4, segW, 4.4);
-      c.restore();
-      c.save();
-      c.translate(x + 4, y); c.scale(-1, 1);
-      c.drawImage(trimStripImg, sxV, syV, swV, shV, 0, 4, 4, h - 4);
-      c.restore();
-    } else {
-      c.strokeStyle = 'rgba(185,148,145,.55)'; c.lineWidth = 2;
-      c.strokeRect(x + 1, y + 1, w - 2, h - 2);
-    }
-    c.restore();
+    c.fillRect(x + 1, y + 2, w - 4, h - 4);
+    const wash = c.createLinearGradient(x, 0, x + w, 0);
+    wash.addColorStop(0, 'rgba(255,0,0,.15)'); wash.addColorStop(1, 'rgba(255,0,0,0)');
+    c.fillStyle = wash; c.fillRect(x + 1, y + 2, w - 4, h - 4);
+    if (!optionFrame.naturalWidth) return;
+    // Keep the four-pixel metal edges at their authored thickness at every width.
+    const sw = optionFrame.naturalWidth, sh = optionFrame.naturalHeight, edge = 4;
+    c.drawImage(optionFrame, 0, 0, sw, edge, x, y, w, edge);
+    c.drawImage(optionFrame, 0, sh - edge, sw, edge, x, y + h - edge, w, edge);
+    c.drawImage(optionFrame, 0, edge, edge, sh - edge * 2, x, y + edge, edge, h - edge * 2);
+    c.drawImage(optionFrame, sw - edge, edge, edge, sh - edge * 2, x + w - edge, y + edge, edge, h - edge * 2);
   }
   function trayRow(c, id, x, y, w, h, A, isPk, back, isCurMain) {
-    const n = N[id], tw = Math.min(40, h - 8), th = tw, ty = y + (h - th) / 2, tx0 = x + 17;
+    const n = N[id], th = Math.min(34, h - 8), tw = Math.round(th * 61 / 34), ty = y + (h - th) / 2, tx0 = x + 7;
     c.save(); c.globalAlpha = A;
-    drawMetalTrim(c, x, y, w, h);
+    drawOptionFrame(c, x, y, w, h);
     if (isPk) { c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(x + 2, y + 2, w - 4, h - 4); }
-    /* 40×40 圆角缩略图 (Figma 17:903 / 17:914) */
-    c.save(); c.beginPath(); c.roundRect(tx0, ty, tw, th, 3); c.clip();
-    c.drawImage(thumb(id), 0, 160 * .22, 90, 90 * th / tw, tx0, ty, tw, th);
+    c.save(); c.beginPath(); c.roundRect(tx0, ty, tw, th, 4); c.clip();
+    c.translate(tx0, ty); Scenes.renderPeek(c, tw, th, n, 0, 0, workId);
     c.restore();
-    c.lineWidth = .6; c.strokeStyle = 'rgba(255,255,255,.24)'; c.beginPath(); c.roundRect(tx0, ty, tw, th, 3); c.stroke();
     const tx = tx0 + tw + 9, star = n.end && mem.ends.includes(id), right = x + w - 12; let tail = 0;
     c.textBaseline = 'middle'; c.textAlign = 'right';
     const rightTag = isCurMain ? '目前主线' : back ? back : '';
@@ -670,54 +630,26 @@
     } else if (star) {
       c.fillStyle = '#f5c542'; c.font = '11.5px ' + FONT; c.fillText('\u2605', right, y + h / 2); tail = 18;
     }
-    c.textAlign = 'left'; c.fillStyle = '#ffffff'; c.font = '400 14px "OPPO Sans 4.0","Noto Sans SC",' + FONT;
+    c.textAlign = 'left'; c.fillStyle = '#ffffff'; c.font = '400 15px "OPPO Sans 4.0","Noto Sans SC",' + FONT;
     c.fillText(fitTxt(c, n.edge || n.label, w - (tx - x) - 14 - tail), tx, y + h / 2 + .5);
     c.restore();
   }
-  function splitArrowGlyph(c, x, y, col, k, vertical) {
-    /* 使用 Figma 导出的原始精确 SVG 图标（1-203 白色水平分叉 & 1-110 红色垂直向下分叉） */
-    const sz = 12.9 * k;
-    const im = vertical ? forkRImg : forkWImg;
-    if (im && im.complete && im.naturalWidth) {
-      c.save();
-      c.drawImage(im, x - sz / 2, y - sz / 2, sz, sz);
-      c.restore();
-      return;
-    }
-    c.save(); c.translate(x, y); if (vertical) c.rotate(Math.PI / 2); c.scale(k, k);
-    c.strokeStyle = col; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath();
-    c.moveTo(-5.5, 0); c.lineTo(-1.6, 0);
-    c.bezierCurveTo(.5, 0, .6, -3.5, 4.5, -3.5);
-    c.moveTo(-1.6, 0);
-    c.bezierCurveTo(.5, 0, .6, 3.5, 4.5, 3.5);
-    c.moveTo(2.4, -5.3); c.lineTo(4.9, -3.5); c.lineTo(2.4, -1.7);
-    c.moveTo(2.4, 1.7); c.lineTo(4.9, 3.5); c.lineTo(2.4, 5.3);
-    c.stroke();
-    c.restore();
-  }
   function drawInlineOrb(c, vx, y, orb, eTray, isSnapped, pullDx, vis) {
-    const sc0 = orbScale[orb.gate] || 1, R0 = 13.48 * sc0;
+    const scale = orbScale[orb.gate] || 1;
     const ox = vx + (isSnapped ? clamp(pullDx * .22, -4.5, 4.5) : 0);
-    const active = eTray > .35;
-    c.save(); c.globalAlpha = vis;
-    /* Figma 1:205 (34×34) + 1:204 (29.31×29.31) 双层极细同心白环 */
-    c.strokeStyle = 'rgba(255,255,255,.2)';
-    c.lineWidth = .5; c.beginPath(); c.arc(ox, y, 17 * sc0, 0, 7); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,.5)';
-    c.lineWidth = .6; c.beginPath(); c.arc(ox, y, 14.65 * sc0, 0, 7); c.stroke();
-    /* Figma 1:202 / 1:109 26.97×26.97 圆核 + 0 0 4.69px rgba(255,255,255,0.6) 柔白发光 */
+    const selected = eTray > .35 || isSnapped;
+    c.save(); c.globalAlpha = vis; c.translate(ox, y); c.scale(scale, scale);
+    const rim = selected ? 3 : 1;
+    c.lineWidth = rim; c.strokeStyle = selected ? '#ff2525' : 'rgba(255,255,255,.12)';
     c.save();
-    c.shadowColor = 'rgba(255,255,255,.6)';
-    c.shadowBlur = 4.7;
-    c.fillStyle = active ? '#ffffff' : '#212124';
-    c.beginPath(); c.arc(ox, y, R0, 0, 7); c.fill();
+    if (selected) { c.shadowColor = 'rgba(255,37,37,.65)'; c.shadowOffsetY = 6; c.shadowBlur = 12; }
+    c.beginPath(); c.arc(0, 0, 19 - rim / 2, 0, Math.PI * 2); c.stroke();
     c.restore();
-    c.lineWidth = .6;
-    c.strokeStyle = '#ffffff';
-    c.beginPath(); c.arc(ox, y, R0, 0, 7); c.stroke();
-    /* 内部图标：收起态为 Figma 1:203 白色水平分叉，松手展开态为 Figma 1:110 白底红色垂直分叉 */
-    splitArrowGlyph(c, ox, y, active ? '#ff0000' : '#ffffff', sc0, active);
+    c.fillStyle = selected ? 'rgba(255,255,255,.92)' : '#232323';
+    c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 2; c.strokeStyle = 'white';
+    c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.stroke();
+    if (forkIcon.naturalWidth) c.drawImage(selected ? selectedForkIcon : forkIcon, -10, -10, 20, 20);
     c.restore();
     return ox;
   }
@@ -742,8 +674,11 @@
     const opId = activeOp(), snapG = peek.open && peek.src === 'panel' ? peek.snapGate : null;
     const wantDim = (opId || snapG) ? 1 : 0;
     opDim += (wantDim - opDim) * Math.min(1, dtP * 14); if (Math.abs(wantDim - opDim) < .005) opDim = wantDim;
-    const tyBase = MY + 42;
-    { const g0 = activeGate(), c0 = g0 && lay.clusters.find(q => q.gate === g0), b0 = panelBase(); setPH(c0 ? Math.round(b0 + (92 + trayH(c0.alts.length) + (treeOpen() ? 3 : 46) - b0) * ease(shelf.t)) : b0); }
+    const cluster = lay.clusters.find(q => q.gate === activeGate());
+    panelEl.classList.toggle('branch-tray-open', !!cluster);
+    const baseHeight = panelBase();
+    const expandedHeight = cluster ? trayTop + trayH(cluster.alts.length) + (treeOpen() ? 3 : 50) : baseHeight;
+    setPH(Math.round(baseHeight + (expandedHeight - baseHeight) * ease(shelf.t)));
     const c = pctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, PH);
     const R = lay.R, n = R.length, mx = scrollMax(), et = ease(shelf.t), trackY = MY;
     const fid = snapG || opId || main.node, fk = fid + (snapG ? 'g' : peek.open ? 'p' : opId ? 's' : 'm'), snap = snapNext; snapNext = false;
@@ -761,7 +696,7 @@
     const bFirst = curBoxes[0], bLast = curBoxes[n - 1], f = clamp(main.t / N[main.node].dur, 0, 1);
     const lastOrb = lay.orbs[lay.orbs.length - 1];
     const xa = bFirst.x - sx - 16, xb = Math.max(bLast.x + bLast.w, lastOrb ? lastOrb.x + 20 : 0) - sx + 16;
-    c.save(); c.globalAlpha = 1 - .38 * opDim;
+    c.save(); c.globalAlpha = (1 - et) * (1 - .38 * opDim);
     c.shadowColor = 'rgba(255,255,255,.6)'; c.shadowBlur = 4;
     c.strokeStyle = '#ff0000'; c.lineWidth = 2; c.beginPath(); c.moveTo(xa, trackY); c.lineTo(xb, trackY); c.stroke();
     c.restore();
@@ -784,20 +719,26 @@
     /* 轴上内嵌分支小球 + 仅在点击节点或拖到节点上松手后展开竖向正交分支托盘（Figma 1:98 外框 + 1:132 分支列表，拖动经过时不弹出） */
     const ag = activeGate();
     lay.orbs.forEach(orb => {
-      const act = ag === orb.gate && orb.alts.length > 0, other = !!ag && !act;
+      const act = ag === orb.gate && orb.alts.length > 0;
       const vx = orb.x - sx, isSnap = snapG === orb.gate, e2 = act ? et : 0;
-      const vis = (other ? 1 - .45 * et : 1) * (isSnap || act ? 1 : (1 - .38 * opDim));
+      const vis = isSnap || act ? 1 : 1 - .38 * opDim;
       if (vx < -28 || vx > W + 28) { if (!act) return; }
       if (e2 > .02 && orb.alts.length) {
-        const nA = orb.alts.length, tx = 6, tw = W - 12, ty = 92, th = trayH(nA), rowHeight = trayRowHeight(nA);
+        const nA = orb.alts.length, tx = 6, tw = W - 12, ty = trayTop, th = trayH(nA), rowHeight = trayRowHeight(nA);
         const notchX = clamp(vx, tx + 22, tx + tw - 22);
-        c.save(); c.globalAlpha = Math.min(1, e2 * 1.6);
-        c.fillStyle = 'rgba(255,255,255,.06)';
-        c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .9;
-        c.beginPath(); c.roundRect(tx, ty, tw, th, 12); c.fill(); c.stroke();
-        c.beginPath(); c.moveTo(notchX - 7, ty); c.lineTo(notchX, ty - 7); c.lineTo(notchX + 7, ty); c.closePath();
-        c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
-        c.restore();
+        const tip = Math.round(notchX - tx);
+        const glassKey = [tip, tw, th].join(',');
+        if (trayGlass.dataset.shape !== glassKey) {
+          // 60:5748 is a single glass surface, including the notch under the selected node.
+          const bottom = th + 6;
+          const shape = 'M12 6 H' + (tip - 8) + ' l8 -6 8 6 H' + (tw - 12) +
+            ' q12 0 12 12 V' + (bottom - 12) + ' q0 12 -12 12 H12 q-12 0 -12 -12 V18 q0 -12 12 -12 Z';
+          trayGlass.style.clipPath = 'path("' + shape + '")';
+          trayGlass.style.top = (ty - 6) + 'px';
+          trayGlass.style.height = bottom + 'px';
+          trayGlass.dataset.shape = glassKey;
+        }
+        trayGlass.style.opacity = String(Math.min(1, e2 * 1.6));
         for (let i = 0; i < nA; i++) {
           const a = clamp(e2 * 1.8 - i * .15, 0, 1); if (a <= 0) continue;
           const ry = ty + TP + i * (rowHeight + TG) + (1 - ease(a)) * -8;
@@ -805,24 +746,28 @@
           const mi = orb.merge[i];
           /* merge=-2 表示直接接回主线下一节，标签无信息量，不显示；只保留真正绕远汇流的节点名 */
           const backLbl = mi >= 0 ? N[R[mi]].label : '';
-          trayRow(c, altId, 17, ry, W - 34, rowHeight, a, peek.open && peek.node === altId, backLbl, isCurMain);
-          if (e2 > .55) hits.push({ type: 'alt', id: altId, gate: orb.gate, x: 17, cx: 17 + sx, y: ry, w: W - 34, h: rowHeight });
+          trayRow(c, altId, 17, ry, W - 35, rowHeight, a, peek.open && peek.node === altId, backLbl, isCurMain);
+          if (e2 > .55) hits.push({ type: 'alt', id: altId, gate: orb.gate, x: 17, cx: 17 + sx, y: ry, w: W - 35, h: rowHeight });
         }
         if (e2 > .4 && !treeOpen()) {
-          const hy = ty + th + 22;
-          c.save(); c.globalAlpha = clamp((e2 - .4) / .6, 0, 1) * .74;
-          c.fillStyle = '#ffffff'; c.font = '400 14px "OPPO Sans 4.0","Noto Sans SC",' + FONT;
-          c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText('⌃  继续上滑查看剧情章节', W / 2, hy);
+          const hy = ty + th + 31, label = '继续上滑查看剧情章节';
+          c.save(); c.globalAlpha = clamp((e2 - .4) / .6, 0, 1) * .72;
+          c.fillStyle = c.strokeStyle = '#fff'; c.font = '400 15px ' + FONT;
+          const left = (W - c.measureText(label).width - 16) / 2;
+          c.lineWidth = 2; c.lineJoin = c.lineCap = 'round'; c.beginPath();
+          for (const dy of [-2, 4]) {
+            c.moveTo(left, hy + dy); c.lineTo(left + 3, hy + dy - 3); c.lineTo(left + 6, hy + dy);
+          }
+          c.stroke(); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(label, left + 16, hy);
           c.restore();
-          hits.push({ type: 'treeHint', x: 0, y: ty + th, w: W, h: 42 });
+          hits.push({ type: 'treeHint', x: 0, y: ty + th, w: W, h: 50 });
         }
       }
       const ox = drawInlineOrb(c, vx, trackY, orb, e2, isSnap, peek.pullDx || 0, vis);
       hits.push({ type: 'orb', gate: orb.gate, alts: orb.alts, x: ox - 20, cx: orb.x, y: trackY - 22, w: 40, h: 44 });
     });
     /* 竖向时间指针：与红块右缘严格重合（同一 x = 卡左 + 卡宽 × 进度） */
-    if (!snapG && !(main.mode === 'gate' && !opId)) {
+    if ((!ag || opId) && !snapG && !(main.mode === 'gate' && !opId)) {
       const needleTarget = opId || hId, nb = boxOf(needleTarget);
       if (nb) {
         const nt = dragP && peek.node === needleTarget ? peek.t : opId ? selT : main.t;
@@ -831,11 +776,11 @@
         hits.push({ type: 'head', id: needleTarget, x: nx - 22, y: nby - 12, w: 44, h: nb.h + 24 });
       }
     }
-    if (mx > 4) { if (mx - sx > 4) { const gr = c.createLinearGradient(W - 34, 0, W, 0); gr.addColorStop(0, 'rgba(13,13,16,0)'); gr.addColorStop(1, 'rgba(13,13,16,.92)'); c.fillStyle = gr; c.fillRect(W - 34, 0, 34, PH); } if (sx > 4) { const gl = c.createLinearGradient(0, 0, 34, 0); gl.addColorStop(0, 'rgba(13,13,16,.92)'); gl.addColorStop(1, 'rgba(13,13,16,0)'); c.fillStyle = gl; c.fillRect(0, 0, 34, PH); } }
+    if (!ag && mx > 4) { if (mx - sx > 4) { const gr = c.createLinearGradient(W - 34, 0, W, 0); gr.addColorStop(0, 'rgba(13,13,16,0)'); gr.addColorStop(1, 'rgba(13,13,16,.92)'); c.fillStyle = gr; c.fillRect(W - 34, 0, 34, PH); } if (sx > 4) { const gl = c.createLinearGradient(0, 0, 34, 0); gl.addColorStop(0, 'rgba(13,13,16,.92)'); gl.addColorStop(1, 'rgba(13,13,16,0)'); c.fillStyle = gl; c.fillRect(0, 0, 34, PH); } }
   }
   function hitAt(x, y) { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x - 3 && x <= h.x + h.w + 3 && y >= h.y - 3 && y <= h.y + h.h + 3) return h; } return null; }
   function openPanel() { selNode = null; opDim = 0; animW = {}; animH = {}; lastPanelTs = 0; relayout(); if (!panelOpen) { followKey = ''; snapNext = true; } panelOpen = true; panelEl.style.transition = ''; panelEl.style.transform = ''; app.classList.add('paneled'); panelIdle = performance.now() + 9000; }
-  function closePanel() { if (peek.open) closePeek(); panelOpen = false; selNode = null; opDim = 0; shelf.gate = null; shelf.t = 0; scrollTo = null; panelEl.style.transition = ''; panelEl.style.transform = ''; app.classList.remove('paneled'); }
+  function closePanel() { if (peek.open) closePeek(); panelOpen = false; selNode = null; opDim = 0; shelf.gate = null; shelf.t = 0; scrollTo = null; panelEl.style.transition = ''; panelEl.style.transform = ''; app.classList.remove('paneled'); panelEl.classList.remove('branch-tray-open'); }
 
   /* ---------- 预览卡：只在拖动时出现；松手直接跳转；向上拉出去 = 取消 ---------- */
   function sizePeek() {

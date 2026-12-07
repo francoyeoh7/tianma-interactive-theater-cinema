@@ -21,7 +21,8 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>',
     pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></svg>',
     thumb: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3Zm2 10h7.8a2 2 0 0 0 1.9-1.4l1.8-6A2 2 0 0 0 18.6 10H14l.7-3.4c.2-1-.4-2-1.4-2.3L12 4l-3 5.5V20Z"/></svg>',
-    speed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" opacity=".45"/><path d="M12 12 16 8.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
+    viewerBack: '<svg viewBox="0 0 13 20" fill="none" aria-hidden="true"><path d="M10 3 3 10l7 7" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    speed: '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 .83a9.17 9.17 0 1 1 0 18.34 9.17 9.17 0 0 1 0-18.34Zm2.76 5.43c-1.84.87-3.6 1.76-4.25 2.4-.92.93-1.07 2.28-.33 3.02.74.74 2.1.59 3.03-.33.64-.65 1.54-2.42 2.41-4.26.28-.6-.22-1.1-.86-.83Z"/></svg>',
     fast: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6.5v11l7.5-5.5L4 6.5Zm8.5 0v11L20 12l-7.5-5.5Z"/></svg>',
     dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18" cy="12" r="1.9"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>'
@@ -276,39 +277,54 @@
   const topBar = document.getElementById('top');
   const btnMenu = document.getElementById('btnMenu');
   const btnShow = document.getElementById('btnShow');
-  if (btnMenu) btnMenu.innerHTML = ICONS.back;
+  if (btnMenu) btnMenu.innerHTML = ICONS.viewerBack;
 
   const topRight = el('div', 's5-top-right');
-  const speedBtn = el('button', 's5-speed-pill is-fast');
+  const speedBtn = el('button', 's5-speed-pill');
   speedBtn.id = 'viewerSpeed';
   speedBtn.type = 'button';
-  speedBtn.setAttribute('aria-label', '解除锁定倍速');
-  speedBtn.onclick = () => window.Drama?.unlockSpeed();
-  speedBtn.innerHTML = ICONS.fast + '<span>2.0倍速播放中</span>';
+  speedBtn.innerHTML = ICONS.speed + ICONS.fast;
+  const speedText = el('span');
+  speedBtn.append(speedText);
+  speedBtn.onclick = () => {
+    const drama = window.Drama;
+    if (drama.getSpeed().fast) drama.unlockSpeed();
+    else drama.cycleSpeed();
+    syncPlayerHud();
+  };
+  const workThumb = el('img');
+  workThumb.alt = '';
   if (btnShow && topBar) {
     btnShow.innerHTML = ICONS.dots;
+    btnShow.append(workThumb);
     topRight.append(speedBtn, btnShow);
     topBar.append(topRight);
   }
 
   /* Update formal player lockZone text to match 60:5296 & 60:5005 */
   const lockZone = document.getElementById('lockZone');
-  if (lockZone) {
-    const t1 = lockZone.querySelector('.t1');
-    const t2 = lockZone.querySelector('.t2');
-    if (t1) t1.textContent = '上划锁定倍速';
-    if (t2) t2.textContent = '松手锁定2.0倍速播放';
-  }
+  const lockHint = lockZone?.querySelector('.t2');
+  const holdHint = lockZone?.querySelector('.t1');
+  if (holdHint) holdHint.textContent = '上划锁定倍速';
 
   function syncPlayerHud() {
-    if (app.dataset.mode !== 'viewer' || !window.Drama?.status) return;
-    const sp = window.Drama.getSpeed ? window.Drama.getSpeed() : { fast: false, fastRate: 2 };
-    if (sp.fast) {
-      const txt = Number(sp.fastRate || 2).toFixed(1) + '倍速播放中';
-      if (speedBtn.dataset.r !== txt) {
-        speedBtn.dataset.r = txt;
-        speedBtn.innerHTML = ICONS.fast + '<span>' + txt + '</span>';
-      }
+    if (app.dataset.mode !== 'viewer') return;
+    const speed = window.Drama.getSpeed();
+    const label = speed.fast ? speed.rate + 'x 倍速播放中' : speed.rate + 'x';
+    if (speedText.textContent !== label) {
+      speedText.textContent = label;
+      speedBtn.classList.toggle('is-fast', speed.fast);
+      speedBtn.setAttribute('aria-label', speed.fast ? '解除锁定倍速' : '当前 ' + speed.rate + ' 倍速，点击切换');
+    }
+    const hint = '松手锁定' + speed.fastRate + '倍速播放';
+    if (lockHint && lockHint.textContent !== hint) lockHint.textContent = hint;
+
+    const workId = window.Drama.status().workId;
+    if (workThumb.dataset.work !== workId) {
+      workThumb.dataset.work = workId;
+      const poster = window.Theater.workInfo(workId)?.poster;
+      if (poster) workThumb.src = poster;
+      else workThumb.removeAttribute('src');
     }
   }
   setInterval(syncPlayerHud, 220);
@@ -717,7 +733,8 @@
   /* Auto-close overlays on mode change or Escape */
   const mo = new MutationObserver(() => {
     if (app.dataset.mode !== 'feed' || app.dataset.channel !== 'drama') closeDramaDetail(true);
-    if (app.dataset.mode !== 'viewer') { closeStoryTree(true); closeChapters(true); }
+    if (app.dataset.mode === 'viewer') syncPlayerHud();
+    else { closeStoryTree(true); closeChapters(true); }
   });
   mo.observe(app, { attributes: true, attributeFilter: ['data-mode', 'data-channel'] });
 
