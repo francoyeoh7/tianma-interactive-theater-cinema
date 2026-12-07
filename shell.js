@@ -640,14 +640,77 @@
     function close(immediate=false){if(!dialog.open||closing)return;closing=true;dialog.classList.remove('shown','dragging');dialog.style.removeProperty('--drag');if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches)done();else timer=setTimeout(done,240);}
     const go=fn=>()=>{close(true);fn();};
     function section(label){const s=el('section','history-block');s.append(el('h3','',label));return s;}
-    function render(){const scroll=panel.scrollTop;const header=el('header','history-identity');header.append(el('span','mini-avatar','天'),el('b','','天马观众'),button('drawer-close','关闭观看记录',()=>close(),'back',''));
-      const shelf=el('section','history-block'),tabs=el('div','history-tabs'),line=el('div','history-strip');for(const label of ['继续看','收藏']){const b=button('',label,()=>{tab=label;render();panel.querySelector('.history-tabs [aria-pressed=true]').focus({preventScroll:true});});b.setAttribute('aria-pressed',String(tab===label));tabs.append(b);}
-      const seen=new Set();for(const h of Drama.watchHistory()){if(!works[h.id]||seen.has(h.id))continue;seen.add(h.id);if(tab==='继续看')line.append(posterTile(h.id,go(()=>chooseEpisode(h.id,h.ep,true)),'第 '+h.ep+' 集 / 共 '+works[h.id].eps.length+' 集'));}
-      if(tab==='收藏')for(const id of Object.keys(works).filter(id=>Community.stats(id).collected))line.append(posterTile(id,go(()=>details(id)),works[id].genre));
-      if(!line.children.length)line.append(el('p','history-empty',tab==='继续看'?'看过的剧会出现在这里':'收藏的作品会出现在这里'));shelf.append(tabs,line);
-      const mini=section('游戏中心');mini.firstChild.append(button('history-more','更多游戏',go(()=>switchChannel('library')),'','更多 ›'));const miniGrid=el('div','history-games');for(const id of ['echo','orbit','harbor','tide'])miniGrid.append(posterTile(id,go(()=>details(id))));mini.append(miniGrid);
-      const rec=section('猜你喜欢'),recs=el('div','history-recs');for(const id of ['wolf','walking','quarry','deadcity','island','archive'].sort((a,b)=>Number(seen.has(a))-Number(seen.has(b))))recs.append(posterTile(id,go(()=>details(id)),works[id].genre));rec.append(recs);panel.replaceChildren(header,shelf,mini,rec);panel.scrollTop=scroll;}
-    function open(){if(dialog.open)return;origin=document.activeElement;featured.sync(false);tab='继续看';render();panel.scrollTop=0;if(channel==='drama')setPlaybackActive(false);pausePreviews();dialog.showModal();dialog.getBoundingClientRect();dialog.classList.add('shown');panel.querySelector('.drawer-close').focus({preventScroll:true});}
+    function render(){
+      const scroll=panel.scrollTop;
+      const header=el('header','history-identity');
+      const profile=window.audienceIdentity.read();
+      const info=el('div','history-user');
+      info.append(el('b','',profile.name),el('small','',profile.signature||'UID '+profile.uid));
+      const closeButton=button('drawer-close','关闭观看记录',()=>close(),'back','');
+      header.append(window.audienceIdentity.avatar(profile),info,closeButton);
+
+      const shelf=el('section','history-block history-shelf');
+      const tabs=el('div','history-tabs'),line=el('div','history-strip');
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label','你的片单');
+      for(const label of ['继续看','收藏']){
+        const b=button('',label,()=>{
+          if(tab===label)return;
+          tab=label;
+          render();
+          panel.querySelector('.history-tabs [aria-pressed=true]').focus({preventScroll:true});
+        });
+        b.setAttribute('aria-pressed',String(tab===label));
+        tabs.append(b);
+      }
+      const history=getHistory();
+      if(tab==='继续看'){
+        for(const entry of history){
+          const tile=posterTile(entry.id,go(entry.resume),entry.note);
+          tile.setAttribute('aria-label','继续'+(works[entry.id].game?'游玩':'观看')+'《'+works[entry.id].name+'》，'+entry.note);
+          line.append(tile);
+        }
+      }else{
+        for(const id of Object.keys(works).filter(id=>Community.stats(id)?.collected)){
+          line.append(posterTile(id,go(()=>details(id)),works[id].genre));
+        }
+      }
+      if(!line.children.length){
+        const empty=el('div','history-empty');
+        const symbol=el('span','history-empty-icon');
+        symbol.innerHTML=icon(tab==='继续看'?'play':'save');
+        empty.append(symbol,el('span','',tab==='继续看'?'暂无观看记录':'暂无收藏作品'));
+        line.append(empty);
+      }
+      shelf.append(tabs,line);
+
+      const mini=section('游戏中心'), miniGrid=el('div','history-games');
+      mini.firstChild.append(button('history-more','更多游戏',go(()=>switchChannel('library')),'','更多 ›'));
+      for(const id of ['echo','orbit','harbor','tide'])miniGrid.append(posterTile(id,go(()=>details(id))));
+      mini.append(miniGrid);
+
+      const rec=section('猜你喜欢'),recs=el('div','history-recs');
+      const seen=new Set(history.map(entry=>entry.id));
+      const recIds=['wolf','walking','quarry','deadcity','island','archive'];
+      recIds.sort((a,b)=>Number(seen.has(a))-Number(seen.has(b)));
+      for(const id of recIds)recs.append(posterTile(id,go(()=>details(id)),works[id].genre));
+      rec.append(recs);
+      panel.replaceChildren(header,shelf,mini,rec);
+      panel.scrollTop=scroll;
+    }
+    function open(){
+      if(dialog.open)return;
+      origin=document.activeElement;
+      featured.sync(false);
+      tab='继续看';
+      render();
+      panel.scrollTop=0;
+      if(channel==='drama')setPlaybackActive(false);
+      pausePreviews();
+      dialog.showModal();
+      dialog.getBoundingClientRect();
+      dialog.classList.add('shown');
+    }
     dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.onclick=e=>{if(e.target===dialog)close();};
     panel.addEventListener('pointerdown',e=>{suppressClick=false;if(e.button===0&&e.isPrimary&&!e.target.closest('.history-strip'))drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false};});
     panel.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.active){if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){drag=null;return;}if(dx>-8||Math.abs(dx)<Math.abs(dy)*1.25)return;drag.active=true;suppressClick=true;panel.setPointerCapture(e.pointerId);dialog.classList.add('dragging');}dialog.style.setProperty('--drag',Math.min(0,dx)+'px');});

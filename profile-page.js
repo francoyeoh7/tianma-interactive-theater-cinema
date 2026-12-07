@@ -67,6 +67,7 @@
     }
     return face;
   }
+  window.audienceIdentity = {read: readProfile, avatar};
   window.createAudienceProfile = function (container, api) {
     const { works, dramas, games, stats, getHistory, isReserved, openWork, details, goRecommend } = api;
     const ids = Object.keys(works);

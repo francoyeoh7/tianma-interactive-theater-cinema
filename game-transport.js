@@ -15,6 +15,7 @@
     trigger.className = 'game-settings-toggle';
     trigger.setAttribute('aria-label', '播放设置');
     trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', 'game-playback-settings');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>';
     host.append(trigger);
@@ -26,21 +27,23 @@
 
     function close() {
       if (!drawer || closeTimer) return;
-      drawer.classList.add('leaving');
+      drawer.classList.add('is-folding');
       const duration = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 175;
       closeTimer = setTimeout(() => {
         closeTimer = 0;
+        host.append(trigger);
         drawer.remove();
         drawer = null;
         covered.forEach(node => node.inert = false);
         covered = [];
         trigger.setAttribute('aria-expanded', 'false');
+        trigger.setAttribute('aria-label', '播放设置');
         trigger.focus({preventScroll:true});
         options.onChange();
       }, duration);
     }
     function open() {
-      if (drawer) return;
+      if (drawer) { close(); return; }
       drawer = ClassicMenu.create('settings', {
         game:true, prefs:preferences, close,
         setPref(name, value) {
@@ -51,10 +54,19 @@
         reset() { options.reset(); close(); }
       });
       drawer.classList.add('game-settings-drawer');
-      covered = [...host.children].filter(node => !node.inert);
+      drawer.id = 'game-playback-settings';
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.setAttribute('aria-label', '播放设置');
+      const panel = drawer.querySelector('.sheet');
+      panel.setAttribute('role', 'group');
+      panel.removeAttribute('aria-modal');
+      covered = [...host.children].filter(node => node !== trigger && !node.inert);
       covered.forEach(node => node.inert = true);
       host.append(drawer);
+      drawer.prepend(trigger);
       trigger.setAttribute('aria-expanded', 'true');
+      trigger.setAttribute('aria-label', '收起播放设置');
       drawer.querySelector('.game-sheet-close').focus({preventScroll:true});
       options.onChange();
       drawer.addEventListener('keydown', event => {

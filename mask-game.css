@@ -519,11 +519,6 @@
     right: clamp(202px, 25.5cqw, 250px);
     text-align: left;
   }
-  #gameStage[data-choice-side=left] .mask-game:has(.cine-rail.cr-has-tray) .mask-sub {
-    right: 6%;
-    left: clamp(202px, 25.5cqw, 250px);
-    text-align: right;
-  }
 }
 
 @keyframes mask-drawer-in {

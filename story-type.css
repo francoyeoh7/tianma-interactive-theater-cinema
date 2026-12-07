@@ -1,0 +1,39 @@
+/* Keep titles and synopses at a consistent reading scale across both channels. */
+#app {
+  --story-name: 15px;
+  --story-copy: 13px;
+  --story-heading: clamp(19px, 5vw, 22px);
+}
+#app[data-mode=feed] :is(.drama-feed-chrome, #dramaFeed) :is(#workTitle, [data-lobby-part=workTitle]) {
+  font-size: var(--story-name);
+  line-height: 1.5;
+}
+#app[data-mode=feed] :is(.drama-feed-chrome, #dramaFeed) :is(#feedSynopsis, [data-lobby-part=feedSynopsis]) {
+  font-size: var(--story-copy);
+  line-height: 1.55;
+}
+#featuredHome .feature-title { font-size: clamp(22px, 5.7vw, 25px); }
+#featuredHome .feature-copy p, #featuredHome .cover-tile b { font-size: var(--story-copy); }
+#app .s5-detail-title,
+#workDetail .detail-hero h1,
+#workDetail .catalog-info h1,
+#workDetail.game-dossier .gd-body h1 {
+  font-size: var(--story-heading);
+  line-height: 1.4;
+}
+#app .s5-detail-desc, #workDetail.game-dossier .gd-desc,
+#workDetail .detail-block p, #workDetail .catalog-synopsis { font-size: var(--story-copy); line-height: 1.65; }
+#app[data-mode=viewer] #player #chap b { font-size: clamp(19px, 5vw, 26px); }
+#app[data-mode=viewer]:not(.sub-lg):not(.story-tree-open) #player #subs { font-size: clamp(15px, 3.9vw, 17px); }
+#app[data-mode=viewer] #player #act .q,
+#app[data-mode=feed] #player #act .q { font-size: clamp(17px, 4.5vw, 21px); }
+#app :is(#player #act, .relay-story-choices, .ending-choices) .choice .tx b { font-size: 14px; }
+
+#gameStage .mask-game .mask-sub { font-size: 14px; }
+#gameStage .relay-sub, #gameStage .an-sub { font-size: var(--story-copy); }
+#gameStage .cg-game .cg-subtitle { font-size: clamp(14px, 2cqw, 18px); }
+#gameStage [data-game-subs=large] :is(.mask-sub,.relay-sub) { font-size: 18px; }
+#gameStage .an-panel h2, #gameStage .cg-lower h2,
+#gameStage .relay-game :is(.relay-story-choices,.story-ending) h2,
+#gameStage .mask-game :is(.mask-choices,.story-ending) h2 { font-size: clamp(17px, 4.5cqw, 22px); }
+#gameStage .cg-lower p:not(.cg-eyebrow), #gameStage .relay-caption p { font-size: var(--story-copy); }
