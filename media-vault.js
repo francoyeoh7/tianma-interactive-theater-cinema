@@ -4,44 +4,97 @@
   const params = new URLSearchParams(location.search);
   const skipByParam = params.get('preload') === '0';
 
-  const norm = src => String(src || '').split('?')[0].replace(/^\.\//, '');
   const blobUrls = new Map();
   const rawBuffers = new Map();
+  const base = new URL('.', document.baseURI);
+  const mix = 'media/mask/case-mix.m4a';
 
-  const MANIFEST = [
-    ['media/mask/case-film.mp4', 'video/mp4', 86.33],
-    ['media/mask/case-mix.m4a', 'audio/mp4', 3.85, true],
-    ['media/mask/act1.mp4', 'video/mp4', 1.74],
-    ['media/mask/act2.mp4', 'video/mp4', 6.71],
-    ['media/mask/ally.mp4', 'video/mp4', 7.44],
-    ['media/launch/room-portrait.webp', 'image/webp', 0.05],
-    ['media/launch/room-landscape.webp', 'image/webp', 0.07],
-    ['media/banners/b-mask.mp4', 'video/mp4', 1.02],
-    ['media/banners/b-quarry.mp4', 'video/mp4', 0.98],
-    ['media/banners/b-detroit.mp4', 'video/mp4', 1.21],
-    ['media/banners/b-wolf.mp4', 'video/mp4', 0.80],
-    ['media/banners/b-walking.mp4', 'video/mp4', 0.63],
-    ['media/banners/b-untildawn.mp4', 'video/mp4', 0.65],
-    ['media/lobby-trailers/deadcity.mp4', 'video/mp4', 2.45],
-    ['media/lobby-trailers/metro.mp4', 'video/mp4', 2.11],
-    ['media/lobby-trailers/woods.mp4', 'video/mp4', 1.05],
-    ...Array.from({ length: 20 }, (_, i) => [`media/cg-drama/cg-${i + 1}.mp4`, 'video/mp4', 0.56])
-  ];
-
-  let doneCount = 0;
-  let loadedBytes = 0;
-  let totalBytes = MANIFEST.reduce((sum, item) => sum + item[2] * 1024 * 1024, 0);
-  let resolveReady;
-  const readyPromise = new Promise(res => { resolveReady = res; });
-
-  function url(src) {
-    if (!src) return src;
-    return blobUrls.get(norm(src)) || src;
+  // Shipped bytes weight progress even when a host omits Content-Length.
+  function videos(folder, clips) {
+    return Object.entries(clips).map(([name, size]) => [folder + name + '.mp4', size]);
   }
+  const MANIFEST = [
+    ...videos('media/banners/', {'b-mask':1073318,'b-quarry':1023880,'b-detroit':1265302,'b-wolf':838239,'b-walking':658583,'b-untildawn':683937}),
+    ...videos('media/lobby-trailers/', {deadcity:2564630,metro:2207518,woods:1096300,archive:2770973,island:1018216,dawn:1564809,quarry:2026701,detroit:3033030,untildawn:1420376,wolf:2146852,walking:2171262}),
+    ...[579197,426172,305115,897057,330876,587865,560590,543087,1083540,794442,479466,1156286,1097798,495542,303628,719495,236642,273377,532424,600713]
+      .map((size, i) => ['media/cg-drama/cg-' + (i + 1) + '.mp4', size]),
+    ...videos('media/mask/', {act1:1739123,act2:6713573,ally:7444147,'title-standoff':877348,'source-credits':14807254,'case-film':90520050}),
+    [mix, 4034985],
+    ...videos('media/sintel/', {pv:2696846,intro:1727641,approach:1751925,rescue:1961611,retreat:2220101,tracks:1162528,shelter:1585894}),
+    ...videos('media/relay/', {arrival:810335,roof:723060,vault:593767,beacon:1227184,archive:1192345,dark:1852075,dawn:624405,sync:2239764}),
+    ...videos('media/anthology/', {
+      'echo-pv':742512,'echo-intro':170233,'echo-mid':163773,'echo-good':166773,'echo-bad':168789,
+      'orbit-pv':862943,'orbit-intro':209493,'orbit-mid':189493,'orbit-good':198864,'orbit-bad':161353,
+      'tide-pv':1028592,'tide-intro':220639,'tide-mid':222754,'tide-good':221221,'tide-bad':221861
+    }),
+    ['media/game-harbor-pv.mp4', 445915],
+    ...Object.entries({echo:255708,harbor:270733,mask:231792,orbit:221409,relay:231792,sintel:294691,tide:277863})
+      .map(([name, size]) => ['media/title-music/' + name + '.m4a', size]),
+    ['media/launch/room-portrait.webp', 44390], ['media/launch/room-landscape.webp', 70268]
+  ];
+  const totalBytes = MANIFEST.reduce((sum, [, size]) => sum + size, 0);
+  const failures = new Set();
+  const cacheRevision = 'media-20261207-a';
+  let cacheHits = 0;
+  let status = 'loading';
+  let cachedBytes = 0;
+  let resolveReady;
+  const readyPromise = new Promise(resolve => { resolveReady = resolve; });
 
+  function keyOf(src) {
+    if (!src) return '';
+    try {
+      const parsed = new URL(src, base);
+      if (parsed.origin === base.origin && parsed.pathname.startsWith(base.pathname))
+        return parsed.pathname.slice(base.pathname.length);
+    } catch {}
+    return '';
+  }
+  function url(src) {
+    return blobUrls.get(keyOf(src)) || src;
+  }
   function arrayBuffer(src) {
-    const hit = rawBuffers.get(norm(src));
-    return hit ? hit.slice(0) : null;
+    return rawBuffers.get(keyOf(src))?.slice(0) || null;
+  }
+  function stats() {
+    return {status, count: blobUrls.size, total: MANIFEST.length, failed: failures.size,
+      cacheHits, loadedMB: Number((cachedBytes / 1048576).toFixed(2)), totalBytes};
+  }
+  function openCache() {
+    return new Promise(resolve => {
+      let settled = false;
+      function complete(db) {
+        if (settled) { db?.close(); return; }
+        settled = true;
+        clearTimeout(timeout);
+        resolve(db);
+      }
+      const timeout = setTimeout(() => complete(null), 1500);
+      try {
+        const open = indexedDB.open('tm-vault:' + base.pathname, 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('media');
+        open.onsuccess = () => complete(open.result);
+        open.onerror = open.onblocked = () => complete(null);
+      } catch { complete(null); }
+    });
+  }
+  function cachedMedia(db, src, blob) {
+    if (!db) return Promise.resolve(null);
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction('media', blob ? 'readwrite' : 'readonly');
+        const store = tx.objectStore('media');
+        const request = blob ? store.put({revision: cacheRevision, blob}, src) : store.get(src);
+        tx.oncomplete = () => resolve(request.result?.revision === cacheRevision ? request.result.blob : null);
+        tx.onerror = tx.onabort = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  }
+  function finish(result) {
+    if (status !== 'loading') return;
+    status = result;
+    resolveReady(result === 'complete');
+    window.dispatchEvent(new CustomEvent('mediavaultready', { detail: stats() }));
   }
 
   const SKIP_SVG =
@@ -99,6 +152,12 @@
 }
 #mediaVaultGate .mv-logo {
   position: relative; width: 100%; height: auto; display: block;
+}
+#mediaVaultGate .mv-test-mark {
+  position: absolute; z-index: 5; pointer-events: none;
+  top: calc(26px + env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left));
+  color: #e5ded3; font-size: 11px; font-weight: 500; line-height: 16px; letter-spacing: .08em;
+  text-shadow: 0 1px 4px #080a10;
 }
 
 /* Designer top-right frosted gold-rimmed Skip button */
@@ -194,6 +253,7 @@
       '<img class="mv-art mv-art-port" src="media/launch/vault-opening.webp" alt="">' +
       '<img class="mv-art mv-art-land" src="media/launch/vault-landscape.webp" alt="">' +
       '<div class="mv-vignette" aria-hidden="true"></div>' +
+      '<span class="mv-test-mark">测试版专用</span>' +
       '<div class="mv-screen-brand">' +
         '<img class="mv-logo" src="media/launch/tianma-projection.svg" alt="网易天马">' +
       '</div>' +
@@ -208,103 +268,125 @@
   }
 
   async function startPreload() {
-    if (skipByParam) {
-      resolveReady(true);
-      return;
-    }
+    if (skipByParam) { finish('skipped'); return; }
 
     const gate = buildGate();
-    const trackEl = gate.querySelector('.mv-track');
-    const pctEl = gate.querySelector('.mv-pct');
-    const metaEl = gate.querySelector('.mv-meta');
-    const labelEl = gate.querySelector('.mv-label');
-    let dismissed = false;
+    const track = gate.querySelector('.mv-track');
+    const percentage = gate.querySelector('.mv-pct');
+    const meta = gate.querySelector('.mv-meta');
+    const label = gate.querySelector('.mv-label');
+    const requests = new Map();
+    let next = 0, paintTimer = 0, dismissTimer = 0;
 
-    function dismiss() {
-      if (dismissed) return;
-      dismissed = true;
-      resolveReady(true);
+    function dismiss(result) {
+      if (status !== 'loading') return;
+      clearTimeout(paintTimer);
+      clearTimeout(dismissTimer);
+      for (const request of requests.values()) request.controller.abort();
       gate.classList.add('gone');
       setTimeout(() => gate.remove(), 460);
-      window.dispatchEvent(new CustomEvent('mediavaultready'));
+      finish(result);
     }
+    gate.querySelector('.mv-skip').onclick = () => dismiss('skipped');
+    const db = await openCache();
 
-    gate.querySelector('.mv-skip').onclick = dismiss;
-
-    function updateUI() {
-      const pct = Math.min(100, Math.round((loadedBytes / Math.max(1, totalBytes)) * 100));
-      const mb = (loadedBytes / 1024 / 1024).toFixed(1);
-      trackEl.style.setProperty('--mv-pct', pct + '%');
-      pctEl.textContent = pct + '%';
-      metaEl.textContent = doneCount + ' / ' + MANIFEST.length + ' · ' + mb + ' MB';
-      if (doneCount >= MANIFEST.length) {
-        trackEl.classList.add('is-complete');
-        trackEl.style.setProperty('--mv-pct', '100%');
-        pctEl.textContent = '100%';
-        labelEl.textContent = '高清素材就绪，进入剧场';
+    function paint() {
+      paintTimer = 0;
+      let loaded = cachedBytes;
+      for (const r of requests.values()) loaded += r.bytes;
+      const complete = blobUrls.size === MANIFEST.length;
+      const pct = complete ? 100 : Math.min(99, Math.floor(100 * loaded / totalBytes));
+      track.style.setProperty('--mv-pct', pct + '%');
+      percentage.textContent = pct + '%';
+      meta.textContent = blobUrls.size + ' / ' + MANIFEST.length + ' · ' + (loaded / 1048576).toFixed(1) + ' MiB';
+      if (complete) {
+        track.classList.add('is-complete');
+        label.textContent = '高清素材就绪，进入剧场';
       }
     }
-
-    const queue = [...MANIFEST];
-    const CONCURRENCY = 4;
-
-    async function fetchOne([src, mime, estMb, keepBuffer]) {
-      const key = norm(src);
-      const estBytes = estMb * 1024 * 1024;
-      let itemLoaded = 0;
+    function schedulePaint() {
+      if (!paintTimer && status === 'loading') paintTimer = setTimeout(paint, 100);
+    }
+    async function fetchOne(src, size) {
+      const controller = new AbortController();
+      const request = {controller, bytes: 0, lastReceived: performance.now()};
+      requests.set(src, request);
+      const idle = setInterval(() => {
+        if (performance.now() - request.lastReceived > 20000) controller.abort();
+      }, 5000);
       try {
-        const res = await fetch(src);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const realLen = Number(res.headers.get('content-length')) || 0;
-        if (realLen > 0) totalBytes += (realLen - estBytes);
-
-        if (res.body && res.body.getReader) {
-          const reader = res.body.getReader();
-          const chunks = [];
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-            itemLoaded += value.byteLength;
-            loadedBytes += value.byteLength;
-            updateUI();
+        let blob = await cachedMedia(db, src);
+        if (status !== 'loading') return;
+        if (blob?.size === size) {
+          if (src === mix) {
+            const buffer = await blob.arrayBuffer();
+            if (status !== 'loading') return;
+            rawBuffers.set(src, buffer);
           }
-          const blob = new Blob(chunks, { type: mime });
-          blobUrls.set(key, URL.createObjectURL(blob));
-          if (keepBuffer) rawBuffers.set(key, await blob.arrayBuffer());
-        } else {
-          const ab = await res.arrayBuffer();
-          itemLoaded = ab.byteLength;
-          loadedBytes += itemLoaded;
-          const blob = new Blob([ab], { type: mime });
-          blobUrls.set(key, URL.createObjectURL(blob));
-          if (keepBuffer) rawBuffers.set(key, ab);
+          blobUrls.set(src, URL.createObjectURL(blob));
+          cachedBytes += size;
+          cacheHits++;
+          return;
         }
+        const response = await fetch(src + '?mv=' + cacheRevision + '-' + size, {signal: controller.signal});
+        if (response.status !== 200 || /text\/html/i.test(response.headers.get('content-type') || ''))
+          throw new Error('Incomplete media response');
+        const mime = src.endsWith('.m4a') ? 'audio/mp4' : src.endsWith('.mp4') ? 'video/mp4' : 'image/webp';
+        let body = response;
+        if (response.body?.getReader && typeof ReadableStream === 'function') {
+          const reader = response.body.getReader();
+          const stream = new ReadableStream({
+            async pull(output) {
+              const {done, value} = await reader.read();
+              if (done) { output.close(); return; }
+              request.lastReceived = performance.now();
+              request.bytes += value.byteLength;
+              schedulePaint();
+              output.enqueue(value);
+            },
+            cancel(reason) { return reader.cancel(reason); }
+          });
+          body = new Response(stream, {headers: {'Content-Type': mime}});
+        }
+        const data = await body.blob();
+        if (data.size !== size) throw new Error('Unexpected media size');
+        blob = data.type === mime ? data : data.slice(0, data.size, mime);
+        const buffer = src === mix ? await blob.arrayBuffer() : null;
+        if (status !== 'loading') return;
+        blobUrls.set(src, URL.createObjectURL(blob));
+        if (buffer) rawBuffers.set(src, buffer);
+        cachedBytes += blob.size;
+        request.bytes = 0;
+        await cachedMedia(db, src, blob);
       } catch {
-        loadedBytes += Math.max(0, estBytes - itemLoaded);
+        controller.abort();
+        if (status === 'loading') failures.add(src);
       } finally {
-        doneCount++;
-        updateUI();
+        clearInterval(idle);
+        requests.delete(src);
+        schedulePaint();
       }
     }
-
     async function worker() {
-      while (queue.length) {
-        const item = queue.shift();
-        if (item) await fetchOne(item);
+      while (status === 'loading' && next < MANIFEST.length) {
+        const [src, size] = MANIFEST[next++];
+        await fetchOne(src, size);
+        if (!blobUrls.has(src) && status === 'loading') {
+          failures.delete(src);
+          await fetchOne(src, size);
+        }
       }
     }
-
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    setTimeout(dismiss, 380);
+    await Promise.all(Array.from({length: 3}, worker));
+    db?.close();
+    if (status !== 'loading') return;
+    clearTimeout(paintTimer);
+    paint();
+    if (failures.size) label.textContent = '部分素材将在播放时加载';
+    dismissTimer = setTimeout(() => dismiss(failures.size ? 'partial' : 'complete'), failures.size ? 850 : 300);
   }
 
-  window.MediaVault = {
-    url,
-    arrayBuffer,
-    ready: readyPromise,
-    stats: () => ({ count: blobUrls.size, total: MANIFEST.length, loadedMB: Number((loadedBytes / 1024 / 1024).toFixed(2)) })
-  };
+  window.MediaVault = {url, arrayBuffer, ready: readyPromise, stats};
 
   if (document.body) startPreload();
   else document.addEventListener('DOMContentLoaded', startPreload, { once: true });

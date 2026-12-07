@@ -260,6 +260,11 @@
     const railHost = player.querySelector('.mask-track');
     const comboHud = player.querySelector('.mask-combo-hud');
     const comboPips = player.querySelector('.mask-combo-pips');
+    const comboDots = COMBO_QTES.map(() => {
+      const dot = document.createElement('i');
+      comboPips.append(dot);
+      return dot;
+    });
     const settings = GameTransport.mountSettings(player, {
       onChange() { transport.update(); syncVideo(); },
       reset() { journey = fresh(); cutTo('blackout'); triggerFadeIn(); }
@@ -396,14 +401,11 @@
     }
 
     function renderComboHud(results, show) {
-      comboHud.hidden = !show;
+      if (comboHud.hidden === show) comboHud.hidden = !show;
       if (!show) return;
-      comboPips.replaceChildren();
-      for (let i = 0; i < COMBO_QTES.length; i++) {
-        const dot = document.createElement('i');
-        if (results[i] === true) dot.className = 'hit';
-        else if (results[i] === false) dot.className = 'miss';
-        comboPips.append(dot);
+      for (let i = 0; i < comboDots.length; i++) {
+        const outcome = results[i] === true ? 'hit' : results[i] === false ? 'miss' : '';
+        if (comboDots[i].className !== outcome) comboDots[i].className = outcome;
       }
     }
 
@@ -694,6 +696,7 @@
 
     const rail = CineRail.mount(railHost, {
       video,
+      externalClock: true,
       chapters: RAIL_CHAPTERS,
       chapterTime: () => Math.max(0, video.currentTime - chapterAt(video.currentTime).start),
       onHold: v => { held = v; syncVideo(); },
@@ -772,7 +775,7 @@
       const railCh = ch.id === 'combat' ? BY_ID.corridor : ch;
       const railTime = ch.id === 'combat' ? chapterDur(BY_ID.corridor) : Math.max(0, Math.min(chapterDur(ch), t - ch.start));
       const locked = !!gateMode || inGameplay();
-      railHost.hidden = false;
+      if (railHost.hidden) railHost.hidden = false;
       rail.update({
         id: railCh.id,
         duration: chapterDur(railCh),

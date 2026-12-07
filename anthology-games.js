@@ -15,7 +15,17 @@ const gameMeta={
  tide:{first:['潮池观察 · 互动','场景探索'],second:['标本封存 · 互动','采样判定']}
 };
 function tone(hz,duration){if(!g.prefs.sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.value=hz;v.gain.setValueAtTime(.0002,t);v.gain.exponentialRampToValueAtTime(.09,t+.012);v.gain.exponentialRampToValueAtTime(.0002,t+duration);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+duration+.02);}catch{}}
-function film(id,t=0){if(!g)return;const v=g.v;window.LiveHold?.release(v);clearTimeout(timer);g.error=false;g.loading=true;g.seek=t;g.frame.style.setProperty('--scene','url("'+asset(g.id,id,'jpg')+'")');v.poster=asset(g.id,id,'jpg');v.muted=!g.prefs.sound||g.screen!=='play';v.loop=false;g.activeClip=id;if(v.getAttribute('src')!==asset(g.id,id,'mp4')){v.src=asset(g.id,id,'mp4');v.load();}else if(v.readyState>=2){meta();ready();return;}else v.load();timer=setTimeout(fail,18000);}
+function film(id,t=0){
+ if(!g)return;
+ const v=g.v,poster=asset(g.id,id,'jpg'),source=window.MediaVault.url(asset(g.id,id,'mp4'));
+ window.LiveHold?.release(v);clearTimeout(timer);g.error=false;g.loading=true;g.seek=t;
+ g.frame.style.setProperty('--scene','url("'+poster+'")');v.poster=poster;
+ v.muted=!g.prefs.sound||g.screen!=='play';v.loop=false;g.activeClip=id;
+ if(v.getAttribute('src')!==source){v.src=source;v.load();}
+ else if(v.readyState>=2){meta();ready();return;}
+ else v.load();
+ timer=setTimeout(fail,18000);
+}
 function meta(){if(!g)return;let t=Math.max(0,Math.min(g.seek||0,Math.max(0,g.v.duration-.035)));if(Math.abs(g.v.currentTime-t)>.045)g.v.currentTime=t;if(Number.isFinite(g.v.duration))g.lens[g.activeClip]=g.v.duration;}
 function ready(){if(!g)return;clearTimeout(timer);g.error=false;g.loading=false;if(g.screen==='loading'){if(g.enterStory){g.enterStory=false;if(g.book.auto){restore(g.book.auto);return;}g.d=initial();g.screen='play';jump('intro');return;}g.screen='home';}render();play();}
 function fail(){if(!g)return;clearTimeout(timer);g.loading=false;g.error=true;window.LiveHold?.release(g.v);g.v.pause();render();}

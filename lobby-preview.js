@@ -66,16 +66,25 @@
       count.classList.toggle('visible', !!msg);
     }
 
-    function loop() {
+    function stopFrames() {
       cancelAnimationFrame(frame);
       frame = 0;
-      if (!valid()) return;
+    }
+
+    function loop() {
+      frame = 0;
+      if (!valid() || media.paused || media.ended || entering || drag?.moved) return;
       paint();
       frame = requestAnimationFrame(loop);
     }
 
+    function onPlaying() {
+      if (!valid()) { media?.pause(); return; }
+      if (!frame) loop();
+    }
+
     function play() {
-      if (!valid() || paused || blocked || drag?.moved || entering || !media) return;
+      if (!valid() || paused || blocked || drag?.moved || entering || !media.paused) return;
       const serial = ++request;
       const v = media;
       v.muted = true;
@@ -114,6 +123,10 @@
 
     function detachMedia() {
       if (media) {
+        stopFrames();
+        media.removeEventListener('playing', onPlaying);
+        media.removeEventListener('pause', stopFrames);
+        media.removeEventListener('waiting', stopFrames);
         media.removeEventListener('ended', onMediaEnded);
         media.removeEventListener('loadedmetadata', onMediaMeta);
         media.removeEventListener('loadeddata', onMediaLoaded);
@@ -202,6 +215,9 @@
       work = id; ep = episode; media = videoEl; touchEl = surfaceEl;
       pendingSeek = null; paused = false; blocked = false;
       if (media) {
+        media.addEventListener('playing', onPlaying);
+        media.addEventListener('pause', stopFrames);
+        media.addEventListener('waiting', stopFrames);
         media.addEventListener('ended', onMediaEnded);
         media.addEventListener('loadedmetadata', onMediaMeta);
         media.addEventListener('loadeddata', onMediaLoaded);
@@ -210,14 +226,14 @@
       if (touchEl) wireTouch(touchEl);
       state();
       paint();
-      if (on) { play(); loop(); }
+      if (on) play();
     }
 
     function select(id, episode) { work = id; ep = episode; }
 
     function setActive(value) {
       if (value === on) {
-        if (on && media && media.paused && !paused) { play(); loop(); }
+        if (on) play();
         return;
       }
       on = value;
@@ -225,10 +241,10 @@
         ++request; ++session; clearTimeout(transitionTimer); entering = false;
         if (media) media.pause();
         stopGesture();
-        cancelAnimationFrame(frame);
+        stopFrames();
         return;
       }
-      state(); play(); loop();
+      state(); play();
     }
 
     function leave() {

@@ -1,7 +1,7 @@
 /* 雪线寻踪 · 基于 Sintel 镜头的分支互动改编。 */
 (() => {
 'use strict';
-const base='media/sintel/', art=id=>base+id+'.jpg', film=id=>base+id+'.mp4';
+const base='media/sintel/', art=id=>base+id+'.jpg', film=id=>window.MediaVault.url(base+id+'.mp4');
 const chapter=['雪线之上','旧日回声','向它伸手','山风之后'];
 const shots={intro:['雪线之上',0],tracks:['穿过雪原',1],shelter:['旧日回声',1],approach:['向它伸手',2],rescue:['相认',3],retreat:['风雪之间',3]};
 const observation={tracks:{view:'雪原',object:'雪中足迹',x:.242,y:.745,answer:'脚印绕过岩壁，沿着背风的一侧延伸。你记住了这条路。',clue:'雪中足迹'},shelter:{view:'营帐',object:'火边水壶',x:.55,y:.79,answer:'水壶还在火上。你用余温捂热布带，留作安抚幼龙之用。',clue:'暖过的布带'}};

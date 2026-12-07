@@ -54,10 +54,10 @@
       heading.querySelector('h1').replaceChildren(wordmark);
     }
     const utilities=make('nav','title-utilities'),menu=make('nav','title-menu'),panel=make('section','title-panel');panel.hidden=true;
-    const soundtrack=make('audio');soundtrack.preload='none';soundtrack.loop=true;soundtrack.src='media/title-music/'+id+'.m4a';
+    const soundtrack=make('audio');soundtrack.preload='none';soundtrack.loop=true;soundtrack.src=window.MediaVault.url('media/title-music/'+id+'.m4a');
     const ctrl=new AbortController();let origin=null;
     const createButton=(key,label,fn)=>{const b=make('button');b.type='button';b.dataset.titleAction=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=glyph(key);b.append(make('span','',label));b.onclick=fn;return b;};
-    function background(){if(document.hidden||!panel.hidden||read('tm:title:'+id).still){film.pause();return;}if(!film.hasAttribute('src'))film.src=id==='mask'?'media/mask/title-standoff.mp4':w.pv;film.play().catch(()=>{});}
+    function background(){if(document.hidden||!panel.hidden||read('tm:title:'+id).still){film.pause();return;}if(!film.hasAttribute('src'))film.src=window.MediaVault.url(id==='mask'?'media/mask/title-standoff.mp4':w.pv);film.play().catch(()=>{});}
     function dismiss(){panel.querySelector('video')?.pause();panel.hidden=true;menu.inert=false;utilities.inert=false;launch.inert=false;soundtrack.pause();background();origin?.focus({preventScroll:true});}
     function show(title,fn){
       origin=document.activeElement;panel.replaceChildren();panel.hidden=false;menu.inert=utilities.inert=launch.inert=true;film.pause();
@@ -85,7 +85,7 @@
     utilities.append(section('people','制作人员',()=>{panel.append(make('h3','',w.name),make('p','','互动改编与标题音乐 · 天马剧场 Demo'));if(spec.credit)panel.append(make('p','',spec.credit));
         if(id==='mask'){
           const credits=make('video','case-credits');
-          credits.controls=true;credits.playsInline=true;credits.preload='none';credits.src='media/mask/source-credits.mp4';
+          credits.controls=true;credits.playsInline=true;credits.preload='none';credits.src=window.MediaVault.url('media/mask/source-credits.mp4');
           credits.setAttribute('aria-label','原片片尾演职员表');
           const source=make('a','','原片与授权');source.href='https://mango.blender.org/about/';source.target='_blank';source.rel='noopener';
           panel.append(credits,source);

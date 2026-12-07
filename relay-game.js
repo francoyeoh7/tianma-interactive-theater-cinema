@@ -151,7 +151,7 @@
     function load(time=0){
       window.LiveHold?.release(video);
       loaded=false;held=false;seekTo=time;
-      video.poster=path(current(),'jpg');video.src=path(current(),'mp4');video.load();
+      video.poster=path(current(),'jpg');video.src=window.MediaVault.url(path(current(),'mp4'));video.load();
       render();
     }
     function go(id){

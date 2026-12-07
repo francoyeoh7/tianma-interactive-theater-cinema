@@ -26,7 +26,7 @@
     app.insertBefore(list, player);
 
     const cards = new Map();
-    let selected = null, visible = false, fingers = 0, settleTimer = 0;
+    let selected = null, visible = false, mediaActive = false, fingers = 0, settleTimer = 0;
 
     for (const id of ids) {
       const page = document.createElement('article');
@@ -86,11 +86,10 @@
         const rawSrc = 'media/lobby-trailers/' + id + '.mp4';
         const wantSrc = window.MediaVault ? window.MediaVault.url(rawSrc) : rawSrc;
         if (dist <= 1) {
-          c.video.preload = 'auto';
-          if (!c.srcLoaded || c.video.getAttribute('src') !== wantSrc) {
+          c.video.preload = i === activeIdx ? 'auto' : 'metadata';
+          if (!c.srcLoaded) {
             c.video.src = wantSrc;
             c.srcLoaded = true;
-            c.video.load();
           }
           if (i !== activeIdx) {
             c.video.pause();
@@ -125,8 +124,10 @@
         c.passive.hidden = isAct;
       }
 
-      syncVideoPool(id);
-      trailer.attach(card.video, card.touch, id, selectedEpisode(id));
+      if (mediaActive) {
+        syncVideoPool(id);
+        trailer.attach(card.video, card.touch, id, selectedEpisode(id));
+      }
       if (changed) {
         for (const [key, c] of cards) {
           if (key !== id) paintFeed(c.passive, key, false);
@@ -139,9 +140,10 @@
       if (info.offsetHeight) app.style.setProperty('--info-height', info.offsetHeight + 'px');
     }).observe(info);
 
-    function show(id) {
-      const needsMount = !visible || selected !== id;
+    function show(id, playMedia) {
+      const needsMount = !visible || selected !== id || playMedia !== mediaActive;
       visible = true;
+      mediaActive = playMedia;
       list.hidden = false;
       if (needsMount) mount(id);
       const page = cards.get(id).page;
@@ -151,13 +153,14 @@
     }
 
     function hide() {
-      visible = false;
+      liveUI.hidden = true;
+      if (!visible) return;
+      visible = mediaActive = false;
       clearTimeout(settleTimer);
       fingers = 0;
       trailer.leave();
       for (const c of cards.values()) c.video.pause();
       list.hidden = true;
-      liveUI.hidden = true;
     }
 
     function activateSlide(id) {
@@ -213,14 +216,6 @@
         });
       }
     }
-
-    window.addEventListener('mediavaultready', () => {
-      if (visible && selected) {
-        syncVideoPool(selected);
-        const card = cards.get(selected);
-        if (card) trailer.attach(card.video, card.touch, selected, selectedEpisode(selected));
-      }
-    });
 
     window.addEventListener('communitychange', () => {
       if (!visible) return;

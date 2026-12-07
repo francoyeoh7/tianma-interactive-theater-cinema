@@ -42,7 +42,7 @@
     needle.setAttribute('aria-hidden', 'true');
     let state = { seen: {}, path: [], id: '', time: 0, playableNodes: [] };
     let drag = null, pending = null, selected = null, treeKey = '', trayKey = '', followedId = '';
-    let width = 1, frame = 0, wakeTimer = 0, awakeUntil = 0, ignoreClickUntil = 0, trayHideTimer = 0;
+    let width = 0, height = 0, frame = 0, wakeTimer = 0, awakeUntil = 0, ignoreClickUntil = 0, trayHideTimer = 0;
 
     const video = options.video;
     let playbackFrame = 0;
@@ -52,13 +52,13 @@
       if (!video.seeking && video.readyState >= 2 && !drag) {
         const elapsed = options.chapterTime ? options.chapterTime() : video.currentTime;
         state.time = state.replay ? Math.min(elapsed, state.seen[state.id] || 0) : elapsed;
-        drawBase();
-        if (!tree.hidden) updateCards();
+        if (tree.hidden) drawBase();
+        else updateCards();
       }
       playbackFrame = requestAnimationFrame(animatePlayback);
     }
     function wakePlayback() {
-      if (!playbackFrame && video && !video.paused) playbackFrame = requestAnimationFrame(animatePlayback);
+      if (!options.externalClock && !playbackFrame && video && !video.paused && !locked() && !root.hidden && !document.hidden) playbackFrame = requestAnimationFrame(animatePlayback);
     }
     video?.addEventListener('playing', wakePlayback);
     const stopEvents = ['pause', 'ended', 'waiting', 'seeking'];
@@ -116,20 +116,18 @@
     }
 
     function drawBase() {
-      const rect = GameViewport.rect(canvas);
-      if (!rect.width || !rect.height) return;
-      width = rect.width;
+      if (!tree.hidden || root.hidden || !width || !height) return;
       const dpr = Math.min(2, devicePixelRatio || 1);
-      const pixelWidth = Math.round(rect.width * dpr), pixelHeight = Math.round(rect.height * dpr);
+      const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
         canvas.width = pixelWidth;
         canvas.height = pixelHeight;
       }
       ink.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ink.clearRect(0, 0, rect.width, rect.height);
+      ink.clearRect(0, 0, width, height);
       const geo = geometry();
       const awake = !locked() && !state.quiet && (!!drag || performance.now() < awakeUntil);
-      const y = rect.height - (awake ? 10 : 4), th = awake ? 6 : 2;
+      const y = height - (awake ? 10 : 4), th = awake ? 6 : 2;
       function bar(from, to, color) {
         if (to <= from) return;
         ink.fillStyle = color;
@@ -176,9 +174,13 @@
         ['#ffffff3d', '#ffffff29', '#ffffff1f', '#ffffff0f'].forEach((color, i) => dot(geo.right + 11 + i * 7, 2, color));
       }
       dot(geo.head, awake ? 4 : 2.6, '#fff');
-      base.setAttribute('aria-valuemax', geo.frontier.toFixed(2));
-      base.setAttribute('aria-valuenow', geo.time.toFixed(2));
-      base.setAttribute('aria-valuetext', fmt(geo.time));
+      setAttributeIfChanged(base, 'aria-valuemax', String(Math.ceil(geo.frontier)));
+      setAttributeIfChanged(base, 'aria-valuenow', String(Math.floor(geo.time)));
+      setAttributeIfChanged(base, 'aria-valuetext', fmt(geo.time));
+    }
+
+    function setAttributeIfChanged(element, name, value) {
+      if (element.getAttribute(name) !== value) element.setAttribute(name, value);
     }
 
     function button(className, label, onClick) {
@@ -346,7 +348,7 @@
       const gameAtHead = pending ? pending.snapGame : selected?.kind === 'game' && selected.id;
       const inspectingOther = !!(pending && selected && !(selected.kind === 'game' ? gameAtHead === selected.id : forkAtHead === selected.id));
       tray.classList.toggle('cr-tray-suspended', inspectingOther);
-      tray.inert = inspectingOther;
+      if (tray.inert !== inspectingOther) tray.inert = inspectingOther;
       const activeId = pending?.id || state.id;
       let anchor;
       for (const card of track.querySelectorAll('.cr-card')) {
@@ -363,7 +365,7 @@
         const atHead = id === (fork ? forkAtHead : gameAtHead);
         node.classList.toggle('at-head', atHead);
         node.classList.toggle('cr-snapped', atHead && !!pending);
-        node.setAttribute('aria-expanded', String(!inspectingOther && selected?.kind === (fork ? 'fork' : 'game') && selected.id === id));
+        setAttributeIfChanged(node, 'aria-expanded', String(!inspectingOther && selected?.kind === (fork ? 'fork' : 'game') && selected.id === id));
         if (atHead) anchor = node;
       }
       if (anchor && needle.parentNode !== anchor) anchor.append(needle);
@@ -656,11 +658,16 @@
       options.onResume?.();
     };
 
-    const resize = new ResizeObserver(() => {
+    const resize = new ResizeObserver(entries => {
+      const size = entries.find(entry => entry.target === canvas)?.contentRect;
+      if (size) {
+        width = size.width;
+        height = size.height;
+      }
       drawBase();
       syncHeight();
     });
-    resize.observe(base);
+    resize.observe(canvas);
     resize.observe(tree);
     resize.observe(player);
 
@@ -668,13 +675,14 @@
       update(next) {
         if (next.id && Number.isFinite(next.duration) && next.duration > 0) measured.set(next.id, next.duration);
         state = { ...next, seen: next.seen || {}, path: next.path || [], playableNodes: next.playableNodes || [] };
-        root.hidden = !clips.has(state.id);
-        root.classList.toggle('cr-locked', !!locked());
-        base.setAttribute('aria-disabled', String(!!locked()));
-        base.tabIndex = locked() ? -1 : 0;
-        back.hidden = !(state.replay || state.mode === 'replay');
-        if (locked() || root.hidden) {
-          clearDrag();
+        const isLocked = !!locked(), hideRail = !clips.has(state.id), hideReturn = !(state.replay || state.mode === 'replay');
+        if (root.hidden !== hideRail) root.hidden = hideRail;
+        root.classList.toggle('cr-locked', isLocked);
+        setAttributeIfChanged(base, 'aria-disabled', String(isLocked));
+        if (base.tabIndex !== (isLocked ? -1 : 0)) base.tabIndex = isLocked ? -1 : 0;
+        if (back.hidden !== hideReturn) back.hidden = hideReturn;
+        if (isLocked || root.hidden) {
+          if (drag) clearDrag();
           if (!tree.hidden) showTree(false);
         }
         wakePlayback();

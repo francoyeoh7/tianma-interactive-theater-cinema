@@ -467,6 +467,7 @@
 
   function openStoryTree() {
     if (app.dataset.mode !== 'viewer') return;
+    closeChapters(true);
     clearTimeout(treeHideTimer);
     treeSheet.hidden = false;
     treeSheet.classList.remove('is-leaving');
@@ -526,18 +527,206 @@
   treeHead.addEventListener('pointerup', endTreeDrag);
   treeHead.addEventListener('pointercancel', endTreeDrag);
 
+  /* Chapter picker shares the live player and the rail with the story tree. */
+  const chapterSheet = el('section', 's5-chapters');
+  chapterSheet.id = 'chapterPicker';
+  chapterSheet.hidden = true;
+  chapterSheet.setAttribute('role', 'region');
+  chapterSheet.setAttribute('aria-label', '章节选择');
+  chapterSheet.innerHTML = '<header class="s5-chapter-header"><img alt=""><div><h2></h2><p></p></div></header>' +
+    '<button type="button" class="s5-tree-close" aria-label="收起章节选择">' + ICONS.close + '</button>' +
+    '<div class="s5-chapter-scroll"><div class="s5-episode-tabs"></div><div class="s5-chapter-grid"></div></div>';
+  app.append(chapterSheet);
+  const chapterTrigger = document.getElementById('viewerEpisodes');
+  const chapterClose = chapterSheet.querySelector('.s5-tree-close');
+  const chapterGrid = chapterSheet.querySelector('.s5-chapter-grid');
+  const chapterScroll = chapterSheet.querySelector('.s5-chapter-scroll');
+  const episodeTabs = chapterSheet.querySelector('.s5-episode-tabs');
+  chapterTrigger.setAttribute('aria-controls', chapterSheet.id);
+  chapterTrigger.removeAttribute('aria-haspopup');
+  let chapterHideTimer = 0, chapterDrag = null, chapterReturn = null;
+  const chapterNames = { deadcity: ['意外', '紧急事件', '快跑', '突发状况', '钥匙', '故事的开始'] };
+  const arrow = '<svg viewBox="0 0 12 16" aria-hidden="true" fill="none"><path d="m4 4 3.5 4L4 12" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const lock = '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.5" y="7" width="9" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+
+  // A chapter can contain mutually exclusive branches. Count a single route
+  // between chapter boundaries; summing every sibling would overstate its length.
+  function durationRange(graph, ids) {
+    const members = new Set(ids), memo = new Map();
+    function lengths(id) {
+      if (memo.has(id)) return memo.get(id);
+      const children = graph.children[id] || [];
+      const tails = children.map(next => members.has(next) ? lengths(next) : [0, 0]);
+      const own = graph.nodes[id].dur;
+      const value = tails.length
+        ? [own + Math.min(...tails.map(t => t[0])), own + Math.max(...tails.map(t => t[1]))]
+        : [own, own];
+      memo.set(id, value);
+      return value;
+    }
+    const entries = ids.filter(id => {
+      const parents = graph.nodes[id].parents || [];
+      return !parents.length || parents.some(p => !members.has(p));
+    });
+    const spans = entries.map(lengths);
+    const min = Math.round(Math.min(...spans.map(s => s[0])));
+    const max = Math.round(Math.max(...spans.map(s => s[1])));
+    const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    return min === max ? clock(min) : clock(min) + '–' + clock(max);
+  }
+
+  function paintChapters() {
+    const g = window.Drama.graph();
+    const currentChapter = g.nodes[g.current].ch;
+    const focused = chapterGrid.contains(document.activeElement) ? document.activeElement.dataset.chapter : null;
+    const grid = document.createDocumentFragment();
+    g.chapters.forEach((name, ch) => {
+      const ids = g.order.filter(id => g.nodes[id].ch === ch);
+      if (!ids.length) return;
+      const start = g.route.find(id => g.nodes[id].ch === ch && g.disc(id)) || ids.find(g.disc);
+      const title = chapterNames[g.workId]?.[ch] || name;
+      const item = el('button', 's5-chapter-card');
+      item.type = 'button';
+      item.dataset.chapter = ch;
+      item.setAttribute('aria-label', '第' + (ch + 1) + '章 ' + title + (start ? '' : '，未探索'));
+      if (ch === currentChapter) item.setAttribute('aria-current', 'step');
+      item.disabled = !start;
+      const line = el('span', 's5-chapter-line');
+      line.append(el('span', 's5-chapter-no', ch + 1), el('b', '', title));
+      line.insertAdjacentHTML('beforeend', start ? arrow : lock);
+      item.append(line, el('small', '', durationRange(g, ids)));
+      item.onclick = () => {
+        closeChapters();
+        window.Drama.jumpChapter(start);
+      };
+      grid.append(item);
+    });
+    chapterGrid.replaceChildren(grid);
+    if (focused != null) chapterGrid.querySelector('[data-chapter="' + focused + '"]')?.focus({ preventScroll: true });
+  }
+
+  function openChapters(work, options) {
+    if (app.dataset.mode !== 'viewer' || !work) return;
+    if (app.classList.contains('chapter-picker-open')) { closeChapters(); return; }
+    const g = window.Drama.graph();
+    if (!g) return;
+    closeStoryTree(true);
+    clearTimeout(chapterHideTimer);
+    chapterReturn = document.activeElement;
+    window.Drama.closePanel();
+    chapterSheet.querySelector('img').src = g.workId === 'deadcity' ? 'media/featured/deadcity.jpg' : work.poster;
+    chapterSheet.querySelector('h2').textContent = work.name;
+    chapterSheet.querySelector('p').textContent = work.desc;
+    episodeTabs.replaceChildren();
+    if (work.eps.length > 1) work.eps.forEach((title, index) => {
+      const ep = index + 1;
+      const item = el('button', '', '第 ' + ep + ' 集');
+      item.type = 'button';
+      item.setAttribute('aria-label', '第 ' + ep + ' 集 ' + title + (ep === 2 && !options.owned ? '，待解锁' : ''));
+      if (ep === g.episode) item.setAttribute('aria-current', 'true');
+      if (ep === 2 && !options.owned) item.insertAdjacentHTML('beforeend', lock);
+      item.onclick = () => { if (ep !== g.episode) { closeChapters(); options.selectEpisode(ep); } };
+      episodeTabs.append(item);
+    });
+    paintChapters();
+    chapterSheet.hidden = false;
+    chapterSheet.inert = false;
+    chapterScroll.scrollTop = 0;
+    void chapterSheet.offsetWidth;
+    app.classList.add('chapter-picker-open');
+    chapterSheet.classList.add('is-open');
+    chapterTrigger.setAttribute('aria-expanded', 'true');
+    chapterClose.focus({ preventScroll: true });
+  }
+
+  function closeChapters(immediate = false) {
+    if (chapterSheet.hidden) return;
+    clearTimeout(chapterHideTimer);
+    chapterDrag = null;
+    chapterSheet.classList.remove('is-open');
+    app.style.removeProperty('--chapter-drag');
+    app.classList.remove('chapter-picker-open', 'chapter-picker-dragging');
+    chapterTrigger.setAttribute('aria-expanded', 'false');
+    chapterSheet.inert = true;
+    if (!immediate && chapterSheet.contains(document.activeElement)) {
+      const target = chapterReturn?.getClientRects().length ? chapterReturn : document.getElementById('btnShow');
+      target?.focus({ preventScroll: true });
+    }
+    chapterReturn = null;
+    if (immediate || matchMedia('(prefers-reduced-motion: reduce)').matches) chapterSheet.hidden = true;
+    else chapterHideTimer = setTimeout(() => { chapterSheet.hidden = true; }, 340);
+  }
+  chapterClose.onclick = () => closeChapters();
+  player.addEventListener('drama:nodechange', () => {
+    if (app.classList.contains('chapter-picker-open')) paintChapters();
+  });
+
+  function startChapterDrag(id, x, y, target) {
+    if (target.closest('button') && !target.closest('.s5-chapter-grid')) return;
+    if (chapterScroll.contains(target) && chapterScroll.scrollTop > 1) return;
+    chapterDrag = { id, x, y, dy: 0, time: performance.now(), active: false };
+  }
+  function moveChapterDrag(id, x, y, event) {
+    if (!chapterDrag || chapterDrag.id !== id) return;
+    const dy = y - chapterDrag.y;
+    if (!chapterDrag.active) {
+      if (Math.abs(x - chapterDrag.x) > 10 || dy < -6) { chapterDrag = null; return; }
+      if (dy < 7) return;
+      chapterDrag.active = true;
+      app.classList.add('chapter-picker-dragging');
+    }
+    chapterDrag.dy = Math.max(0, dy);
+    if (event.cancelable) event.preventDefault();
+    app.style.setProperty('--chapter-drag', chapterDrag.dy + 'px');
+  }
+  let suppressChapterClick = 0;
+  function endChapterDrag(id, cancel) {
+    const d = chapterDrag;
+    if (!d || id !== d.id) return;
+    chapterDrag = null;
+    if (!d.active) return;
+    suppressChapterClick = performance.now() + 350;
+    app.classList.remove('chapter-picker-dragging');
+    app.style.removeProperty('--chapter-drag');
+    const flick = d.dy > 25 && d.dy / Math.max(1, performance.now() - d.time) > .45;
+    if (!cancel && (flick || d.dy > 65)) closeChapters();
+  }
+  chapterSheet.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { chapterDrag = null; return; }
+    const t = e.touches[0]; startChapterDrag(t.identifier, t.clientX, t.clientY, e.target);
+  }, { passive: true });
+  chapterSheet.addEventListener('touchmove', e => {
+    const t = Array.from(e.touches).find(t => t.identifier === chapterDrag?.id);
+    if (t) moveChapterDrag(t.identifier, t.clientX, t.clientY, e);
+  }, { passive: false });
+  for (const type of ['touchend', 'touchcancel']) chapterSheet.addEventListener(type, e => {
+    for (const t of e.changedTouches) endChapterDrag(t.identifier, type === 'touchcancel');
+  });
+  chapterSheet.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    startChapterDrag(e.pointerId, e.clientX, e.clientY, e.target);
+  });
+  window.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') moveChapterDrag(e.pointerId, e.clientX, e.clientY, e); });
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, e => {
+    if (e.pointerType !== 'touch') endChapterDrag(e.pointerId, type === 'pointercancel');
+  });
+  chapterSheet.addEventListener('click', e => {
+    if (e.detail && performance.now() < suppressChapterClick) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
   /* Auto-close overlays on mode change or Escape */
   const mo = new MutationObserver(() => {
     if (app.dataset.mode !== 'feed' || app.dataset.channel !== 'drama') closeDramaDetail(true);
-    if (app.dataset.mode !== 'viewer') closeStoryTree(true);
+    if (app.dataset.mode !== 'viewer') { closeStoryTree(true); closeChapters(true); }
   });
   mo.observe(app, { attributes: true, attributeFilter: ['data-mode', 'data-channel'] });
 
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (app.classList.contains('drama-detail-open')) { e.stopImmediatePropagation(); closeDramaDetail(false); }
+    else if (app.classList.contains('chapter-picker-open')) { e.stopImmediatePropagation(); closeChapters(); }
     else if (app.classList.contains('story-tree-open')) { e.stopImmediatePropagation(); closeStoryTree(false); }
   }, true);
 
-  window.Section5 = { openDramaDetail, closeDramaDetail, openStoryTree, closeStoryTree, syncPlayerHud };
+  window.Section5 = { openDramaDetail, closeDramaDetail, openStoryTree, closeStoryTree, openChapters, syncPlayerHud };
 })();
