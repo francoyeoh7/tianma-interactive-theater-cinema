@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090c10">
+  <title>天马互动剧场 · 播放器体验样机</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app" id="app" aria-label="天马互动剧场播放器体验样机">
+    <header class="app-header">
+      <a class="wordmark" href="#" aria-label="天马互动剧场">
+        <span class="mark">T</span>
+        <span>天马<span class="wordmark-sub">互动剧场</span></span>
+      </a>
+      <nav class="mode-switch" aria-label="选择体验类型">
+        <button type="button" data-action="mode-drama" class="is-active">互动剧</button>
+        <button type="button" data-action="mode-game">互动影游</button>
+      </nav>
+      <button class="restart" type="button" data-action="reset" aria-label="重新开始体验">重置体验</button>
+    </header>
+    <section class="player" id="player" aria-live="polite"></section>
+    <p class="prototype-note">基于项目现有作品与交互逻辑的可操作样机</p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
